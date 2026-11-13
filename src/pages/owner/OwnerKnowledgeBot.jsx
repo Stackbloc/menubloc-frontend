@@ -44,6 +44,9 @@ const PARALLEL_UPLOADS = 3;
 const MAX_FILE_MB = 25;
 // Notes like "update … prices" turn on price mode until the checkbox is touched (same rule as the server).
 const PRICE_NOTE_PATTERN = /\b(update|change|new|current|correct|fix)\b[^.\n]{0,40}\bprices?\b/i;
+// "Update prices" has two choices (Andre 2026-11-13): add the dishes that aren't on the menu, or prices only.
+const PRICES_AND_DISHES = "prices_and_dishes";
+const isPriceMode = (mode) => mode === "prices" || mode === PRICES_AND_DISHES;
 const LA_STORES_NOTE_PATTERN = /\b(all|every)\b[^.\n]{0,30}\b(la|l\.a\.|los angeles)\b/i;
 
 const EMPTY_FORM = {
@@ -351,7 +354,7 @@ function PriceChanges({ plan }) {
       {notOnMenu.length ? (
         <div style={{ marginTop: 12 }}>
           <div style={{ fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.4, color: OWNER_COLORS.muted, marginBottom: 6 }}>
-            Not on the menu — not added
+            {plan?.add_new_dishes ? "New dishes — will be added" : "Not on the menu — not added"}
           </div>
           {notOnMenu.map((item, i) => (
             <div key={`${item.name}-${i}`} style={{ display: "flex", gap: 12, fontSize: 13, padding: "2px 0", color: OWNER_COLORS.muted }}>
@@ -418,7 +421,7 @@ export default function OwnerKnowledgeBot() {
     setForm((f) => ({
       ...f,
       admin_notes: notes,
-      update_mode: updateModeTouched ? f.update_mode : PRICE_NOTE_PATTERN.test(notes) ? "prices" : "menu",
+      update_mode: updateModeTouched ? f.update_mode : PRICE_NOTE_PATTERN.test(notes) ? PRICES_AND_DISHES : "menu",
       price_scope: updateModeTouched ? f.price_scope : LA_STORES_NOTE_PATTERN.test(notes) ? "los-angeles" : "store",
     }));
   };
@@ -616,6 +619,19 @@ export default function OwnerKnowledgeBot() {
     });
   }
 
+  // Prices-only job that found mostly new dishes: switch to "prices and new dishes" and read again
+  // (the files are already on the job, so nothing is uploaded twice).
+  async function handleAddNewDishes() {
+    setUpdateModeTouched(true);
+    setForm((f) => ({ ...f, update_mode: PRICES_AND_DISHES }));
+    await run("find", async () => {
+      const id = await saveJob({ update_mode: PRICES_AND_DISHES });
+      await findKnowledgeBotMenu(id);
+      await refresh(id);
+      setConfirmLarge(false);
+    });
+  }
+
   async function handleChooseCandidate(candidate) {
     chooseRestaurant(candidate);
     await run("find", async () => {
@@ -682,6 +698,7 @@ export default function OwnerKnowledgeBot() {
   // "Update prices" job: the review shows price changes, not a menu to publish.
   const pricePlan = preview.price_update || null;
   const priceChangeCount = pricePlan?.changes?.length || 0;
+  const newDishCount = pricePlan?.new_dish_count || 0;
   // Chain store (e.g. one IHOP): the menu is the chain menu, not something scraped for this store.
   const chainStore = research.chain_store || null;
   const isFranchise = form.target_type === "franchise" || form.target_type === "location";
@@ -708,7 +725,7 @@ export default function OwnerKnowledgeBot() {
   const awaitingVerification = needsVerification && verification.required && !verification.verified;
   const publishBlocked =
     applying ||
-    (pricePlan ? !priceChangeCount : !items.length && !isFranchise) ||
+    (pricePlan ? !priceChangeCount && !newDishCount : !items.length && !isFranchise) ||
     needsRestaurantChoice ||
     addChoicesBlocked ||
     (preview.requires_confirmation && !confirmLarge);
@@ -907,22 +924,47 @@ export default function OwnerKnowledgeBot() {
               <label style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 4, fontSize: 14, lineHeight: 1.4 }}>
                 <input
                   type="checkbox"
-                  checked={form.update_mode === "prices"}
+                  checked={isPriceMode(form.update_mode)}
                   onChange={(e) => {
                     setUpdateModeTouched(true);
-                    setForm((f) => ({ ...f, update_mode: e.target.checked ? "prices" : "menu" }));
+                    setForm((f) => ({ ...f, update_mode: e.target.checked ? PRICES_AND_DISHES : "menu" }));
                   }}
                   style={{ marginTop: 3 }}
                 />
                 <span>
                   <strong>Update prices on the current menu</strong>
                   <span style={{ display: "block", fontSize: 12, color: OWNER_COLORS.muted }}>
-                    Prices read from your screenshots or pasted text replace the prices of the same dishes on Menuply. Nothing is added or removed.
+                    Prices read from your screenshots or pasted text replace the prices of the same dishes on Menuply. Nothing is removed.
                   </span>
                 </span>
               </label>
             ) : null}
-            {form.update_mode === "prices" && form.target_type !== "franchise" ? (
+            {isPriceMode(form.update_mode) && (!isFranchise || form.target_type === "location") ? (
+              <div style={{ display: "grid", gap: 6, margin: "8px 0 0 26px", fontSize: 14 }}>
+                {[
+                  [PRICES_AND_DISHES, "Update prices and add new dishes", "Dishes that aren't on the menu yet are added. Chain stores get prices only — their dishes come from the chain menu."],
+                  ["prices", "Update prices only", "Dishes that aren't on the menu are listed, not added."],
+                ].map(([value, label, hint]) => (
+                  <label key={value} style={{ display: "flex", gap: 8, alignItems: "flex-start", lineHeight: 1.4 }}>
+                    <input
+                      type="radio"
+                      name="price-update-choice"
+                      checked={form.update_mode === value}
+                      onChange={() => {
+                        setUpdateModeTouched(true);
+                        setForm((f) => ({ ...f, update_mode: value }));
+                      }}
+                      style={{ marginTop: 3 }}
+                    />
+                    <span>
+                      {label}
+                      <span style={{ display: "block", fontSize: 12, color: OWNER_COLORS.muted }}>{hint}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            ) : null}
+            {isPriceMode(form.update_mode) && form.target_type !== "franchise" ? (
               <Field label="Which stores? (chain stores only)">
                 <select
                   value={form.price_scope}
@@ -1024,7 +1066,9 @@ export default function OwnerKnowledgeBot() {
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10, marginBottom: 16 }}>
               {[
-                pricePlan ? ["Price changes", priceChangeCount] : ["Menu items", items.length],
+                ...(pricePlan
+                  ? [["Price changes", priceChangeCount], ...(newDishCount ? [["New dishes", newDishCount]] : [])]
+                  : [["Menu items", items.length]]),
                 ["Hours", (research.hours || []).length ? `${research.hours.length} days` : "—"],
                 ["Phone", research.identity?.phone || "—"],
                 ["Cluster", clusterName || "—"],
@@ -1078,6 +1122,20 @@ export default function OwnerKnowledgeBot() {
                 <ul style={{ margin: 0, paddingLeft: 18 }}>
                   {research.gaps.map((g, i) => <li key={i}>{g}</li>)}
                 </ul>
+              </Notice>
+            ) : null}
+
+            {pricePlan?.mostly_new && pricePlan.target === "menu" && !published ? (
+              <Notice tone="warn">
+                Most of these dishes aren't on the menu yet, and "Update prices only" won't add them.{" "}
+                <button
+                  type="button"
+                  disabled={Boolean(busy)}
+                  onClick={handleAddNewDishes}
+                  style={{ background: "none", border: 0, padding: 0, color: OWNER_COLORS.accent, fontWeight: 700, cursor: "pointer", font: "inherit" }}
+                >
+                  {busy === "find" ? "Reading again…" : `Add the ${pricePlan.not_on_menu?.length || ""} new dishes too`}
+                </button>
               </Notice>
             ) : null}
 
@@ -1146,7 +1204,11 @@ export default function OwnerKnowledgeBot() {
                     : pricePlan
                       ? pricePlan.target === "market_overrides"
                         ? `Update prices on ${pricePlan.store_count} stores`
-                        : `Update ${priceChangeCount} price${priceChangeCount === 1 ? "" : "s"}`
+                        : newDishCount
+                          ? priceChangeCount
+                            ? `Update ${priceChangeCount} price${priceChangeCount === 1 ? "" : "s"} + add ${newDishCount} dish${newDishCount === 1 ? "" : "es"}`
+                            : `Add ${newDishCount} new dish${newDishCount === 1 ? "" : "es"}`
+                          : `Update ${priceChangeCount} price${priceChangeCount === 1 ? "" : "s"}`
                       : chainStore?.ready
                         ? `Publish ${chainStore.chain_name} menu to this store (${items.length} items)`
                         : addChoicesActive && items.length
