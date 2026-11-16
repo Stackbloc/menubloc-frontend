@@ -219,7 +219,17 @@ export default function AboutMenuply() {
           <p style={statementStyle}>{t("about.closerShare", "Share your food.")}</p>
           <p style={statementStyle}>{t("about.closer3", "That's Menuply.")}</p>
 
-          <p style={{ ...paragraphStyle, marginTop: 26, fontSize: "13px", color: "#6B7280" }}>
+          {/*
+            🔴 PROTECTED: DATA ATTRIBUTION CONTRACT (Andre, 2026-11-16).
+            Franchise location data comes from SimpleMaps.com; its license requires this credit + link.
+            Do not remove, hide, reword or move it without Andre's explicit current-turn approval.
+            Rule: docs/guardrails/2026-11-16_data-attribution-contract.md (workspace root)
+            Test: test/aboutDataAttributionContract.test.js (never edit the test to make it pass)
+          */}
+          <p
+            data-protected="data-attribution-simplemaps"
+            style={{ ...paragraphStyle, marginTop: 26, fontSize: "13px", color: "#6B7280" }}
+          >
             {t("about.dataAttributionPrefix", "Certain data provided to Menuply by ")}
             <a
               href="https://simplemaps.com/data/businesses"
