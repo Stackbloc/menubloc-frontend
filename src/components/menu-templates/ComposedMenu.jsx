@@ -16,7 +16,6 @@ import { shouldShowItemImages } from "./menuThemeSettings.js";
 import { MENU_ROW_ICON_SIZE } from "./menuPresentationUtils.js";
 import { getLocalizedField } from "../../utils/getLocalizedField.js";
 import { layoutMenu, fitText } from "../../lib/menuComposition/layout.js";
-import { buildManifest, menuVersion } from "../../lib/menuIdentity.js";
 
 const MOBILE_BELOW = 700;
 const MAX_WIDTH = 960;
@@ -54,7 +53,7 @@ function Art({ layer, url, palette, scale }) {
   return <img alt="" aria-hidden="true" src={url} loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} style={{ ...box, objectFit: layer.fit || "cover" }} />;
 }
 
-export default function ComposedMenu({ ctx, composition, onFallback, publishedSections }) {
+export default function ComposedMenu({ ctx, composition, onFallback }) {
   const { document: doc, assets = {}, variant = {} } = composition;
   const palette = doc.params.palettes.find((p) => p.id === variant.palette) || doc.params.palettes[0];
   const pair = doc.params.fonts.find((f) => f.id === variant.font) || doc.params.fonts[0];
@@ -263,13 +262,6 @@ export default function ComposedMenu({ ctx, composition, onFallback, publishedSe
         {ctx.intakeBannerSlot}
         {ctx.allergenBannerSlot}
       </header>
-
-      {result && !fallback ? (
-        // 2026-11-29: where each dish sits on each page, for machines only.
-        <script type="application/json" data-menuply-manifest="" dangerouslySetInnerHTML={{ __html: JSON.stringify(buildManifest({
-          layout: result, variant: set, compositionId: doc.id, restaurantId: ctx.currentRestaurantId, menuId: ctx.selectedMenuId, version: menuVersion(publishedSections || sections),
-        })).replace(/</g, "\\u003c") }} />
-      ) : null}
 
       <div ref={frameRef} style={{ width: "100%" }}>
         {scale && cover ? renderPage(null, cover, "cover", [], cover.h) : null}

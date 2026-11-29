@@ -3,7 +3,6 @@
  * Edge-safe: no Node APIs, no DOM.
  */
 
-import { itemRef, itemAnchor, itemRouteId, menuVersion } from "../menuIdentity.js";
 import {
   CANONICAL_ORIGIN,
   absoluteCanonicalUrl,
@@ -157,12 +156,12 @@ export function menuItemPriceString(item) {
  * schema.org Menu → MenuSection → MenuItem (+ Offer) from the public menu payload
  * (GET /public/restaurants/:id/menu `sections`), so markup matches what the page shows.
  */
-export function buildMenuJsonLd(sections, restaurant, { maxItems = MENU_JSONLD_MAX_ITEMS, maxSections = MENU_JSONLD_MAX_SECTIONS } = {}) {
+export function buildMenuJsonLd(sections, restaurant) {
   const menuUrl = absoluteUrl(restaurantMenuPath(restaurant || {}));
   if (!menuUrl || !Array.isArray(sections)) return null;
-  let itemBudget = maxItems;
+  let itemBudget = MENU_JSONLD_MAX_ITEMS;
   const sectionNodes = [];
-  for (const section of sections.slice(0, maxSections)) {
+  for (const section of sections.slice(0, MENU_JSONLD_MAX_SECTIONS)) {
     if (itemBudget <= 0) break;
     const items = [];
     for (const item of Array.isArray(section?.items) ? section.items : []) {
@@ -170,13 +169,6 @@ export function buildMenuJsonLd(sections, restaurant, { maxItems = MENU_JSONLD_M
       const name = trimStr(item?.name);
       if (!name) continue;
       const node = { "@type": "MenuItem", name };
-      // 2026-11-29 machine-readable menus: existing ids and a stable address for the dish on this menu.
-      const ref = itemRef(item);
-      const anchor = itemAnchor(item);
-      if (ref) node.identifier = ref;
-      if (anchor) node["@id"] = `${menuUrl}#${anchor}`;
-      const routeId = itemRouteId(item);
-      if (routeId) node.url = absoluteUrl(menuItemCanonicalPath(routeId));
       const description = trimStr(item.description);
       if (description) node.description = description;
       const price = menuItemPriceString(item);
@@ -198,8 +190,6 @@ export function buildMenuJsonLd(sections, restaurant, { maxItems = MENU_JSONLD_M
     "@id": `${menuUrl}#menu`,
     name: restaurantName ? `${restaurantName} Menu` : "Menu",
     url: menuUrl,
-    ...(restaurant?.id ? { identifier: `restaurant:${restaurant.id}` } : null),
-    version: menuVersion(sections),
     hasMenuSection: sectionNodes,
   };
 }

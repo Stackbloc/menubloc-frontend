@@ -14,8 +14,6 @@ import MenuVerificationFooter from "./MenuVerificationFooter.jsx";
 import ErrorBoundary from "../ErrorBoundary.jsx";
 import { useCallback, useState } from "react";
 import ComposedMenu from "./ComposedMenu.jsx";
-import { menuVersion } from "../../lib/menuIdentity.js";
-import MenuStructuredData from "./MenuStructuredData.jsx";
 import useScrollToDish from "./useScrollToDish.js";
 import { useMenuComposition, useMenuView } from "./useMenuComposition.js";
 import { resolveTemplateMenuStyle } from "./menuPresentationUtils.js";
@@ -77,35 +75,24 @@ export default function PublicMenuMainContent({ menuStyle: rawStyle, templateCon
 
   // 2026-11-29 (plan 83 P2): an artistic composition, when the restaurant has one. A diner can choose
   // Standard in their settings. Basket, filters and the dish sheet live in the page either way.
-  // The published menu (not the diner's filtered view) is what gets a version and structured data.
-  const published = ctx?.data?.sections || ctx?.displaySections;
   const composition = useMenuComposition(ctx?.currentRestaurantId);
   const view = useMenuView(Boolean(composition));
   const [failed, setFailed] = useState(null);
   const onFallback = useCallback(() => setFailed(composition), [composition]);
   const canDesign = Boolean(composition) && failed !== composition && ctx?.displayableItemCount > 0;
   const designed = canDesign && view === "designed";
-  useScrollToDish([published, designed]);
+  useScrollToDish([ctx?.data, designed]);
   if (designed) {
     content = (
       <ErrorBoundary key={composition.slug || "composition"} fallback={content}>
-        <ComposedMenu ctx={ctx} composition={composition} onFallback={onFallback} publishedSections={published} />
+        <ComposedMenu ctx={ctx} composition={composition} onFallback={onFallback} />
       </ErrorBoundary>
     );
   }
 
   return (
     <>
-      <MenuStructuredData data={ctx?.data} sections={published} restaurantId={ctx?.currentRestaurantId} restaurantName={ctx?.restaurantName} />
-      {/* 2026-11-29: invisible identifiers, the same for composed and standard menus. */}
-      <div
-        style={{ display: "contents" }}
-        data-menuply-restaurant={ctx?.currentRestaurantId || undefined}
-        data-menuply-menu={ctx?.selectedMenuId || undefined}
-        data-menuply-version={menuVersion(published)}
-      >
-        {content}
-      </div>
+      {content}
       {designed && ctx?.claimStatus !== "claimed" ? (
         <div style={{ textAlign: "center", fontSize: 13, color: "#64748b", padding: "8px 16px" }}>Menu design by Menuply</div>
       ) : null}
