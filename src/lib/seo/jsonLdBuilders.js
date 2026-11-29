@@ -157,12 +157,12 @@ export function menuItemPriceString(item) {
  * schema.org Menu → MenuSection → MenuItem (+ Offer) from the public menu payload
  * (GET /public/restaurants/:id/menu `sections`), so markup matches what the page shows.
  */
-export function buildMenuJsonLd(sections, restaurant) {
+export function buildMenuJsonLd(sections, restaurant, { maxItems = MENU_JSONLD_MAX_ITEMS, maxSections = MENU_JSONLD_MAX_SECTIONS } = {}) {
   const menuUrl = absoluteUrl(restaurantMenuPath(restaurant || {}));
   if (!menuUrl || !Array.isArray(sections)) return null;
-  let itemBudget = MENU_JSONLD_MAX_ITEMS;
+  let itemBudget = maxItems;
   const sectionNodes = [];
-  for (const section of sections.slice(0, MENU_JSONLD_MAX_SECTIONS)) {
+  for (const section of sections.slice(0, maxSections)) {
     if (itemBudget <= 0) break;
     const items = [];
     for (const item of Array.isArray(section?.items) ? section.items : []) {

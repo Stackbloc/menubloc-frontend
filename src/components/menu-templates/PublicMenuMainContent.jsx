@@ -16,6 +16,7 @@ import { useCallback, useState } from "react";
 import ComposedMenu from "./ComposedMenu.jsx";
 import { menuVersion } from "../../lib/menuIdentity.js";
 import MenuStructuredData from "./MenuStructuredData.jsx";
+import useScrollToDish from "./useScrollToDish.js";
 import { useMenuComposition, useMenuView } from "./useMenuComposition.js";
 import { resolveTemplateMenuStyle } from "./menuPresentationUtils.js";
 import { addedMenuLayoutTone } from "./menuLayouts.js";
@@ -84,6 +85,7 @@ export default function PublicMenuMainContent({ menuStyle: rawStyle, templateCon
   const onFallback = useCallback(() => setFailed(composition), [composition]);
   const canDesign = Boolean(composition) && failed !== composition && ctx?.displayableItemCount > 0;
   const designed = canDesign && view === "designed";
+  useScrollToDish([published, designed]);
   if (designed) {
     content = (
       <ErrorBoundary key={composition.slug || "composition"} fallback={content}>

@@ -9,7 +9,8 @@ export default function MenuStructuredData({ data, sections, restaurantId, resta
   useEffect(() => {
     const served = [...document.querySelectorAll('script[type="application/ld+json"]:not([data-menuply-jsonld])')];
     if (served.some((s) => /"@type":\s*"Menu"/.test(s.textContent))) return undefined;
-    const menu = buildMenuJsonLd(sections, { id: restaurantId, name: restaurantName, slug: data?.slug, city: data?.city, state: data?.state });
+    const menu = buildMenuJsonLd(sections, { id: restaurantId, name: restaurantName, slug: data?.slug, city: data?.city, state: data?.state },
+      { maxItems: 5000, maxSections: 300 }); // the whole menu, not the crawler cap
     if (!menu) return undefined;
     const script = document.createElement("script");
     script.type = "application/ld+json";
