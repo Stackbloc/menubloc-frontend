@@ -5,7 +5,7 @@ import { getConsumerProfile } from "../../lib/consumerApi.js";
 import sample from "../../lib/menuComposition/sample-neutral.json";
 
 /**
- * Designed or Standard is a setting on the diner's account (Settings → Menu view), not a button on the menu.
+ * Standard (the design) or Data is a setting on the diner's account (Settings → Menu view), not a button on the menu.
  * Signed out (or if it can't be read): designed. Only asked when the menu has a design.
  */
 export function useMenuView(hasDesign) {
@@ -14,7 +14,7 @@ export function useMenuView(hasDesign) {
     if (!hasDesign) return undefined;
     let cancelled = false;
     getConsumerProfile()
-      .then((r) => { if (!cancelled) setView((r?.profile || r)?.diner_social_defaults?.menu_view === "standard" ? "standard" : "designed"); })
+      .then((r) => { if (!cancelled) setView((r?.profile || r)?.diner_social_defaults?.menu_view === "data" ? "data" : "designed"); })
       .catch(() => {});
     return () => { cancelled = true; };
   }, [hasDesign]);
