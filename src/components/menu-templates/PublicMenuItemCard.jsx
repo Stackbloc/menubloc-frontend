@@ -158,6 +158,36 @@ function TitlePriceActionsBlock({
   );
 }
 
+// 2026-11-29 (plan 83): name ····· price, in the composition's lettering.
+function TypesetTitle({ typeset, name, price, itemDeal, hasDeal, openSheet }) {
+  const text = { fontFamily: typeset.display, fontSize: typeset.italic ? 21 : 17, fontWeight: 700, color: typeset.ink, lineHeight: 1.2 };
+  return (
+    <div style={{ display: "flex", alignItems: "baseline", gap: 6, minWidth: 0 }}>
+      <span style={{ ...text, minWidth: 0, flex: "0 1 auto", overflowWrap: "anywhere" }}>{name}</span>
+      <span aria-hidden="true" style={{ flex: "1 1 16px", minWidth: 16, borderBottom: `2px dotted ${typeset.line}`, transform: "translateY(-4px)" }} />
+      <span style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+        {itemDeal ? <DealPriceTag deal={itemDeal} regular={price} priceStyle={text} /> : price ? <span style={text}>{price}</span> : null}
+        {!itemDeal && hasDeal ? <MenuItemDealsIndicator onClick={openSheet} /> : null}
+      </span>
+    </div>
+  );
+}
+
+// Fav, Wish List, Invite and the rest sit behind one quiet button so the page reads as a menu.
+function TypesetActions({ color, name, children }) {
+  const [open, setOpen] = useState(false);
+  const stop = (e) => e.stopPropagation();
+  return (
+    <div onClick={stop} onKeyDown={stop} onPointerDown={stop} style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 8, marginTop: -20, minHeight: 28 }}>
+      {open ? children : null}
+      <button type="button" aria-label={`More for ${name}`} aria-expanded={open} onClick={() => setOpen((v) => !v)}
+        style={{ border: "none", background: "transparent", color, fontSize: 20, lineHeight: 1, width: 32, height: 28, cursor: "pointer" }}>
+        ⋯
+      </button>
+    </div>
+  );
+}
+
 function AffordancePillButton({ label, color, hairline, hoverBg, onClick }) {
   return (
     <button
@@ -271,6 +301,9 @@ export default function PublicMenuItemCard({
   getConsumerDisplayPrice,
   brand,
   menuThemeSettings = {},
+  // 2026-11-29 (plan 83): set like a printed menu inside an artistic composition: { display, body, ink,
+  // muted, line }. Same data, taps and actions; only the arrangement changes.
+  typeset = null,
 }) {
   const themeSettings = normalizeMenuThemeSettings(menuThemeSettings);
   const {
@@ -509,6 +542,72 @@ export default function PublicMenuItemCard({
 
   // No per-row "+" anywhere (Andre, 2026-10-21): an orderable dish is added by tapping it.
 
+  const rowActions = (
+                <>
+                  {canNavigate ? (
+                    <WishListMenuItemButton
+                      menuItemId={normalizedItemId}
+                      menuItemName={name}
+                      restaurantId={currentRestaurantId}
+                      restaurantName={restaurantName}
+                    />
+                  ) : null}
+                  {canNavigate ? (
+                    <LikeMenuItemButton menuItemId={normalizedItemId} tone="ghost" size="row" />
+                  ) : null}
+                  <InviteToEatButton
+                    restaurantId={currentRestaurantId}
+                    restaurantName={restaurantName}
+                    menuItemId={canNavigate ? normalizedItemId : null}
+                    menuItemName={name}
+                    tone="ghost"
+                    size="row"
+                  />
+                  <DishMoreActions
+                    dishName={name}
+                    items={[
+                      dishShareData && !hideDishShare
+                        ? {
+                            key: "share",
+                            label: "Share",
+                            node: (
+                              <ShareButton
+                                variant="dish"
+                                iconOnly={true}
+                                tone="ghost"
+                                shareData={dishShareData}
+                                analyticsContext={{
+                                  restaurantId: currentRestaurantId,
+                                  restaurantSlug: data?.slug || null,
+                                  menuItemId: normalizedItemId,
+                                  menuItemName: name,
+                                  pageType: "public_menu",
+                                  shareTarget: "dish",
+                                }}
+                              />
+                            ),
+                          }
+                        : null,
+                      canNavigate
+                        ? {
+                            key: "video-comment",
+                            label: "Comment with a video",
+                            node: (
+                              <DishVideoCommentButton
+                                menuItemId={normalizedItemId}
+                                menuItemName={name}
+                                restaurantId={currentRestaurantId}
+                                tone="ghost"
+                                size="row"
+                              />
+                            ),
+                          }
+                        : null,
+                    ]}
+                  />
+                </>
+  );
+
   return (
     <div
       key={itemKey}
@@ -598,6 +697,7 @@ export default function PublicMenuItemCard({
         WebkitTapHighlightColor: "transparent",
         ...(itemDeal ? DEAL_ROW_HIGHLIGHT : null),
         ...(itemDeal && editorialRefresh ? { borderRadius: 10, paddingLeft: 10, paddingRight: 8 } : null),
+        ...(typeset && !itemDeal ? { borderBottom: "none", background: "transparent", padding: "8px 0" } : null),
       }}
       data-deal={itemDeal ? "live" : undefined}
     >
@@ -654,7 +754,9 @@ export default function PublicMenuItemCard({
           </MenuDesignPhotoSlot>
         ) : null}
         <div style={{ minWidth: 0, flex: 1 }}>
-          {editorialRefresh ? (
+          {typeset ? (
+            <TypesetTitle typeset={typeset} name={name} price={price} itemDeal={itemDeal} hasDeal={hasDeal} openSheet={openSheet} />
+          ) : editorialRefresh ? (
             <TitlePriceActionsBlock
               stack={rowSpacing.stackTitleAndActions}
               outerGap={rowSpacing.outerGap}
@@ -683,71 +785,7 @@ export default function PublicMenuItemCard({
               hasDeal={hasDeal && !itemDeal}
               itemDeal={itemDeal}
               openSheet={openSheet}
-              iconButtons={
-                <>
-                  {canNavigate ? (
-                    <WishListMenuItemButton
-                      menuItemId={normalizedItemId}
-                      menuItemName={name}
-                      restaurantId={currentRestaurantId}
-                      restaurantName={restaurantName}
-                    />
-                  ) : null}
-                  {canNavigate ? (
-                    <LikeMenuItemButton menuItemId={normalizedItemId} tone="ghost" size="row" />
-                  ) : null}
-                  <InviteToEatButton
-                    restaurantId={currentRestaurantId}
-                    restaurantName={restaurantName}
-                    menuItemId={canNavigate ? normalizedItemId : null}
-                    menuItemName={name}
-                    tone="ghost"
-                    size="row"
-                  />
-                  <DishMoreActions
-                    dishName={name}
-                    items={[
-                      dishShareData && !hideDishShare
-                        ? {
-                            key: "share",
-                            label: "Share",
-                            node: (
-                              <ShareButton
-                                variant="dish"
-                                iconOnly={true}
-                                tone="ghost"
-                                shareData={dishShareData}
-                                analyticsContext={{
-                                  restaurantId: currentRestaurantId,
-                                  restaurantSlug: data?.slug || null,
-                                  menuItemId: normalizedItemId,
-                                  menuItemName: name,
-                                  pageType: "public_menu",
-                                  shareTarget: "dish",
-                                }}
-                              />
-                            ),
-                          }
-                        : null,
-                      canNavigate
-                        ? {
-                            key: "video-comment",
-                            label: "Comment with a video",
-                            node: (
-                              <DishVideoCommentButton
-                                menuItemId={normalizedItemId}
-                                menuItemName={name}
-                                restaurantId={currentRestaurantId}
-                                tone="ghost"
-                                size="row"
-                              />
-                            ),
-                          }
-                        : null,
-                    ]}
-                  />
-                </>
-              }
+              iconButtons={rowActions}
             />
           ) : compactActions ? (
             <TitlePriceActionsBlock
@@ -1055,7 +1093,8 @@ export default function PublicMenuItemCard({
           fontSize: descSize,
           color: editorialRefresh ? ed.subtle : density === "classic" ? "rgba(156,163,175,0.82)" : "#9CA3AF",
           lineHeight: 1.4,
-          ...(editorialRefresh ? {
+          ...(typeset ? { fontFamily: typeset.body, fontStyle: typeset.italic ? "italic" : "normal", fontSize: typeset.italic ? 17 : 15, lineHeight: 1.3, color: typeset.muted, paddingRight: 36 } : null),
+          ...(editorialRefresh && !typeset ? {
             display: "-webkit-box",
             WebkitLineClamp: 2,
             WebkitBoxOrient: "vertical",
@@ -1063,6 +1102,8 @@ export default function PublicMenuItemCard({
           } : null),
         }}>{desc}</div>
       ) : null}
+
+      {typeset ? <TypesetActions color={typeset.muted} name={name}>{rowActions}</TypesetActions> : null}
 
       <PreferenceIngredientAdvisory
         item={it}

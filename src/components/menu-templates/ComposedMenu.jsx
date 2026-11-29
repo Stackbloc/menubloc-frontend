@@ -103,15 +103,25 @@ export default function ComposedMenu({ ctx, composition, onFallback }) {
       commitMenuItemToBasket={ctx.commitMenuItemToBasket} fmtMoney={ctx.fmtMoney}
       getConsumerDisplayPrice={ctx.getConsumerDisplayPrice} brand={ctx.brand}
       menuThemeSettings={ctx.menuThemeSettings} showImage={showImages}
+      typeset={{ display, body, ink: palette.ink, muted: palette.muted, line: palette.secondary, italic: doc.params.descriptions !== "upright" }}
     />
   );
-  const heading = (title, continued) => (
+  const ornate = variant.heading === "centered-ornament";
+  const rule = <span aria-hidden="true" style={{ width: 52, height: 1, background: palette.secondary }} />;
+  const heading = (title) => ornate ? (
+    <div style={{ textAlign: "center", paddingBottom: 2 }}>
+      <h2 style={{ margin: 0, fontFamily: display, color: palette.ink, fontSize: mobile ? 22 : 24, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 700 }}>
+        {title}
+      </h2>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, color: palette.secondary, fontSize: 14 }}>{rule}❦{rule}</div>
+    </div>
+  ) : (
     <h2 style={{
       margin: 0, fontFamily: display, color: palette.primary, fontSize: mobile ? 22 : 24, lineHeight: 1.2, paddingBottom: 6,
       textAlign: variant.heading === "centered-ornament" ? "center" : "left",
       borderBottom: variant.heading === "plain" ? "none" : `1px solid ${palette.secondary}`,
     }}>
-      {title}{continued ? " (continued)" : ""}
+      {title}
     </h2>
   );
 
@@ -153,13 +163,23 @@ export default function ComposedMenu({ ctx, composition, onFallback }) {
   const textFor = (bind) =>
     ({ "restaurant.name": ctx.restaurantName, "restaurant.address": ctx.addressLine, "menu.name": ctx.menuTypeLabel })[bind] || "";
 
-  const renderPage = (page, source, key, blocks, pageH) => (
+  // Art anchored to the bottom of a flowing page gets its own room under the last dish.
+  const framed = doc.params.frame === "double" || doc.params.frame === "single";
+  const doubled = doc.params.frame === "double";
+  const renderPage = (page, source, key, blocks, contentH) => {
+    const foot = source.h === "flow" ? Math.max(0, ...source.layers.filter((l) => l.anchor === "bottom").map((l) => l.y + l.h)) : 0;
+    const pageH = contentH + foot;
+    const isInterior = source !== set.pages.cover;
+    return (
     <div key={key} data-testid="composed-page" style={{
       position: "relative", width, height: pageH * scale, background: palette.bg, color: palette.ink,
       overflow: "hidden", margin: "0 auto 16px", fontFamily: body,
     }}>
       {source.layers.map((l, i) => {
-        if (l.type === "art") return <Art key={i} layer={l} url={assets[l.asset]} palette={palette} scale={scale} />;
+        if (l.type === "art") {
+          const placed = l.anchor === "bottom" ? { ...l, y: pageH - l.y - l.h } : l;
+          return <Art key={i} layer={placed} url={assets[l.asset]} palette={palette} scale={scale} />;
+        }
         if (l.type !== "text") return null;
         const value = textFor(l.bind);
         const big = l.style === "display";
@@ -172,18 +192,22 @@ export default function ComposedMenu({ ctx, composition, onFallback }) {
           }}>{value}</div>
         );
       })}
+      {framed && isInterior ? (
+        <div aria-hidden="true" style={{ position: "absolute", inset: 8, border: `1px solid ${palette.secondary}`, outline: doubled ? `1px solid ${palette.secondary}55` : "none", outlineOffset: -5, pointerEvents: "none" }} />
+      ) : null}
       {blocks.map((b) => {
         const section = sections[b.sectionIndex];
         const iIdx = b.kind === "item" ? section.items.indexOf(b.item) : -1;
         return (
           <div key={`${b.kind}-${b.sectionIndex}-${b.kind === "item" ? iIdx : `${b.column}-${b.y}`}`}
             style={{ position: "absolute", left: b.x * scale, top: b.y * scale, width: b.w * scale, zIndex: 2 }}>
-            {b.kind === "heading" ? heading(b.title, b.continued) : card(b.item, b.sectionIndex, iIdx)}
+            {b.kind === "heading" ? heading(b.title) : card(b.item, b.sectionIndex, iIdx)}
           </div>
         );
       })}
     </div>
-  );
+    );
+  };
 
   // A cover without its art would be an empty screen before the first dish: skip it.
   const cover = set.pages.cover?.layers.some((l) => l.type === "art" && assets[l.asset]) ? set.pages.cover : null;
@@ -192,6 +216,9 @@ export default function ComposedMenu({ ctx, composition, onFallback }) {
   return (
     <div style={{ background: palette.bg, color: palette.ink, fontFamily: body, padding: "16px 0" }}>
       <header style={{ maxWidth: MAX_WIDTH, margin: "0 auto 12px", padding: "0 16px" }}>
+        {ctx.logoUrl && ctx.logoPlacement !== "hidden" ? (
+          <img src={ctx.logoUrl} alt="" data-testid="composed-logo" style={{ display: "block", maxHeight: 88, maxWidth: 220, objectFit: "contain", margin: "0 0 10px" }} />
+        ) : null}
         <MenuHeaderNameWithActions shareBelowAddress
           leadingAction={ctx.menuHeaderLeadingAction} tone={ctx.tone} claimStatus={ctx.claimStatus}
           subscriptionPlan={ctx.subscriptionPlan} menuStatus={ctx.menuStatus} profileTier={ctx.profileTier}
@@ -239,7 +266,7 @@ export default function ComposedMenu({ ctx, composition, onFallback }) {
       <div ref={measureRef} aria-hidden="true" inert="" style={{ position: "absolute", left: -10000, top: 0, width: columnPx || 1, visibility: "hidden", fontFamily: body }}>
         {columnPx ? sections.map((s, sIdx) => (
           <div key={sIdx}>
-            <div data-measure={`h${sIdx}`}>{heading(s.title, true)}</div>
+            <div data-measure={`h${sIdx}`}>{heading(s.title)}</div>
             {s.items.map((it, iIdx) => <div key={iIdx} data-measure={`i${sIdx}-${iIdx}`} style={{ display: "flow-root" }}>{card(it, sIdx, iIdx)}</div>)}
           </div>
         )) : null}
