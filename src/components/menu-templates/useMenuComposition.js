@@ -1,21 +1,24 @@
 // 2026-11-29 (plan 83 P2): which composition this menu shows, and the viewer's Designed / Standard choice.
 import { useEffect, useState } from "react";
 import { apiGet } from "../../lib/api.js";
+import { getConsumerProfile } from "../../lib/consumerApi.js";
 import sample from "../../lib/menuComposition/sample-neutral.json";
 
-const KEY = "menuply.menuView";
-
-const readView = () => {
-  try { return window.localStorage.getItem(KEY) === "standard" ? "standard" : "designed"; } catch { return "designed"; }
-};
-
-export function useMenuView() {
-  const [view, setView] = useState(readView);
-  const choose = (next) => {
-    setView(next);
-    try { window.localStorage.setItem(KEY, next); } catch { /* choice lasts for this page */ }
-  };
-  return [view, choose];
+/**
+ * Designed or Standard is a setting on the diner's account (Settings → Menu view), not a button on the menu.
+ * Signed out (or if it can't be read): designed. Only asked when the menu has a design.
+ */
+export function useMenuView(hasDesign) {
+  const [view, setView] = useState("designed");
+  useEffect(() => {
+    if (!hasDesign) return undefined;
+    let cancelled = false;
+    getConsumerProfile()
+      .then((r) => { if (!cancelled) setView((r?.profile || r)?.diner_social_defaults?.menu_view === "standard" ? "standard" : "designed"); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [hasDesign]);
+  return view;
 }
 
 export function useMenuComposition(restaurantId) {

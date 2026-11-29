@@ -72,10 +72,10 @@ export default function PublicMenuMainContent({ menuStyle: rawStyle, templateCon
     );
   }
 
-  // 2026-11-29 (plan 83 P2): an artistic composition, when the restaurant has one. The viewer can switch to
-  // the standard menu; basket, filters and the dish sheet live in the page, so switching keeps them.
+  // 2026-11-29 (plan 83 P2): an artistic composition, when the restaurant has one. A diner can choose
+  // Standard in their settings. Basket, filters and the dish sheet live in the page either way.
   const composition = useMenuComposition(ctx?.currentRestaurantId);
-  const [view, setView] = useMenuView();
+  const view = useMenuView(Boolean(composition));
   const [failed, setFailed] = useState(null);
   const onFallback = useCallback(() => setFailed(composition), [composition]);
   const canDesign = Boolean(composition) && failed !== composition && ctx?.displayableItemCount > 0;
@@ -90,16 +90,6 @@ export default function PublicMenuMainContent({ menuStyle: rawStyle, templateCon
 
   return (
     <>
-      {canDesign ? (
-        <div role="group" aria-label="Menu view" style={{ display: "flex", justifyContent: "flex-end", gap: 4, padding: "6px 12px" }}>
-          {[["designed", "Designed Menu"], ["standard", "Standard Menu"]].map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)} style={{
-              border: "1px solid #d0d5dd", borderRadius: 8, padding: "8px 12px", fontSize: 16, cursor: "pointer",
-              background: view === id ? "#111827" : "#ffffff", color: view === id ? "#ffffff" : "#111827",
-            }}>{label}</button>
-          ))}
-        </div>
-      ) : null}
       {content}
       {designed && ctx?.claimStatus !== "claimed" ? (
         <div style={{ textAlign: "center", fontSize: 13, color: "#64748b", padding: "8px 16px" }}>Menu design by Menuply</div>

@@ -214,6 +214,37 @@ export function AppIdentityCard({ displayName, avatarUrl, occupation, about, loc
   );
 }
 
+/** Menu view (Andre 2026-11-29): restaurant menus show Designed unless I choose Standard. */
+function AppMenuViewSetting() {
+  const [view, setView] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    getConsumerProfile()
+      .then((r) => alive && setView((r?.profile || r)?.diner_social_defaults?.menu_view === "standard" ? "standard" : "designed"))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (!view) return null;
+  const choose = (next) => {
+    const before = view;
+    setView(next);
+    updateConsumerProfile({ diner_social_defaults: { menu_view: next } }).catch(() => setView(before));
+  };
+  return (
+    <div style={st.card} data-testid="settings-menu-view">
+      <div style={{ fontSize: 17, fontWeight: 600 }}>Menu view</div>
+      {[["designed", "Designed"], ["standard", "Standard"]].map(([value, label]) => (
+        <label key={value} style={styles.check}>
+          <input type="radio" name="menu-view" checked={view === value} onChange={() => choose(value)} data-testid={`settings-menu-view-${value}`} />
+          <span>{label}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
 /** Report on my profile (on unless I turn it off) and meal logging (opt-in), Andre 2026-10-30. */
 function AppReportSettings() {
   const [prefs, setPrefs] = useState(null);
@@ -321,6 +352,7 @@ export function AppSettings({ onDiscoverChange, onSignOut }) {
       <AppConnectsListSetting />
       <AppDietaryNeeds />
       <AppReportSettings />
+      <AppMenuViewSetting />
       <AppBasketLocationCard />
       <div style={st.card}>
         <Link to="/account" style={styles.linkRow} data-testid="settings-change-email">
