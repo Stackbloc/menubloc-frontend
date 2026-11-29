@@ -66,17 +66,23 @@ export default function OwnerMenuDesigns() {
             <>
               <span style={{ fontSize: 16 }}>Give {plan.changes} restaurants a new design? You can undo it.</span>
               <button type="button" style={button} disabled={busy} onClick={() => run(async () => {
-                const out = await api.applyDesigns(clusterId);
-                setMessage(`Applied to ${out.applied} restaurants${out.rejected.length ? `, ${out.rejected.length} refused` : ""}.`);
+                // About a second per restaurant: say so, and say how it ended even if the connection drops.
                 setConfirming(false);
-                setPlan(null);
+                setMessage(`Applying to ${plan.changes} restaurants. About ${Math.ceil(plan.changes * 1.2)} seconds, keep this page open.`);
+                try {
+                  const out = await api.applyDesigns(clusterId);
+                  setMessage(`Done. Applied to ${out.applied} restaurants${out.rejected.length ? `, ${out.rejected.length} refused` : ""}.`);
+                  setPlan(null);
+                } catch (e) {
+                  setMessage(`The page lost the connection (${e.message}). Check the count below in a minute; it may still be finishing.`);
+                }
                 await reload();
               })}>Yes, apply</button>
               <button type="button" style={quiet} disabled={busy} onClick={() => setConfirming(false)}>Cancel</button>
             </>
           ) : null}
         </div>
-        {message ? <p role="status" style={{ fontSize: 16 }}>{message}</p> : null}
+        {message ? <p role="status" style={{ fontSize: 17, fontWeight: 600, border: "1px solid #111827", borderRadius: 8, padding: "10px 14px", marginTop: 12 }}>{message}</p> : null}
         {plan ? (
           <div style={{ overflowX: "auto", marginTop: 12 }}>
             <p style={{ fontSize: 16 }}>{plan.changes} of {plan.total} would change.</p>
