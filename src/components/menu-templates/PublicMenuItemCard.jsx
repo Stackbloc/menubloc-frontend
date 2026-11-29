@@ -14,7 +14,7 @@ import { getDisplayMenuItemName } from "../../utils/getDisplayMenuItemName.js";
 import { resolveIndulgencePresentation } from "../../lib/indulgencePresentation.js";
 import { itemHasInsightsData } from "../basket/ItemInsightsSheet.jsx";
 import { itemHasRequiredModifiers } from "../basket/modifierModel.js";
-import InviteToEatIcon from "../icons/InviteToEatIcon.jsx";
+import SocialIcon from "../icons/SocialIcon.jsx";
 import { buildDishShareData, menuItemDomId } from "../share/shareUtils.js";
 import { getMenuItemImageUrl } from "./menuImageUtils.js";
 import { MenuDesignPhotoSlot, useMenuDesignPhotoEdit } from "./MenuDesignPhotoEditOverlay.jsx";
@@ -183,9 +183,9 @@ function TypesetActions({ color, line, name, children }) {
     <div onClick={stop} onKeyDown={stop} onPointerDown={stop} style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 6 }}>
       {open ? children : null}
       <button type="button" aria-label={`Social options for ${name}`} aria-expanded={open} onClick={() => setOpen((v) => !v)}
-        style={{ display: "inline-flex", alignItems: "center", gap: 6, border: `1px solid ${line}`, borderRadius: 8, background: "transparent", color, fontFamily: "system-ui, sans-serif", fontSize: 14, fontWeight: 600, minHeight: 34, padding: "0 10px", cursor: "pointer" }}>
-        <InviteToEatIcon size={17} />
-        Social
+        title="Social"
+        style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", border: `1px solid ${line}`, borderRadius: 8, background: "transparent", color, width: 40, height: 36, padding: 0, cursor: "pointer" }}>
+        <SocialIcon />
       </button>
     </div>
   );
