@@ -164,7 +164,7 @@ function TypesetTitle({ typeset, name, price, itemDeal, hasDeal, openSheet }) {
   return (
     <div style={{ display: "flex", alignItems: "baseline", gap: 6, minWidth: 0 }}>
       <span style={{ ...text, minWidth: 0, flex: "0 1 auto", overflowWrap: "anywhere" }}>{name}</span>
-      <span aria-hidden="true" style={{ flex: "1 1 16px", minWidth: 16, borderBottom: `2px dotted ${typeset.line}`, transform: "translateY(-4px)" }} />
+      <span aria-hidden="true" style={{ flex: "1 1 16px", minWidth: 16, borderBottom: typeset.leader === false ? "none" : `2px dotted ${typeset.line}`, transform: "translateY(-4px)" }} />
       <span style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
         {itemDeal ? <DealPriceTag deal={itemDeal} regular={price} priceStyle={text} /> : price ? <span style={text}>{price}</span> : null}
         {!itemDeal && hasDeal ? <MenuItemDealsIndicator onClick={openSheet} /> : null}

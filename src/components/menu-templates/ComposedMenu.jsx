@@ -103,12 +103,16 @@ export default function ComposedMenu({ ctx, composition, onFallback }) {
       commitMenuItemToBasket={ctx.commitMenuItemToBasket} fmtMoney={ctx.fmtMoney}
       getConsumerDisplayPrice={ctx.getConsumerDisplayPrice} brand={ctx.brand}
       menuThemeSettings={ctx.menuThemeSettings} showImage={showImages}
-      typeset={{ display, body, ink: palette.ink, muted: palette.muted, line: palette.secondary, italic: doc.params.descriptions !== "upright" }}
+      typeset={{ display, body, ink: palette.ink, muted: palette.muted, line: palette.secondary, italic: doc.params.descriptions !== "upright", leader: doc.params.leader !== "none" }}
     />
   );
   const ornate = variant.heading === "centered-ornament";
   const rule = <span aria-hidden="true" style={{ width: 52, height: 1, background: palette.secondary }} />;
-  const heading = (title) => ornate ? (
+  const heading = (title) => variant.heading === "boxed" ? (
+    <h2 style={{ margin: 0, padding: "9px 14px", background: palette.primary, color: palette.bg, borderRadius: 4, fontFamily: display, fontSize: mobile ? 21 : 23, letterSpacing: "0.04em", textTransform: "uppercase", fontWeight: 700 }}>{title}</h2>
+  ) : variant.heading === "side" ? (
+    <h2 style={{ margin: 0, padding: "2px 0 2px 14px", borderLeft: `4px solid ${palette.accent}`, color: palette.ink, fontFamily: display, fontSize: mobile ? 24 : 26, lineHeight: 1.2, fontWeight: 700 }}>{title}</h2>
+  ) : ornate ? (
     <div style={{ textAlign: "center", paddingBottom: 2 }}>
       <h2 style={{ margin: 0, fontFamily: display, color: palette.ink, fontSize: mobile ? 22 : 24, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 700 }}>
         {title}
