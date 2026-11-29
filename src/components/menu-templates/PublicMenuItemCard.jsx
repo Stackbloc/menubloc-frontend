@@ -15,6 +15,7 @@ import { resolveIndulgencePresentation } from "../../lib/indulgencePresentation.
 import { itemHasInsightsData } from "../basket/ItemInsightsSheet.jsx";
 import { itemHasRequiredModifiers } from "../basket/modifierModel.js";
 import { buildDishShareData, menuItemDomId } from "../share/shareUtils.js";
+import { itemRef } from "../../lib/menuIdentity.js";
 import { getMenuItemImageUrl } from "./menuImageUtils.js";
 import { MenuDesignPhotoSlot, useMenuDesignPhotoEdit } from "./MenuDesignPhotoEditOverlay.jsx";
 import { normalizeMenuThemeSettings } from "./menuThemeSettings.js";
@@ -304,6 +305,8 @@ export default function PublicMenuItemCard({
   // 2026-11-29 (plan 83): set like a printed menu inside an artistic composition: { display, body, ink,
   // muted, line }. Same data, taps and actions; only the arrangement changes.
   typeset = null,
+  // 2026-11-29: an off-screen copy used to measure heights must not repeat the dish's anchor or identifiers.
+  measureOnly = false,
 }) {
   const themeSettings = normalizeMenuThemeSettings(menuThemeSettings);
   const {
@@ -611,7 +614,8 @@ export default function PublicMenuItemCard({
   return (
     <div
       key={itemKey}
-      id={menuItemDomId(normalizedItemId) || undefined}
+      id={measureOnly ? undefined : menuItemDomId(normalizedItemId) || undefined}
+      data-menuply-item={measureOnly ? undefined : itemRef(it) || undefined}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {

@@ -3,6 +3,7 @@
  * Edge-safe: no Node APIs, no DOM.
  */
 
+import { itemRef, itemAnchor, itemRouteId, menuVersion } from "../menuIdentity.js";
 import {
   CANONICAL_ORIGIN,
   absoluteCanonicalUrl,
@@ -169,6 +170,13 @@ export function buildMenuJsonLd(sections, restaurant) {
       const name = trimStr(item?.name);
       if (!name) continue;
       const node = { "@type": "MenuItem", name };
+      // 2026-11-29 machine-readable menus: existing ids and a stable address for the dish on this menu.
+      const ref = itemRef(item);
+      const anchor = itemAnchor(item);
+      if (ref) node.identifier = ref;
+      if (anchor) node["@id"] = `${menuUrl}#${anchor}`;
+      const routeId = itemRouteId(item);
+      if (routeId) node.url = absoluteUrl(menuItemCanonicalPath(routeId));
       const description = trimStr(item.description);
       if (description) node.description = description;
       const price = menuItemPriceString(item);
@@ -190,6 +198,8 @@ export function buildMenuJsonLd(sections, restaurant) {
     "@id": `${menuUrl}#menu`,
     name: restaurantName ? `${restaurantName} Menu` : "Menu",
     url: menuUrl,
+    ...(restaurant?.id ? { identifier: `restaurant:${restaurant.id}` } : null),
+    version: menuVersion(sections),
     hasMenuSection: sectionNodes,
   };
 }
