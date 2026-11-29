@@ -1,0 +1,231 @@
+{
+ "format": "menuply.composition/1",
+ "id": "neutral-campus-01",
+ "name": "Neutral Campus",
+ "family": "neutral",
+ "intensity": "conservative",
+ "fit": {
+  "types": [
+   "campus_dining"
+  ],
+  "cuisines": [],
+  "never": [],
+  "photos": "optional",
+  "items": {
+   "min": 1,
+   "max": 400
+  }
+ },
+ "params": {
+  "palettes": [
+   {
+    "id": "p1",
+    "bg": "#fbfaf7",
+    "ink": "#1c1c1e",
+    "muted": "#5c5c63",
+    "primary": "#22406b",
+    "secondary": "#8a6d3b",
+    "accent": "#b4472c"
+   },
+   {
+    "id": "p2",
+    "bg": "#ffffff",
+    "ink": "#202124",
+    "muted": "#5f6368",
+    "primary": "#2f5d50",
+    "secondary": "#6b5b45",
+    "accent": "#9a3b2f"
+   }
+  ],
+  "fonts": [
+   {
+    "id": "f1",
+    "display": "Fraunces",
+    "body": "Inter"
+   },
+   {
+    "id": "f2",
+    "display": "Libre Baskerville",
+    "body": "Source Sans 3"
+   }
+  ],
+  "headings": [
+   "rule-under",
+   "plain"
+  ],
+  "density": [
+   "airy",
+   "regular"
+  ],
+  "rules": [
+   {
+    "if": {
+     "palette": "p2"
+    },
+    "allow": {
+     "fonts": [
+      "f2"
+     ]
+    }
+   }
+  ]
+ },
+ "variants": {
+  "desktop": {
+   "w": 1200,
+   "pages": {
+    "cover": {
+     "h": 1800,
+     "layers": [
+      {
+       "type": "art",
+       "asset": "cover.png",
+       "x": 0,
+       "y": 0,
+       "w": 1200,
+       "h": 1800,
+       "z": 0
+      },
+      {
+       "type": "text",
+       "bind": "restaurant.name",
+       "x": 150,
+       "y": 700,
+       "w": 900,
+       "h": 200,
+       "style": "display"
+      }
+     ]
+    },
+    "interior": {
+     "h": 1800,
+     "layers": [
+      {
+       "type": "art",
+       "asset": "header.png",
+       "x": 0,
+       "y": 0,
+       "w": 1200,
+       "h": 300,
+       "z": 0
+      },
+      {
+       "type": "text",
+       "bind": "menu.name",
+       "x": 100,
+       "y": 320,
+       "w": 1000,
+       "h": 60,
+       "style": "display"
+      },
+      {
+       "type": "region",
+       "id": "main",
+       "x": 100,
+       "y": 420,
+       "w": 1000,
+       "h": 1300,
+       "columns": 2,
+       "gap": 56,
+       "sections": "all",
+       "item": {
+        "fields": [
+         "name",
+         "description",
+         "price"
+        ],
+        "photo": "thumb-optional"
+       },
+       "overflow": "continue"
+      }
+     ]
+    },
+    "continuation": {
+     "h": 1800,
+     "layers": [
+      {
+       "type": "region",
+       "id": "main",
+       "x": 100,
+       "y": 100,
+       "w": 1000,
+       "h": 1600,
+       "columns": 2,
+       "gap": 56,
+       "sections": "all",
+       "item": {
+        "fields": [
+         "name",
+         "description",
+         "price"
+        ],
+        "photo": "thumb-optional"
+       },
+       "overflow": "continue"
+      }
+     ]
+    }
+   }
+  },
+  "mobile": {
+   "w": 390,
+   "pages": {
+    "cover": {
+     "h": 585,
+     "layers": [
+      {
+       "type": "art",
+       "asset": "cover.png",
+       "x": 0,
+       "y": 0,
+       "w": 390,
+       "h": 585,
+       "z": 0
+      },
+      {
+       "type": "text",
+       "bind": "restaurant.name",
+       "x": 32,
+       "y": 200,
+       "w": 326,
+       "h": 120,
+       "style": "display"
+      }
+     ]
+    },
+    "interior": {
+     "h": "flow",
+     "layers": [
+      {
+       "type": "art",
+       "asset": "header.png",
+       "x": 0,
+       "y": 0,
+       "w": 390,
+       "h": 120,
+       "z": 0
+      },
+      {
+       "type": "region",
+       "id": "main",
+       "x": 16,
+       "y": 136,
+       "w": 358,
+       "columns": 1,
+       "sections": "all",
+       "item": {
+        "fields": [
+         "name",
+         "description",
+         "price"
+        ],
+        "photo": "thumb-optional"
+       },
+       "overflow": "continue"
+      }
+     ]
+    }
+   }
+  }
+ }
+}
