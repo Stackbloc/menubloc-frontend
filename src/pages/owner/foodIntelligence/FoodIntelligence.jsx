@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from "react";
 import { Link, Route, Routes, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import OwnerLayout, { EmptyState, OWNER_COLORS, PageCard, SectionTitle } from "../OwnerLayout.jsx";
-import { fiApi, SYSTEM_LABELS, SYSTEMS } from "../../../lib/ownerFoodIntelligenceApi.js";
+import { fiApi, RETIRED_SYSTEMS, SYSTEM_LABELS, SYSTEMS } from "../../../lib/ownerFoodIntelligenceApi.js";
 import RecordEditor, { AddRecordForm } from "./RecordEditor.jsx";
 import { MealtimeBrowse, MealtimeDraft, MealtimeRankingPreview } from "./MealtimeScreens.jsx";
 import { OntologyKeyContext, OntologyList } from "./OntologyExplorer.jsx";
 import FiltersScreen from "./FiltersScreen.jsx";
 import OntologyReview from "./OntologyReview.jsx";
+import FoodOntologyHome from "./OntologyConcepts.jsx";
 import {
   Banner, Btn, ConfirmDialog, DiffList, IssueList, Loading, SummaryLine, Tag,
   inputStyle, linkStyle, recordSub, recordTitle, useLoad, when,
@@ -154,7 +155,8 @@ function Browse() {
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {ontology ? <Link to={`${BASE}/food_ontology/proposals`}><Btn>Proposals waiting for you{reviewCount ? ` · ${reviewCount}` : ""}</Btn></Link> : null}
-              <Btn kind="primary" onClick={startDraft} disabled={busy}>✎ Start a draft</Btn>
+              {/* 2026-11-28 (plan 81, D81-4): retired systems keep history read-only; changes go through CK. */}
+              {RETIRED_SYSTEMS.includes(system) ? null : <Btn kind="primary" onClick={startDraft} disabled={busy}>✎ Start a draft</Btn>}
             </div>
           </div>
           <div className="owner-responsive-grid-2" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 16 }}>
@@ -175,7 +177,7 @@ function Browse() {
                   {ontology && sel.kind === "key" ? <OntologyKeyContext record={sel.record} records={records} onSelect={setSelected} /> : null}
                   <RecordEditor system={system} recordKey={sel.key} record={sel.record} readOnly />
                 </>
-              ) : <div style={{ color: OWNER_COLORS.muted, fontSize: 13 }}>Pick a record to see it. To change anything, start a draft.</div>}
+              ) : <div style={{ color: OWNER_COLORS.muted, fontSize: 13 }}>Pick a record to see it.{RETIRED_SYSTEMS.includes(system) ? " Changes go through CK (Proposals)." : " To change anything, start a draft."}</div>}
             </PageCard>
           </div>
         </>
@@ -206,7 +208,7 @@ function DraftsList() {
     <>
       {msg ? <Banner tone="error">{msg}</Banner> : null}
       <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
-        {SYSTEMS.map((s) => <Btn key={s} onClick={() => start(s)}>✎ New {SYSTEM_LABELS[s]} draft</Btn>)}
+        {SYSTEMS.filter((s) => !RETIRED_SYSTEMS.includes(s)).map((s) => <Btn key={s} onClick={() => start(s)}>✎ New {SYSTEM_LABELS[s]} draft</Btn>)}
       </div>
       {lists.loading ? <Loading /> : !drafts.length ? <EmptyState>No open drafts. Drafts never change the official version until you publish them.</EmptyState> : (
         <PageCard style={{ padding: 0, overflow: "hidden" }}>
@@ -471,7 +473,7 @@ function Versions() {
                   <td style={td}>{r.is_baseline ? "—" : <SummaryLine summary={{ total: Object.values(r.change_counts || {}).reduce((a, b) => a + b, 0), ...r.change_counts }} />}</td>
                   <td style={td}>{when(r.published_at)} · {r.published_by}</td>
                   <td style={{ ...td, textAlign: "right" }}>
-                    {!r.is_current && current ? <Btn small onClick={() => setRestoring(r)}>↺ Restore…</Btn> : null}
+                    {!r.is_current && current && !RETIRED_SYSTEMS.includes(system) ? <Btn small onClick={() => setRestoring(r)}>↺ Restore…</Btn> : null}
                   </td>
                 </tr>
               ))}
@@ -677,6 +679,8 @@ export default function FoodIntelligence() {
         <Route path="mealtime/drafts/:id" element={<MealtimeDraft />} />
         <Route path="filters" element={<FiltersScreen />} />
         <Route path="food_ontology/proposals" element={<OntologyReview />} />
+        {/* 2026-11-28 (plan 81): concept first; the food-form tree is a view on the same page. */}
+        <Route path="food_ontology" element={<FoodOntologyHome />} />
         <Route path=":system" element={<Browse />} />
         <Route path=":system/drafts/:id" element={<DraftEditor />} />
       </Routes>

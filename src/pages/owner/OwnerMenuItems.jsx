@@ -28,6 +28,7 @@ const FILTER_KEYS = [
   "q", "chain_id", "cluster_id", "market_id", "city", "state", "kind", "price_min", "price_max",
   "no_price", "calories", "classified", "needs_review", "menu_status", "location", "sort", "page", "view", "metro_id", "course",
   "list", "restaurant_id",
+  "food_key", // 2026-11-28 (plan 81): dishes approved on a Food Ontology food type and its narrower types
 ];
 
 // 2026-11-20: used until the backend sends facets.courses.
@@ -1192,6 +1193,17 @@ export default function OwnerMenuItems() {
                           ? ` · ${state.restaurants.toLocaleString()}${state.total_capped ? "+" : ""} restaurant${state.restaurants === 1 ? "" : "s"}`
                           : "")}
                 </div>
+                {params.food_key ? (
+                  <div style={{ fontSize: 13, color: C.muted }}>
+                    Only food type {params.food_key} and narrower{" "}
+                    <button type="button" style={{ ...buttonStyle, height: 26, padding: "0 8px", fontSize: 12 }} onClick={() => setParam("food_key", "")}>
+                      Show all
+                    </button>{" "}
+                    <Link to={`/owner/food-intelligence/food_ontology?key=${encodeURIComponent(params.food_key)}`} style={{ color: C.accent, fontSize: 12, fontWeight: 600 }}>
+                      Food Ontology ›
+                    </Link>
+                  </div>
+                ) : null}
                 {oneRestaurant ? (
                   <div style={{ fontSize: 13, color: C.muted }}>
                     Only {oneRestaurant}{" "}

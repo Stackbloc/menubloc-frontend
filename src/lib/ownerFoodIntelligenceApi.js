@@ -42,6 +42,15 @@ export const fiApi = {
   ontologyReviewRevise: (id, fields, note) => call("POST", `/food_ontology/review/holds/${encodeURIComponent(id)}/revise`, { fields, note: note || null }),
   ontologyReviewFile: (apply) => call("POST", "/food_ontology/review/file", { apply: apply === true }),
   ontologyReviewFindings: () => call("GET", "/food_ontology/review/findings"),
+  // 2026-11-28 (plan 81): concept-first Food Ontology (read-only views; every change is a CK proposal).
+  ontologyConcepts: () => call("GET", "/food_ontology/concepts"),
+  ontologyConcept: (id) => call("GET", `/food_ontology/concepts/${encodeURIComponent(id)}`),
+  ontologyKeyKnowledge: (key) => call("GET", `/food_ontology/keys/${encodeURIComponent(key)}/knowledge`),
+  ontologyTree: () => call("GET", "/food_ontology/tree"),
+  ontologyGaps: (params = {}) => call("GET", `/food_ontology/gaps${q(params)}`),
+  ontologyPropose: (body) => call("POST", "/food_ontology/proposals", body),
+  ontologyAssignGaps: (body) => call("POST", "/food_ontology/gaps/assign", body),
+  ontologyAssignments: () => call("GET", "/food_ontology/assignments"),
   audit: (params = {}) => call("GET", `/audit${q(params)}`),
   saveBaseline: (system) => call("POST", `/${system}/baseline`),
   revisions: (system) => call("GET", `/${system}/revisions`),
@@ -99,6 +108,8 @@ export const CONTAINS_LEVELS = ["always", "usually", "never"];
 
 export const SYSTEM_LABELS ={ food_ontology: "Food Ontology", mks: "MKS", mealtime: "Mealtimes" };
 export const SYSTEMS = ["food_ontology", "mks", "mealtime"];
+// 2026-11-28 (plan 81, D81-4): these keep their version history read-only; all their changes go through CK.
+export const RETIRED_SYSTEMS = ["food_ontology", "mks"];
 export const MEALTIME_CODES = [
   { code: "B", label: "Breakfast" },
   { code: "BR", label: "Brunch" },

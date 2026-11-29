@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { OWNER_COLORS, PageCard, SectionTitle } from "../OwnerLayout.jsx";
 import { fiApi } from "../../../lib/ownerFoodIntelligenceApi.js";
 import { Banner, Btn, ConfirmDialog, Loading, Tag, inputStyle, labelStyle, useLoad, when } from "./fiUi.jsx";
@@ -18,6 +19,12 @@ const KINDS = [
   ["meal_eligibility", "Mealtime"],
   ["ontology_gap", "Gaps"],
   ["food_concept_alias", "Concept names"],
+  // 2026-11-28 (plan 81)
+  ["key_definition", "Definitions"],
+  ["food_facet", "Facets"],
+  ["concept_link", "Link changes"],
+  ["concept_relationship", "Parts & analogs"],
+  ["ingredient_group", "Ingredient groups"],
 ];
 const MEALS = ["breakfast", "lunch", "dinner", "late_night"];
 // What Andre may change on a revision (matches REVISABLE in src/services/ck/ontologyReview.js).
@@ -29,6 +36,10 @@ const REVISE_FIELDS = {
   ontology_gap: [["summary", "Summary", "long"], ["suggested_key", "Suggested key", "number"]],
   food_concept: [["canonical_name", "Name"], ["parent_ingredient_id", "Parent concept"], ["ingredient_family", "Family"]],
   food_concept_alias: [["alias_text", "Name"], ["locale", "Language code"]],
+  // 2026-11-28 (plan 81)
+  key_definition: [["definition", "Definition", "long"], ["distinguishing_traits", "Traits", "list"], ["exclusions", "Not this (exclusions)", "list"], ["examples", "Examples", "list"]],
+  food_facet: [["label", "Label"], ["definition", "Definition", "long"]],
+  concept_link: [["role", "Role (defining / secondary / optional / incidental)"]],
 };
 const errText = (e) => (e ? e.message || String(e) : "");
 const show = (v) => (Array.isArray(v) ? v.map((x) => (typeof x === "object" ? JSON.stringify(x) : x)).join("; ") : v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
@@ -235,10 +246,13 @@ function FileReviewSet({ canDecide, onFiled }) {
 }
 
 export default function OntologyReview() {
-  const [kind, setKind] = useState("ontology_key");
+  // 2026-11-28 (plan 81): ?concept=chicken reviews everything about one foundational concept (and its narrower ones).
+  const [params, setParams] = useSearchParams();
+  const concept = params.get("concept") || "";
+  const [kind, setKind] = useState(concept ? "" : "ontology_key");
   const [status, setStatus] = useState("open");
   const [tab, setTab] = useState("queue");
-  const data = useLoad(() => fiApi.ontologyReviewHolds({ kind, status }), [kind, status]);
+  const data = useLoad(() => fiApi.ontologyReviewHolds({ kind, status, concept }), [kind, status, concept]);
   const counts = data.data?.open_by_kind || {};
   const canDecide = data.data?.you?.role === "founder";
   return (
@@ -252,7 +266,15 @@ export default function OntologyReview() {
         <PageCard style={{ padding: 20 }}>
           <SectionTitle title="Proposals CK is holding for you" />
           {!data.loading && !canDecide && !data.error ? <Banner tone="info">Only Andre approves, rejects or revises ontology proposals. You can read them.</Banner> : null}
+          {concept ? (
+            <div style={{ fontSize: 13, marginBottom: 8 }}>
+              Only proposals about <strong>{concept}</strong>{" "}
+              <Btn small onClick={() => { setParams({}); setKind("ontology_key"); }}>Show all</Btn>{" "}
+              <Link style={{ color: OWNER_COLORS.accent, fontWeight: 600 }} to={`/owner/food-intelligence/food_ontology?concept=${encodeURIComponent(concept)}`}>Back to {concept} ›</Link>
+            </div>
+          ) : null}
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+            {concept ? <Btn small kind={kind === "" ? "primary" : "plain"} onClick={() => setKind("")}>All</Btn> : null}
             {KINDS.map(([k, l]) => <Btn key={k} small kind={kind === k ? "primary" : "plain"} onClick={() => setKind(k)}>{l}{counts[k] ? ` · ${counts[k]}` : ""}</Btn>)}
           </div>
           <label style={{ fontSize: 12, color: OWNER_COLORS.muted }}>
