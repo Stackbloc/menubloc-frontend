@@ -23,6 +23,7 @@ import ProfileBillboardBlock from "./ProfileBillboardBlock.jsx";
 import ProfileAboutFounded from "./ProfileAboutFounded.jsx";
 import ProfileFavoriteMenuItems from "./ProfileFavoriteMenuItems.jsx";
 import ProfileToday from "./ProfileToday.jsx";
+import ProfileDealReports from "./ProfileDealReports.jsx";
 import ProfileVideosSection from "./ProfileVideosSection.jsx";
 import FoodTruckUpcomingStops from "./FoodTruckUpcomingStops.jsx";
 import ProfileUpcomingEvents from "./ProfileUpcomingEvents.jsx";
@@ -364,6 +365,11 @@ export default function PublicProfileShell({
             restaurantId={restaurantId}
             isMobile={isMobile}
           />
+        )}
+
+        {/* 2026-11-28 (Andre): diner deal reports under the restaurant's own deals. Hidden when none. */}
+        {isDiningHall || !restaurantId ? null : (
+          <ProfileDealReports restaurantId={restaurantId} isMobile={isMobile} />
         )}
 
         <ProfileAboutFounded

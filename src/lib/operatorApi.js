@@ -377,6 +377,17 @@ export const updateDeal = (rid, did, body) => patch(`/operator/restaurants/${rid
 export const publishDeal = (rid, did) => post(`/operator/restaurants/${rid}/deals/${did}/publish`, {});
 export const pauseDeal = (rid, did) => post(`/operator/restaurants/${rid}/deals/${did}/pause`, {});
 export const deleteDeal = (rid, did) => del(`/operator/restaurants/${rid}/deals/${did}`);
+
+// Diner deal reports for this restaurant (plan 78; edit + remove 2026-11-28). Informational only, never a deal.
+// CK decides every write. Remove = the report only; the diner's clip stays their post.
+const dealReportsPath = (rid, id = "", action = "") =>
+  `/operator/restaurants/${rid}/deal-reports${id ? `/${id}` : ""}${action ? `/${action}` : ""}`;
+export const getDealReports = (rid) => get(dealReportsPath(rid));
+export const extendDealReport = (rid, id, showUntil) => post(dealReportsPath(rid, id, "extend"), { show_until: showUntil });
+export const respondDealReport = (rid, id, response, ownerDealId = null) =>
+  post(dealReportsPath(rid, id, "response"), ownerDealId ? { response, owner_deal_id: ownerDealId } : { response });
+export const editDealReport = (rid, id, body) => post(dealReportsPath(rid, id, "edit"), body);
+export const removeDealReport = (rid, id) => post(dealReportsPath(rid, id, "remove"), {});
 export const getDealBillboard    = (rid, did)       => get(`/operator/restaurants/${rid}/deals/${did}/billboard`);
 export const upsertDealBillboard = (rid, did, body) => put(`/operator/restaurants/${rid}/deals/${did}/billboard`, body);
 export const removeDealBillboard = (rid, did)       => del(`/operator/restaurants/${rid}/deals/${did}/billboard`);

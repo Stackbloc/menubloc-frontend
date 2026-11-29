@@ -12,12 +12,13 @@
  *   • "Feature as Billboard" section — promotes a deal as a display billboard
  */
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useLanguage } from "../../context/LanguageContext.jsx";
 import OperatorLayout from "./OperatorLayout.jsx";
 import { useOperator } from "../../context/OperatorContext.jsx";
 import * as api from "../../lib/operatorApi.js";
+import OwnerDealReportsSection from "../owner/OwnerDealReportsSection.jsx";
 import { useOperatorLabels } from "../../i18n/useOperatorLabels.js";
 import {
   DEAL_MEAL_PERIODS,
@@ -1141,6 +1142,22 @@ export default function OperatorDealsEditor() {
   const [showForm, setShowForm]         = useState(false);
   const [editingDeal, setEditingDeal]   = useState(null);
   const [editingBillboard, setEditingBillboard] = useState(null);
+  // 2026-11-28: diner deal reports for this restaurant (edit details / remove). Operator routes: no
+  // Unlisted list and no restaurant linking (Menuply only); the dish is changed through Edit details.
+  const dealReportsApi = useMemo(
+    () =>
+      rid
+        ? {
+            list: () => api.getDealReports(rid),
+            extend: (id, showUntil) => api.extendDealReport(rid, id, showUntil),
+            respond: (id, response) => api.respondDealReport(rid, id, response),
+            edit: (id, body) => api.editDealReport(rid, id, body),
+            remove: (id) => api.removeDealReport(rid, id),
+          }
+        : null,
+    [rid]
+  );
+  const reportMenu = useMemo(() => ({ source: "public", items: allItems }), [allItems]);
   const [busy, setBusy]                 = useState(false);
 
   const loadDeals = useCallback(async () => {
@@ -1427,6 +1444,22 @@ export default function OperatorDealsEditor() {
           ))}
         </div>
       )}
+
+      {/* 2026-11-28 (Andre): diner deal reports for this restaurant — edit details or remove a report
+          (the report only; the diner's clip stays their post). Informational only, never a deal. */}
+      <div style={{ maxWidth: 780, marginTop: 20 }}>
+        <OwnerDealReportsSection
+          restaurantId={rid}
+          menu={reportMenu}
+          api={dealReportsApi || undefined}
+          onCreateDeal={() => {
+            setEditingDeal(null);
+            setEditingBillboard(null);
+            setShowForm(true);
+            window.scrollTo?.({ top: 0, behavior: "smooth" });
+          }}
+        />
+      </div>
     </OperatorLayout>
   );
 }

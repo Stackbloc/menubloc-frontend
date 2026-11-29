@@ -1469,6 +1469,10 @@ export const linkOwnerDealReportRestaurant = (reportId, restaurantId) =>
   post(`/api/owner/deal-reports/${reportId}/link-restaurant`, { restaurant_id: restaurantId });
 export const linkOwnerDealReportDish = (reportId, menuItemId, linkedItemsSource) =>
   post(`/api/owner/deal-reports/${reportId}/link-dish`, { menu_item_id: menuItemId, linked_items_source: linkedItemsSource });
+// 2026-11-28 (Andre): edit the report's details (any subset; then "Confirmed by restaurant") and remove a
+// report (the report only; the diner's clip stays their post).
+export const editOwnerDealReport = (reportId, body) => post(`/api/owner/deal-reports/${reportId}/edit`, body);
+export const removeOwnerDealReport = (reportId) => post(`/api/owner/deal-reports/${reportId}/remove`, {});
 
 export const pauseOwnerDeal = (restaurantId, dealId) =>
   post(`/api/owner/restaurants/${restaurantId}/deals/${dealId}/pause`, {});
