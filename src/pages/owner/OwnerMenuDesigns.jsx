@@ -19,6 +19,7 @@ export default function OwnerMenuDesigns() {
   const [plan, setPlan] = useState(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const reload = useCallback(async () => {
     const [d, b] = await Promise.all([api.listDesigns(), api.listBatches()]);
@@ -57,15 +58,22 @@ export default function OwnerMenuDesigns() {
           <select aria-label="Cluster" value={clusterId} onChange={(e) => { setClusterId(e.target.value); setPlan(null); }} style={{ fontSize: 16, padding: 9, borderRadius: 8 }}>
             {clusters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <button type="button" style={quiet} disabled={busy || !clusterId} onClick={() => run(async () => setPlan(await api.previewDesigns(clusterId)))}>2. Preview</button>
-          {plan?.changes ? (
-            <button type="button" style={button} disabled={busy} onClick={() => run(async () => {
-              if (!window.confirm(`Give ${plan.changes} restaurants a new menu design? You can undo this.`)) return;
-              const out = await api.applyDesigns(clusterId);
-              setMessage(`Applied to ${out.applied} restaurants${out.rejected.length ? `, ${out.rejected.length} refused` : ""}.`);
-              setPlan(null);
-              await reload();
-            })}>3. Apply to {plan.changes}</button>
+          <button type="button" style={quiet} disabled={busy || !clusterId} onClick={() => run(async () => { setConfirming(false); setPlan(await api.previewDesigns(clusterId)); })}>2. Preview</button>
+          {plan?.changes && !confirming ? (
+            <button type="button" style={button} disabled={busy} onClick={() => setConfirming(true)}>3. Apply to {plan.changes}</button>
+          ) : null}
+          {plan?.changes && confirming ? (
+            <>
+              <span style={{ fontSize: 16 }}>Give {plan.changes} restaurants a new design? You can undo it.</span>
+              <button type="button" style={button} disabled={busy} onClick={() => run(async () => {
+                const out = await api.applyDesigns(clusterId);
+                setMessage(`Applied to ${out.applied} restaurants${out.rejected.length ? `, ${out.rejected.length} refused` : ""}.`);
+                setConfirming(false);
+                setPlan(null);
+                await reload();
+              })}>Yes, apply</button>
+              <button type="button" style={quiet} disabled={busy} onClick={() => setConfirming(false)}>Cancel</button>
+            </>
           ) : null}
         </div>
         {message ? <p role="status" style={{ fontSize: 16 }}>{message}</p> : null}
@@ -77,7 +85,7 @@ export default function OwnerMenuDesigns() {
               <tbody>
                 {plan.rows.filter((r) => r.to).map((r) => (
                   <tr key={r.restaurant_id}>
-                    <td style={cell}><Link to={`/restaurants/${r.restaurant_id}/menu`} target="_blank">{r.name}</Link></td>
+                    <td style={cell}><Link to={`/restaurants/${r.restaurant_id}/menu`} target="_blank" style={{ color: "#1d4ed8" }}>{r.name}</Link></td>
                     <td style={cell}>{r.cuisine || r.category || "—"}</td>
                     <td style={cell}>{designs.find((d) => d.slug === r.to)?.name || r.to}</td>
                     <td style={cell}>{r.why}</td>
