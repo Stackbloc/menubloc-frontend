@@ -21,6 +21,7 @@ import {
 import { readDetectedLocation } from "../../../lib/discoveryLocationPersistence.js";
 import { upForWord } from "../../../lib/myVibe.js";
 import { restaurantMenuPath } from "../../../lib/canonicalUrlCore.js";
+import { restaurantPathFromRow } from "../../../lib/canonicalUrl.js";
 import { feedHeaderLocationLabel } from "../../../components/consumer/feed/FeedMobileHeader.jsx";
 import { FEED_PRIMARY_NAV_HEIGHT } from "../../../components/consumer/feed/FeedPrimaryNav.jsx";
 import { useFeedShellDesktop } from "../../../lib/useFeedShellDesktop.js";
@@ -111,14 +112,17 @@ function RowAction({ icon, word, color, onClick, disabled, label, testID, dim = 
 function PersonRow({ p, meal, onInvite, onPerson, kind }) {
   const mealWord = meal.key === "late" ? "late night" : meal.label.toLowerCase();
   const id = kind === "upfor" ? `today-open-upfor-${p.userId}` : `today-open-person-${p.userId}`;
-  return (
+  // Happy Hour bound 🍸 at a Menuply restaurant (Andre 2026-11-28, mig 0483): its name links to its page.
+  const venue = p.window === "happy_hour" && p.place?.restaurantId ? p.place : null;
+  const venueHref = venue ? restaurantPathFromRow(venue) : null;
+  const row = (
     <div style={s.row} data-testid={id}>
       <button type="button" style={s.rowPerson} onClick={() => onPerson(p)} aria-label={`${p.name}, ${p.label}. View profile`}>
         <Avatar url={p.avatarUrl} name={p.name} />
         <span style={s.rowText}>
           <span style={s.rowName}>{p.name}</span>
           <span style={{ ...s.rowLine, ...(p.vibe === "hungry" ? s.rowHungry : null) }}>
-            {p.both ? `You’re both open for ${p.window === "coffee" || p.window === "happy_hour" ? upForWord(p.window) : mealWord}` : p.label}
+            {p.both ? (p.window === "happy_hour" ? "You’re both Happy Hour bound 🍸" : `You’re both open for ${p.window === "coffee" ? upForWord(p.window) : mealWord}`) : p.label}
           </span>
           {p.both && p.bothLike ? <span style={s.rowLine}>You both like {p.bothLike.name}</span> : null}
         </span>
@@ -129,6 +133,15 @@ function PersonRow({ p, meal, onInvite, onPerson, kind }) {
       ) : (
         <RowAction icon="invite" word="Invite" color={meal.color} onClick={() => onInvite(p)} label={`Invite ${p.name}`} testID={`${id}-invite`} />
       )}
+    </div>
+  );
+  if (!venueHref) return row;
+  return (
+    <div>
+      {row}
+      <Link to={venueHref} style={{ ...s.rowLine, display: "block", color: C.accent, paddingLeft: 52, textDecoration: "none" }} data-testid={`${id}-place`}>
+        {venue.name} ›
+      </Link>
     </div>
   );
 }

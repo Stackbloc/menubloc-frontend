@@ -61,12 +61,32 @@ export function untilLabel(until, now) {
 }
 
 /** "I’m up for:" (Andre 2026-11-18): A meal · Coffee · Happy Hour 🍸 are separate choices. */
-export const UP_FOR_TYPES = [
-  { key: "meal", label: "A meal" },
-  { key: "coffee", label: "Coffee" },
-  { key: "happy_hour", label: "Happy Hour 🍸" },
-];
 export const upForTypeOf = (w) => (w === "coffee" || w === "happy_hour" ? w : "meal");
+
+/**
+ * 2026-11-28 (Andre: "do away with another day - that is why we have create event/plans; stay with
+ * 'Up for Coffee' and 'Happy Hour bound'"): today's meals still ahead, coffee to 5 PM, Happy Hour to
+ * 9 PM (the server's windows). Happy Hour may name its bar or restaurant (mig 0483).
+ */
+export const HAPPY_HOUR_BOUND = "Happy Hour bound 🍸";
+export const happyHourLine = (place) => (place?.name ? `${HAPPY_HOUR_BOUND} · ${place.name}` : HAPPY_HOUR_BOUND);
+export const COFFEE_ENDS = 17 * 60;
+export const HAPPY_HOUR_ENDS = 21 * 60;
+const MEAL_ENDS = { breakfast: 10 * 60, lunch: 14 * 60, dinner: 21 * 60, late: 28 * 60 };
+/** The meals still ahead today (12–4 AM still counts as last night's late night). */
+export function mealsAheadToday(now) {
+  const d = new Date(now);
+  let mins = d.getHours() * 60 + d.getMinutes();
+  if (mins < 4 * 60) mins += 24 * 60;
+  return MEAL_KEYS.filter((m) => MEAL_ENDS[m] > mins);
+}
+/** A Happy Hour's place: { name, restaurantId } (restaurantId null = typed, not on Menuply). */
+export function parseHappyHourPlace(v) {
+  const name = text(v?.name);
+  if (!name) return null;
+  const id = Number(v?.restaurant_id);
+  return { name, restaurantId: Number.isFinite(id) && id > 0 ? id : null };
+}
 
 export function parseAvailability(body) {
   const a = body?.availability ?? null;
@@ -86,7 +106,8 @@ export function parseAvailability(body) {
     upFor: (Array.isArray(a.up_for) ? a.up_for : []).flatMap((u) => {
       const date = text(u?.date);
       const w = UP_FOR_KEYS.find((m) => m === u?.window);
-      return date && w ? [{ date, window: w }] : [];
+      if (!date || !w) return [];
+      return w === "happy_hour" ? [{ date, window: w, place: parseHappyHourPlace(u?.place) }] : [{ date, window: w }];
     }),
   };
 }
@@ -118,8 +139,9 @@ export function dayLabel(date, now) {
 
 /** The active row: "Open for lunch · Today" (set with "Up for", report with "Open for"). */
 export function upForLine(u, now) {
-  // Happy Hour is its own vibe (Andre 2026-11-18): "Up for Happy Hour 🍸 · Fri".
-  return `${u.window === "happy_hour" ? "Up for Happy Hour 🍸" : `Open for ${upForWord(u.window)}`} · ${dayLabel(u.date, now)}`;
+  // Happy Hour is its own vibe: "Happy Hour bound 🍸 · The Varnish · Today" (Andre 2026-11-28).
+  const head = u.window === "happy_hour" ? happyHourLine(u.place) : u.window === "coffee" ? "Up for coffee" : `Open for ${upForWord(u.window)}`;
+  return `${head} · ${dayLabel(u.date, now)}`;
 }
 
 /** "7:30 PM" for "19:30:00". */

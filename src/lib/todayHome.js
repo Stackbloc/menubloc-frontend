@@ -174,6 +174,12 @@ export function parsePlan(r) {
   };
 }
 
+function happyHourPlace(v) {
+  const name = text(v?.name);
+  if (!name) return null;
+  return { name, restaurantId: num(v?.restaurant_id) ?? null, slug: text(v?.slug), city: text(v?.city), state: text(v?.state) };
+}
+
 function parsePerson(p, vibe) {
   const userId = num(p?.user_id);
   if (!userId) return null;
@@ -192,6 +198,8 @@ function parsePerson(p, vibe) {
     window: text(p.window),
     // Already invited for this meal and day, no answer yet: Invite is gray (Andre 2026-11-16).
     invitePending: p.invite_pending === true,
+    // Happy Hour bound 🍸 · where (Andre 2026-11-28, mig 0483): a Menuply restaurant links to its page.
+    place: text(p.window) === "happy_hour" ? happyHourPlace(p.place) : null,
   };
 }
 

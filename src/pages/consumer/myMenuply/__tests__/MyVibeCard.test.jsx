@@ -19,6 +19,7 @@ const api = vi.hoisted(() => ({
   clearHungryNow: vi.fn(async () => ({})),
   setRightNowVibe: vi.fn(async () => ({})),
   postUpFor: vi.fn(async () => ({})),
+  postHappyHour: vi.fn(async () => ({})),
   clearUpFor: vi.fn(async () => ({})),
   listMySocialPlans: vi.fn(),
   listMyCircles: vi.fn(async () => ({ circles: [{ id: 7, name: "Roommates" }] })),
@@ -29,6 +30,10 @@ const api = vi.hoisted(() => ({
   updateSearchVibeAudience: vi.fn(async () => ({})),
 }));
 vi.mock("../../../../lib/consumerApi.js", async (orig) => ({ ...(await orig()), ...api }));
+const places = vi.hoisted(() => ({
+  searchReportPlaces: vi.fn(async ({ q }) => ({ results: String(q).toLowerCase().startsWith("pho") ? [{ restaurant_id: 3, restaurant_name: "Pho House", city: "Los Angeles", state: "CA" }] : [] })),
+}));
+vi.mock("../../../../lib/foodActivityApi.js", async (orig) => ({ ...(await orig()), ...places }));
 
 import MyVibeCard from "../MyVibeCard.jsx";
 
@@ -47,7 +52,9 @@ describe("MyVibeCard", () => {
     expect(screen.getByText("My Availability")).toBeTruthy();
     expect((await screen.findByTestId("my-vibe-none")).textContent).toBe("Available: people can find you. Pick a vibe below to show first.");
     expect(screen.getByTestId("my-vibe-set-hungry").textContent).toMatch(/Hungry now/);
-    expect(screen.getByTestId("my-vibe-set-upfor").textContent).toMatch(/I’m up for…A meal, coffee or Happy Hour 🍸/);
+    // 2026-11-28 (Andre: "do away with another day - that is why we have create event/plans").
+    expect(screen.queryByTestId("my-vibe-set-upfor")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/later this week|Another day/);
     expect(screen.getByTestId("my-vibe-set-social").textContent).toMatch(/✨ Feeling Social/);
     expect(screen.getByTestId("my-vibe-set-custom").textContent).toMatch(/Write your own vibe/);
     expect(screen.getByTestId("my-vibe-set-home").textContent).toMatch(/Eating at home/);
@@ -56,15 +63,15 @@ describe("MyVibeCard", () => {
     expect(document.body.textContent).not.toMatch(/Me time|Not sure today/);
   });
 
-  it("active rows report Open for X · Day, with Change and Remove", async () => {
+  it("active rows report Open for X · Day, with Remove (2026-11-28: no Change; a later day is a plan)", async () => {
     api.getAvailability.mockResolvedValue(avail({ hungry: true, up_for: [{ date: today, window: "lunch" }, { date: tomorrow, window: "coffee" }] }));
     api.listMySocialPlans.mockResolvedValue({
       plans: [{ key: "eating_plan-5", source: "eating_plan", id: 5, date: tomorrow, time: null, at_home: true, my_status: "organizer", visibility: "circle", circle_id: 7 }],
     });
     render(<MyVibeCard discover="connects" />);
     expect(await screen.findByTestId("my-vibe-hungry")).toBeTruthy();
-    expect(screen.getByTestId(`my-vibe-upfor-${today}-lunch`).textContent).toMatch(/^Open for lunch · TodayChangeRemove$/);
-    expect(screen.getByTestId(`my-vibe-upfor-${tomorrow}-coffee`).textContent).toMatch(/^Open for coffee · Tomorrow/);
+    expect(screen.getByTestId(`my-vibe-upfor-${today}-lunch`).textContent).toMatch(/^Open for lunch · TodayRemove$/);
+    expect(screen.getByTestId(`my-vibe-upfor-${tomorrow}-coffee`).textContent).toMatch(/^Up for coffee · TomorrowRemove$/);
     await waitFor(() => expect(screen.getByTestId("my-vibe-home-5").textContent).toMatch(/Eating at home · Tomorrow · Roommates can ask/));
     expect(screen.queryByTestId("my-vibe-set-hungry")).toBeNull();
     fireEvent.click(screen.getByTestId(`my-vibe-upfor-${tomorrow}-coffee-remove`));
@@ -105,31 +112,67 @@ describe("MyVibeCard", () => {
     expect((await screen.findByTestId("my-vibe-hungry")).textContent).toMatch(/^Hungry Now - Pizza/);
   });
 
-  it("Up for Happy Hour 🍸 (mig 0436): its own choice; the row says Up for Happy Hour 🍸", async () => {
-    render(<MyVibeCard discover="connects" />);
-    fireEvent.click(await screen.findByTestId("my-vibe-set-upfor"));
-    fireEvent.click(screen.getByTestId("my-vibe-upfor-type-happy_hour"));
-    expect(screen.getByTestId("my-vibe-meal-happy_hour").textContent).toMatch(/^Happy Hour 🍸/);
-    api.getAvailability.mockResolvedValue(avail({ up_for: [{ date: tomorrow, window: "happy_hour" }] }));
-    fireEvent.click(screen.getByTestId("my-vibe-day-1"));
-    fireEvent.click(screen.getByTestId("my-vibe-meal-happy_hour"));
-    await waitFor(() => expect(api.postUpFor).toHaveBeenCalledWith("happy_hour", tomorrow));
-    expect((await screen.findByTestId(`my-vibe-upfor-${tomorrow}-happy_hour`)).textContent).toMatch(/^Up for Happy Hour 🍸 · Tomorrow/);
-  });
+  describe("Up for coffee + Happy Hour bound 🍸, today (Andre 2026-11-28)", () => {
+    function at(hh, mm = 0) {
+      const d = new Date();
+      d.setHours(hh, mm, 0, 0);
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(d);
+    }
+    afterEach(() => vi.useRealTimers());
 
-  it("I’m up for: A meal · Coffee · Happy Hour 🍸 are separate radio choices (Andre 2026-11-18)", async () => {
-    render(<MyVibeCard discover="connects" />);
-    fireEvent.click(await screen.findByTestId("my-vibe-set-upfor"));
-    expect(screen.getByText("I’m up for:")).toBeTruthy();
-    expect(screen.getAllByTestId(/^my-vibe-upfor-type-/).map((b) => b.dataset.testid)).toEqual(["meal", "coffee", "happy_hour"].map((t) => `my-vibe-upfor-type-${t}`));
-    expect(screen.getByTestId("my-vibe-upfor-type-meal").getAttribute("aria-checked")).toBe("true");
-    expect(screen.getAllByTestId(/^my-vibe-meal-/).map((b) => b.dataset.testid)).toEqual(["breakfast", "lunch", "dinner", "late"].map((m) => `my-vibe-meal-${m}`));
-    fireEvent.click(screen.getByTestId("my-vibe-upfor-type-coffee"));
-    expect(screen.getAllByTestId(/^my-vibe-meal-/).map((b) => b.dataset.testid)).toEqual(["my-vibe-meal-coffee"]);
-    fireEvent.click(screen.getByTestId("my-vibe-day-1"));
-    expect(screen.getByTestId("my-vibe-meal-coffee").textContent).toBe("Coffee · TomorrowSet ›");
-    fireEvent.click(screen.getByTestId("my-vibe-meal-coffee"));
-    await waitFor(() => expect(api.postUpFor).toHaveBeenCalledWith("coffee", tomorrow));
+    it("2 PM: today's meals ahead, coffee and Happy Hour are one-tap choices; no day strip", async () => {
+      at(14);
+      render(<MyVibeCard discover="connects" />);
+      expect((await screen.findByTestId("my-vibe-quick-coffee")).textContent).toBe("Up for coffeeSet ›");
+      expect(screen.getByTestId("my-vibe-quick-happy_hour").textContent).toBe("Happy Hour bound 🍸Pick ›");
+      // Lunch ends at 2 PM: only dinner and late night are still ahead.
+      expect(screen.queryByTestId("my-vibe-quick-lunch")).toBeNull();
+      expect(screen.getByTestId("my-vibe-quick-dinner").textContent).toBe("Up for dinnerSet ›");
+      expect(screen.getByTestId("my-vibe-quick-late")).toBeTruthy();
+      expect(screen.queryByTestId("my-vibe-day-1")).toBeNull();
+      fireEvent.click(screen.getByTestId("my-vibe-quick-coffee"));
+      await waitFor(() => expect(api.postUpFor).toHaveBeenCalledWith("coffee", null));
+    });
+
+    it("6 PM: no coffee; 9:05 PM: no Happy Hour either", async () => {
+      at(18);
+      const first = render(<MyVibeCard discover="connects" />);
+      expect(await screen.findByTestId("my-vibe-quick-happy_hour")).toBeTruthy();
+      expect(screen.queryByTestId("my-vibe-quick-coffee")).toBeNull();
+      first.unmount();
+      at(21, 5);
+      render(<MyVibeCard discover="connects" />);
+      await screen.findByTestId("my-vibe-set-hungry");
+      expect(screen.queryByTestId("my-vibe-quick-happy_hour")).toBeNull();
+      expect(screen.queryByTestId("my-vibe-quick-coffee")).toBeNull();
+    });
+
+    it("Happy Hour: a Menuply restaurant links by id; the row names it; Change can take the place off", async () => {
+      at(16);
+      render(<MyVibeCard discover="connects" />);
+      fireEvent.click(await screen.findByTestId("my-vibe-quick-happy_hour"));
+      expect(screen.getByText("Where? Optional. Your Connects see it.")).toBeTruthy();
+      fireEvent.change(screen.getByTestId("my-vibe-hh-search"), { target: { value: "pho" } });
+      api.getAvailability.mockResolvedValue(avail({ up_for: [{ date: today, window: "happy_hour", place: { name: "Pho House", restaurant_id: 3 } }] }));
+      fireEvent.click(await screen.findByTestId("my-vibe-hh-place-3"));
+      await waitFor(() => expect(api.postHappyHour).toHaveBeenCalledWith({ name: "Pho House", restaurantId: 3 }));
+      expect((await screen.findByTestId(`my-vibe-upfor-${today}-happy_hour`)).textContent).toMatch(/^Happy Hour bound 🍸 · Pho House · TodayChangeRemove$/);
+      fireEvent.click(screen.getByTestId(`my-vibe-upfor-change-${today}-happy_hour`));
+      expect(screen.getByTestId("my-vibe-hh-search").value).toBe("Pho House");
+      fireEvent.click(screen.getByTestId("my-vibe-hh-no-place"));
+      await waitFor(() => expect(api.postHappyHour).toHaveBeenLastCalledWith(null));
+    });
+
+    it("Happy Hour: a bar not on Menuply is the typed name; or no place", async () => {
+      at(16);
+      render(<MyVibeCard discover="connects" />);
+      fireEvent.click(await screen.findByTestId("my-vibe-quick-happy_hour"));
+      fireEvent.change(screen.getByTestId("my-vibe-hh-search"), { target: { value: "The  Varnish " } });
+      expect((await screen.findByTestId("my-vibe-hh-place-typed")).textContent).toMatch(/Use “The Varnish”Not on Menuply yet/);
+      fireEvent.click(screen.getByTestId("my-vibe-hh-place-typed"));
+      await waitFor(() => expect(api.postHappyHour).toHaveBeenCalledWith({ name: "The Varnish", restaurantId: null }));
+    });
   });
 
   it("Eating at home: Just me saves straight away; others see the safety note first", async () => {
@@ -222,17 +265,6 @@ describe("MyVibeCard", () => {
     expect(screen.queryByTestId("my-vibe-set-social")).toBeNull();
     fireEvent.click(screen.getByTestId("my-vibe-social-remove"));
     await waitFor(() => expect(api.setAvailability).toHaveBeenCalledWith({ feeling_social: false }));
-  });
-
-  it("Change on an Up for replaces it", async () => {
-    api.getAvailability.mockResolvedValue(avail({ up_for: [{ date: today, window: "dinner" }] }));
-    render(<MyVibeCard discover="connects" />);
-    fireEvent.click(await screen.findByTestId(`my-vibe-upfor-change-${today}-dinner`));
-    expect(screen.getByText("Change what you’re up for")).toBeTruthy();
-    fireEvent.click(screen.getByTestId("my-vibe-upfor-type-happy_hour"));
-    fireEvent.click(screen.getByTestId("my-vibe-meal-happy_hour"));
-    await waitFor(() => expect(api.postUpFor).toHaveBeenCalledWith("happy_hour", null));
-    expect(api.clearUpFor).toHaveBeenCalledWith("dinner", null);
   });
 
   it("minors: privacy says Connects only and locks the wider choices (Andre 2026-11-18)", async () => {

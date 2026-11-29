@@ -2,7 +2,9 @@
  * My Availability on Profile (web follows the app: AvailabilityCard, plan 41, Andre 2026-11-12/13).
  * Plan 58 (Andre 2026-11-18): "Available" is passive (findable; never picked) and vibes are active.
  * One right-now vibe at a time (Hungry now · ✨ Feeling Social · your own words ≤ 80) for 2, 4 or 8
- * hours; "I’m up for:" A meal · Coffee · Happy Hour 🍸 (separate choices); Change + Remove on rows.
+ * hours; today's meals, Up for coffee and Happy Hour bound 🍸 (with an optional bar or restaurant:
+ * Menuply's type-ahead, or the typed name), one tap each. No other day: that is a plan (Andre
+ * 2026-11-28: "do away with another day - that is why we have create event/plans").
  * Replaces the old "Your vibe" chips. Being findable is the passive baseline ("Available" is never
  * shown). Rows: Hungry now · Up for a meal or coffee (day + meal) · Eating at home (day + meal, then
  * Just me or who can ask, with a safety note first) · Pause. Active rows report "Open for X · Day",
@@ -22,6 +24,7 @@ import {
   listMyCircles,
   listMySocialPlans,
   postHungryNow,
+  postHappyHour,
   postUpFor,
   setAvailability,
   setRightNowVibe,
@@ -42,17 +45,18 @@ import {
   nextDays,
   parseAvailability,
   PAUSE_CHOICES,
-  UP_FOR_KEYS,
-  UP_FOR_NAMES,
-  UP_FOR_TYPES,
+  COFFEE_ENDS,
+  HAPPY_HOUR_BOUND,
+  HAPPY_HOUR_ENDS,
+  mealsAheadToday,
   upForLine,
-  upForTypeOf,
   untilLabel,
   VIBE_HOURS,
   VIBE_KINDS,
   ymd,
 } from "../../../lib/myVibe.js";
 import { discoverLabelOf } from "../../../lib/discoverLevels.js";
+import { searchReportPlaces } from "../../../lib/foodActivityApi.js";
 import { AppDiscoverabilityCard } from "./AppProfileCards.jsx";
 
 const C = {
@@ -74,12 +78,10 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
   // 2026-11-23 (plan 73 PM1b): the custom vibe text CK blocked, for "Ask for review".
   const [blocked, setBlocked] = useState(null); // { code, text }
   const [now, setNow] = useState(() => Date.now());
-  // One picker open at a time, inline under the rows: "vibe" | "hungry" | "upfor" | "home" | "pause" | null.
+  // One picker open at a time, inline under the rows: "vibe" | "hungry" | "hh" | "home" | "pause" | null.
   const [panel, setPanel] = useState(null);
   const [vibeStart, setVibeStart] = useState(null);
   const [hungryHours, setHungryHours] = useState(DEFAULT_VIBE_HOURS);
-  const [upForType, setUpForType] = useState("meal");
-  const [changingUpFor, setChangingUpFor] = useState(null);
   const [day, setDay] = useState(0);
   const [homeMeal, setHomeMeal] = useState(null);
   const [homeWho, setHomeWho] = useState(null);
@@ -115,8 +117,6 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
   function closePanel() {
     setPanel(null);
     setVibeStart(null);
-    setChangingUpFor(null);
-    setUpForType("meal");
     setDay(0);
     setHomeMeal(null);
     setHomeWho(null);
@@ -149,6 +149,11 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
   const active = !!state && (state.hungry || state.upFor.length > 0 || homes.length > 0 || state.feelingSocial || !!custom || !!treat);
   const days = nextDays(now);
   const today = ymd(new Date(now));
+  // 2026-11-28: today only — meals still ahead, coffee to 5 PM, Happy Hour bound 🍸 to 9 PM.
+  const nowDate = new Date(now);
+  const minutesNow = nowDate.getHours() * 60 + nowDate.getMinutes();
+  const upToday = new Set((state?.upFor ?? []).filter((u) => u.date === today).map((u) => u.window));
+  const hhToday = (state?.upFor ?? []).find((u) => u.date === today && u.window === "happy_hour") ?? null;
   const until = (kind) => (state?.activeVibe?.kind === kind ? untilLabel(state.activeVibe.until, now) : null);
 
   function openVibe(kind, text = "") {
@@ -166,23 +171,6 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
       return;
     }
     void run(() => setRightNowVibe(choice), choice.kind === "custom" ? choice.text : null);
-  }
-
-  function openUpFor(u) {
-    closePanel();
-    setChangingUpFor(u);
-    setUpForType(u ? upForTypeOf(u.window) : "meal");
-    setDay(u ? Math.max(0, days.indexOf(u.date)) : 0);
-    setPanel("upfor");
-  }
-
-  function pickUpFor(w) {
-    const old = changingUpFor;
-    const date = days[day];
-    void run(async () => {
-      if (old && !(old.date === date && old.window === w)) await clearUpFor(old.window, old.date === today ? null : old.date);
-      await postUpFor(w, day === 0 ? null : date);
-    });
   }
 
   return (
@@ -268,7 +256,8 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
                   label={upForLine(u, now)}
                   testId={`my-vibe-upfor-${u.date}-${u.window}`}
                   changeTestId={`my-vibe-upfor-change-${u.date}-${u.window}`}
-                  onChange={() => openUpFor(u)}
+                  // Only today's Happy Hour has something to change (where); the rest is Remove.
+                  onChange={u.window === "happy_hour" && u.date === today ? () => (closePanel(), setPanel("hh")) : undefined}
                   onRemove={() => run(() => clearUpFor(u.window, u.date === today ? null : u.date))}
                   busy={busy}
                 />
@@ -297,36 +286,24 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
             {!state.hungry ? (
               <Choice label="Hungry now" action="Set ›" busy={busy} onClick={() => openVibe("hungry")} testId="my-vibe-set-hungry" />
             ) : null}
-            <Choice
-              label="I’m up for…"
-              note="A meal, coffee or Happy Hour 🍸, today or later this week"
-              action={panel === "upfor" ? "Close" : "Pick ›"}
-              busy={busy}
-              onClick={() => (panel === "upfor" ? closePanel() : openUpFor(null))}
-              testId="my-vibe-set-upfor"
-            />
-            {panel === "upfor" ? (
-              <div style={st.panel} data-testid="my-vibe-upfor-sheet">
-                <p style={st.panelTitle}>{changingUpFor ? "Change what you’re up for" : "I’m up for:"}</p>
-                <div role="radiogroup" style={st.radioRow}>
-                  {UP_FOR_TYPES.map((t) => (
-                    <Radio key={t.key} on={upForType === t.key} label={t.label} onClick={() => setUpForType(t.key)} testId={`my-vibe-upfor-type-${t.key}`} />
-                  ))}
-                </div>
-                <DayStrip days={days} now={now} value={day} onChange={setDay} testPrefix="my-vibe-day" />
-                {/* A meal lists the four meals; Coffee (mig 0430) and Happy Hour 🍸 (mig 0436) are one row each. */}
-                {(upForType === "meal" ? UP_FOR_KEYS.filter((m) => upForTypeOf(m) === "meal") : [upForType]).map((m) => (
-                  <Choice
-                    key={m}
-                    label={upForType === "meal" ? UP_FOR_NAMES[m] : `${UP_FOR_NAMES[m]} · ${dayLabel(days[day], now)}`}
-                    action={upForType === "meal" ? "›" : "Set ›"}
-                    busy={busy}
-                    onClick={() => pickUpFor(m)}
-                    testId={`my-vibe-meal-${m}`}
-                  />
-                ))}
-              </div>
+            {mealsAheadToday(now)
+              .filter((m) => !upToday.has(m))
+              .map((m) => (
+                <Choice key={m} label={`Up for ${MEAL_NAMES[m].toLowerCase()}`} action="Set ›" busy={busy} onClick={() => run(() => postUpFor(m, null))} testId={`my-vibe-quick-${m}`} />
+              ))}
+            {!upToday.has("coffee") && minutesNow < COFFEE_ENDS ? (
+              <Choice label="Up for coffee" action="Set ›" busy={busy} onClick={() => run(() => postUpFor("coffee", null))} testId="my-vibe-quick-coffee" />
             ) : null}
+            {!upToday.has("happy_hour") && minutesNow < HAPPY_HOUR_ENDS ? (
+              <Choice
+                label={HAPPY_HOUR_BOUND}
+                action={panel === "hh" ? "Close" : "Pick ›"}
+                busy={busy}
+                onClick={() => (panel === "hh" ? closePanel() : (closePanel(), setPanel("hh")))}
+                testId="my-vibe-quick-happy_hour"
+              />
+            ) : null}
+            {panel === "hh" ? <HappyHourWhere place={hhToday?.place ?? null} busy={busy} onPick={(place) => run(() => postHappyHour(place))} /> : null}
             <Choice label="Eating at home" action={panel === "home" ? "Close" : "Pick ›"} busy={busy} onClick={() => (panel === "home" ? closePanel() : (closePanel(), setPanel("home")))} testId="my-vibe-set-home" />
             {panel === "home" ? (
               <div style={st.panel} data-testid="my-vibe-home-sheet">
@@ -505,6 +482,62 @@ function HungryFor({ busy, onSet }) {
           Done
         </button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Happy Hour bound 🍸 · Where? (Andre 2026-11-28): optional. The same restaurant type-ahead as Invite
+ * to Eat (a Menuply restaurant links by id), or the typed name ("Not on Menuply yet"), or no place.
+ */
+function HappyHourWhere({ place, busy, onPick }) {
+  const [q, setQ] = useState(place?.name ?? "");
+  const [results, setResults] = useState([]);
+  const typed = q.trim().replace(/\s+/g, " ").slice(0, 120);
+  useEffect(() => {
+    if (typed.length < 2) return undefined;
+    let alive = true;
+    const t = setTimeout(() => {
+      searchReportPlaces({ type: "restaurant", q: typed, limit: 6 })
+        .then((r) => alive && setResults(r.results || []))
+        .catch(() => alive && setResults([]));
+    }, 220);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [typed]);
+  const rows = typed.length >= 2
+    ? results.flatMap((r) => {
+        const id = Number(r.restaurant_id ?? r.id);
+        const name = String(r.restaurant_name || r.name || "").trim();
+        return id > 0 && name ? [{ id, name, where: [r.city, r.state].filter(Boolean).join(", ") }] : [];
+      })
+    : [];
+  const exact = rows.some((r) => r.name.toLowerCase() === typed.toLowerCase());
+  return (
+    <div style={st.panel} data-testid="my-vibe-hh-sheet">
+      <p style={st.panelTitle}>{HAPPY_HOUR_BOUND}</p>
+      <p style={st.status}>Where? Optional. Your Connects see it.</p>
+      <input
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Bar or restaurant"
+        maxLength={120}
+        autoComplete="off"
+        aria-label="Happy Hour bar or restaurant"
+        style={st.input}
+        data-testid="my-vibe-hh-search"
+      />
+      {rows.map((r) => (
+        <Choice key={r.id} label={r.name} note={r.where || null} action="›" busy={busy} onClick={() => onPick({ name: r.name, restaurantId: r.id })} testId={`my-vibe-hh-place-${r.id}`} />
+      ))}
+      {typed.length >= 2 && !exact ? (
+        <Choice label={`Use “${typed}”`} note="Not on Menuply yet" action="›" busy={busy} onClick={() => onPick({ name: typed, restaurantId: null })} testId="my-vibe-hh-place-typed" />
+      ) : null}
+      <button type="button" style={st.link} disabled={busy} onClick={() => onPick(null)} data-testid="my-vibe-hh-no-place">
+        {place ? "Remove the place ›" : "No place, just Happy Hour ›"}
+      </button>
     </div>
   );
 }

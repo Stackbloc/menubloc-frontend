@@ -899,6 +899,13 @@ export const clearHungryNow = () => del("/api/consumer/hungry");
 /** Up for breakfast | coffee | lunch | dinner | late; `date` YYYY-MM-DD, or null for today. */
 export const postUpFor = (window, date = null) =>
   post("/api/consumer/today/up-for", { window, tz: browserTimeZone(), ...(date ? { date } : {}) });
+/** Happy Hour bound 🍸 today (2026-11-28, mig 0483): a Menuply restaurant id, a typed place name, or none. */
+export const postHappyHour = (place = null) =>
+  post("/api/consumer/today/up-for", {
+    window: "happy_hour",
+    tz: browserTimeZone(),
+    ...(place?.restaurantId ? { restaurant_id: place.restaurantId } : place?.name ? { place_name: place.name } : {}),
+  });
 export const clearUpFor = (window, date = null) => {
   const q = new URLSearchParams({ window });
   const tz = browserTimeZone();
