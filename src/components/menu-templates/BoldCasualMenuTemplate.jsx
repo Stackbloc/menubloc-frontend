@@ -77,8 +77,8 @@ export default function BoldCasualMenuTemplate(ctx) {
     menuPresentation = {},
   } = ctx;
 
-  const accent = brand?.accent ?? "#22C55E";
-  const accentBold = brand?.accentBold ?? "rgba(34,197,94,0.22)";
+  const accent = brand?.accent ?? "#0A84FF";
+  const accentBold = brand?.accentBold ?? "rgba(10,132,255,0.22)";
   const onAccent = brand?.onAccent ?? "#0B0F0C";
   const showLogo = logoPlacement !== "hidden";
   const dealItems = Array.isArray(data?.deal_items) ? data.deal_items : [];
@@ -191,7 +191,7 @@ export default function BoldCasualMenuTemplate(ctx) {
                   alignItems: "center",
                   gap: 5,
                   padding: "2px 8px",
-                  borderRadius: 999,
+                  borderRadius: 8,
                   background: accentBold,
                   border: `1px solid ${accent}`,
                   fontSize: 11,
@@ -210,7 +210,7 @@ export default function BoldCasualMenuTemplate(ctx) {
                   display: "inline-flex",
                   alignItems: "center",
                   padding: "2px 8px",
-                  borderRadius: 999,
+                  borderRadius: 8,
                   background: accentBold,
                   border: `1px solid ${accent}`,
                   fontSize: 11,
@@ -282,7 +282,7 @@ export default function BoldCasualMenuTemplate(ctx) {
                       style={{
                         flexShrink: 0,
                         padding: "6px 16px",
-                        borderRadius: 999,
+                        borderRadius: 8,
                         border: isSelected ? `2px solid ${accent}` : "1px solid #374151",
                         background: isSelected ? accentBold : "#111827",
                         color: isSelected ? accent : "#9CA3AF",
@@ -362,6 +362,8 @@ export default function BoldCasualMenuTemplate(ctx) {
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     {items.map((it, iIdx) => (
                       <PublicMenuItemCard
+                        editorialRefresh={true}
+                        editorialColorScheme="light"
                         key={String(it?.id ?? `${sIdx}-${iIdx}`)}
                         density="bold-casual"
                         it={it}

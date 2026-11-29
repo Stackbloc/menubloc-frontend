@@ -271,7 +271,10 @@ export default function EditorialSteakhouseMenuTemplate(ctx) {
                 </div>
               )
             ) : null}
-            <MenuHeaderShareBelowAddress />
+            {/* 2026-11-28 (plan 83 D2): the share outline uses currentColor; keep it readable on the dark header. */}
+            <div style={{ color: INK }}>
+              <MenuHeaderShareBelowAddress />
+            </div>
 
             {showDistanceBelowAddress ? (
               <MenuRestaurantDistanceLine miles={distanceMiles} color={SUBTLE} />
@@ -315,7 +318,7 @@ export default function EditorialSteakhouseMenuTemplate(ctx) {
                       style={{
                         flexShrink: 0,
                         padding: "7px 16px",
-                        borderRadius: 999,
+                        borderRadius: 8,
                         border: isSelected ? `1px solid ${BRASS}` : `1px solid ${HAIRLINE}`,
                         background: isSelected ? BRASS : "transparent",
                         color: isSelected ? "#161210" : SUBTLE,

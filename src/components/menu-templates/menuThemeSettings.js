@@ -1,4 +1,5 @@
 import { normalizeMenuStyle } from "./menuPresentationUtils.js";
+import { ADDED_MENU_LAYOUTS, addedMenuLayoutTone } from "./menuLayouts.js";
 
 const BACKGROUND_STYLES = new Set(["dark", "light", "paper", "chalkboard", "charcoal"]);
 const IMAGE_DENSITIES = new Set(["all", "section", "thumbnail", "none"]);
@@ -165,6 +166,8 @@ export const MENU_STYLE_SHELL_BACKGROUND = {
   v14: "#FFFBF5",
   v15: "#FFF8EF",
   v17: "#B8956A",
+  // 2026-11-28 (plan 83 D2): added layouts own their shell too.
+  ...Object.fromEntries(Object.entries(ADDED_MENU_LAYOUTS).map(([id, l]) => [id, l.shell])),
 };
 
 function inferBackgroundStyleFromPreset(theme) {
@@ -178,6 +181,8 @@ function inferBackgroundStyleFromPreset(theme) {
 }
 
 function inferBackgroundStyleFromMenuStyle(menuStyle) {
+  const addedTone = addedMenuLayoutTone(normalizeMenuStyle(menuStyle));
+  if (addedTone) return addedTone === "dark" ? "dark" : "light";
   switch (normalizeMenuStyle(menuStyle)) {
     case "v12":
       return "charcoal";
@@ -204,8 +209,10 @@ function inferBackgroundStyleFromMenuStyle(menuStyle) {
 function reconcileBackgroundStyleWithMenuStyle(menuStyle, backgroundStyle) {
   const style = normalizeMenuStyle(menuStyle);
   const bg = String(backgroundStyle || "").trim();
-  const lightShellStyles = new Set(["v1", "v14", "v15", "v16", "v17", "v2", "v3", "v5", "v8", "v9"]);
-  const darkShellStyles = new Set(["v12", "v13", "v4", "v10"]);
+  const lightShellStyles = new Set(["v1", "v14", "v15", "v16", "v17", "v2", "v3", "v5", "v8", "v9",
+    ...Object.keys(ADDED_MENU_LAYOUTS).filter((id) => ADDED_MENU_LAYOUTS[id].tone === "light")]);
+  const darkShellStyles = new Set(["v12", "v13", "v4", "v10",
+    ...Object.keys(ADDED_MENU_LAYOUTS).filter((id) => ADDED_MENU_LAYOUTS[id].tone === "dark")]);
   const chalkShellStyles = new Set(["v6", "v7"]);
 
   if (lightShellStyles.has(style)) {
@@ -255,7 +262,7 @@ export function resolveMenuShellTextColor(source = {}) {
   if (normalized.menu_style === "v16") return "#101828";
   if (normalized.menu_style === "v17") return "#2A1810";
   if (MENU_STYLE_SHELL_BACKGROUND[normalized.menu_style]) {
-    return ["v12", "v13"].includes(normalized.menu_style) ? "#F5F5F7" : "#101828";
+    return ["v12", "v13"].includes(normalized.menu_style) || addedMenuLayoutTone(normalized.menu_style) === "dark" ? "#F5F5F7" : "#101828";
   }
   if (normalized.background_style === "light" || normalized.background_style === "paper") {
     return "#101828";

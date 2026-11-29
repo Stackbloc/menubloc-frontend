@@ -88,12 +88,12 @@ export default function TakeoutMenuTemplate(ctx) {
   } = ctx;
 
   const deals = Array.isArray(dealItems) ? dealItems : [];
-  const accent = brand?.accent ?? "#22C55E";
+  const accent = brand?.accent ?? "#0A84FF";
   const showLogo = logoPlacement !== "hidden";
   const accentStrong = brand?.accentStrong ?? "#16A34A";
   const onAccent = brand?.onAccent ?? "#0B0F0C";
-  const softBg = brand?.accentSoftBg ?? "rgba(34,197,94,0.12)";
-  const dealPillBorder = `1px solid ${brand?.accentBorder ?? "rgba(34,197,94,0.35)"}`;
+  const softBg = brand?.accentSoftBg ?? "rgba(10,132,255,0.12)";
+  const dealPillBorder = `1px solid ${brand?.accentBorder ?? "rgba(10,132,255,0.35)"}`;
   const ctaGradient = `linear-gradient(180deg, ${accent} 0%, ${accentStrong} 100%)`;
   const showItemImages = shouldShowItemImages(menuThemeSettings);
 
@@ -184,7 +184,7 @@ export default function TakeoutMenuTemplate(ctx) {
                   fontSize: 12,
                   fontWeight: 800,
                   padding: "8px 12px",
-                  borderRadius: 999,
+                  borderRadius: 8,
                   background: softBg,
                   border: dealPillBorder,
                   color: accent,
@@ -217,10 +217,10 @@ export default function TakeoutMenuTemplate(ctx) {
                   style={{
                     flexShrink: 0,
                     padding: "6px 16px",
-                    borderRadius: 999,
-                    border: isSelected ? "1.5px solid #22c55e" : "1px solid #374151",
-                    background: isSelected ? "rgba(34,197,94,0.10)" : "#111827",
-                    color: isSelected ? "#86efac" : "#9CA3AF",
+                    borderRadius: 8,
+                    border: isSelected ? `1.5px solid ${accent}` : "1px solid #374151",
+                    background: isSelected ? "rgba(255,255,255,0.08)" : "#111827",
+                    color: isSelected ? "#F5F5F7" : "#9CA3AF",
                     fontWeight: isSelected ? 800 : 600,
                     fontSize: 13,
                     cursor: tabLoading ? "wait" : "pointer",
@@ -314,6 +314,8 @@ export default function TakeoutMenuTemplate(ctx) {
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 {items.map((it, iIdx) => (
                   <PublicMenuItemCard
+                    editorialRefresh={true}
+                    editorialColorScheme="light"
                     key={String(it?.id ?? `${sIdx}-${iIdx}`)}
                     density="takeout"
                     it={it}

@@ -315,7 +315,7 @@ export default function EditorialCasualMenuTemplate(ctx) {
                       style={{
                         flexShrink: 0,
                         padding: "7px 16px",
-                        borderRadius: 999,
+                        borderRadius: 8,
                         border: isSelected ? `1px solid ${TERRACOTTA}` : `1px solid ${HAIRLINE}`,
                         background: isSelected ? TERRACOTTA : "transparent",
                         color: isSelected ? "#FFFFFF" : SUBTLE,

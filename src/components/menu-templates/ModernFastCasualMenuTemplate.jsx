@@ -173,6 +173,8 @@ export default function ModernFastCasualMenuTemplate(ctx) {
                 <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(2, minmax(0, 1fr))", gap: 12 }}>
                   {items.map((it, iIdx) => (
                     <PublicMenuItemCard
+                      editorialRefresh={true}
+                      editorialColorScheme="light"
                       key={String(it?.id ?? `${sIdx}-${iIdx}`)}
                       density="classic"
                       it={it}

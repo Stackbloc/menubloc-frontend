@@ -1,3 +1,4 @@
+import { isAddedMenuLayout } from "./menuLayouts.js";
 /**
  * Shared helpers for data-driven menu templates (no presentation markup).
  */
@@ -46,6 +47,8 @@ export function normalizeMenuStyle(raw) {
   // Alias "fine" only — do not steal "fine-dining" (maps to Steakhouse v13).
   if (s === "v17" || s === "fine") return "v17";
   if (s === "v1" || s === "classic") return "v1";
+  // 2026-11-28 (plan 83 D2): v18–v29, see menuLayouts.js.
+  if (isAddedMenuLayout(s)) return s;
   return "v1";
 }
 

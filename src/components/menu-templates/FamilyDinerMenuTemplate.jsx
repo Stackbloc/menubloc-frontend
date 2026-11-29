@@ -202,6 +202,8 @@ export default function FamilyDinerMenuTemplate(ctx) {
                 <div style={{ background: "#ffffff", border: "1px solid #eadfce", borderRadius: 8, padding: isMobile ? "2px 14px" : "4px 20px" }}>
                   {items.map((it, iIdx) => (
                     <PublicMenuItemCard
+                      editorialRefresh={true}
+                      editorialColorScheme="light"
                       key={String(it?.id ?? `${sIdx}-${iIdx}`)}
                       density="classic"
                       it={it}
