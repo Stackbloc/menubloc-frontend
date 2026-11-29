@@ -5,6 +5,7 @@
 
 import { restaurantPath } from "./canonicalUrlCore.js";
 import { formatDealMealPeriodLabels, formatMealTimeDealCaption, normalizeDealMealPeriodList } from "./dealMealPeriods.js";
+import { reportTermsLine } from "./reportDealForm.js";
 
 /** $9 for whole dollars, $9.50 otherwise. */
 export function formatDealDollars(cents) {
@@ -164,7 +165,9 @@ export function mapDealReportToFeedVideoItem(row) {
     menu_items: row.dish_listed === true && row.menu_item_id != null ? [{ id: row.menu_item_id, name: dish || null }] : [],
     discount_label: "",
     feed_promoted: false,
-    play_muted: false,
+    // 2026-11-28 (Andre): deal report clips play without sound (no copyrighted music in the background).
+    play_muted: true,
+    report_terms: reportTermsLine(row),
     poster_name: row.reporter_name || null,
     restaurant_href: listed
       ? restaurantPath({ slug, city, state }) || (row.restaurant_id ? `/restaurants/${encodeURIComponent(String(row.restaurant_id))}` : null)

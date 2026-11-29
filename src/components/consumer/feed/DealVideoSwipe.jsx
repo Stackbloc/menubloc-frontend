@@ -44,6 +44,7 @@ import {
 import { wrapEndlessFeedNext } from "../../../lib/shuffleProfileVideos.js";
 import DealIcon from "../../icons/DealIcon.jsx";
 import DealReportBox from "./DealReportBox.jsx";
+import ReportDealButton from "./ReportDealButton.jsx";
 
 const SWIPE_MIN_PX = 56;
 
@@ -440,6 +441,7 @@ export default function DealVideoSwipe({
       >
         {headerSlot}
         <p style={styles.empty}>No deal clips yet. Restaurants can post clips here soon.</p>
+        <ReportDealButton />
       </div>
     );
     return containInShell ? empty : createPortal(empty, document.body);
@@ -722,6 +724,8 @@ export default function DealVideoSwipe({
           <span style={styles.menuItem}>{item.menu_item_name}</span>
         ) : null}
         {item.description ? <p style={styles.description}>{item.description}</p> : null}
+        {/* 2026-11-28 (Andre): "+ Report a Deal" at the bottom, under the deal text. */}
+        <ReportDealButton />
         <p style={styles.hint}>
           {formatVerticalReelNavHint({
             index,

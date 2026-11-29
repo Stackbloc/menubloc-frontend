@@ -74,6 +74,12 @@ export default function DealReportBox({ item }) {
           </button>
         ) : null}
       </div>
+      {/* 2026-11-28: the diner's price · type · valid-until (informational only). */}
+      {item.report_terms ? (
+        <span style={styles.terms} data-testid="feed-deals-report-terms">
+          {item.report_terms}
+        </span>
+      ) : null}
       <span style={styles.disclaimer}>
         {item.report_disclaimer || "Subject to restaurant confirmation"}
         {item.reported_on ? ` · ${item.reported_on}` : ""}
@@ -126,6 +132,7 @@ const styles = {
     padding: "0 4px",
     cursor: "pointer",
   },
+  terms: { display: "block", fontSize: 13, fontWeight: 700, color: "#fff", marginTop: 2 },
   disclaimer: { display: "block", fontSize: 11, color: "rgba(255,255,255,0.8)", marginTop: 2 },
   marks: { display: "flex", flexDirection: "column", gap: 4, marginTop: 6 },
   markBtn: {

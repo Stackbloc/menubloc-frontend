@@ -9,7 +9,7 @@ import { dealReportBody } from "./dealReportBody.js";
 
 export { dealReportBody };
 
-/** Deals → "+ Report a Deal" opens Post with Report a Deal ticked. */
+/** Deals → "+ Report a Deal" opens the Report a Deal sheet (its own screen since 2026-11-28). */
 export const OPEN_REPORT_DEAL_EVENT = "menuply:open-report-deal";
 
 export function openReportDeal() {
