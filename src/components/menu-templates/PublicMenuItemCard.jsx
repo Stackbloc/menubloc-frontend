@@ -14,6 +14,7 @@ import { getDisplayMenuItemName } from "../../utils/getDisplayMenuItemName.js";
 import { resolveIndulgencePresentation } from "../../lib/indulgencePresentation.js";
 import { itemHasInsightsData } from "../basket/ItemInsightsSheet.jsx";
 import { itemHasRequiredModifiers } from "../basket/modifierModel.js";
+import InviteToEatIcon from "../icons/InviteToEatIcon.jsx";
 import { buildDishShareData, menuItemDomId } from "../share/shareUtils.js";
 import { getMenuItemImageUrl } from "./menuImageUtils.js";
 import { MenuDesignPhotoSlot, useMenuDesignPhotoEdit } from "./MenuDesignPhotoEditOverlay.jsx";
@@ -173,16 +174,18 @@ function TypesetTitle({ typeset, name, price, itemDeal, hasDeal, openSheet }) {
   );
 }
 
-// Fav, Wish List, Invite and the rest sit behind one quiet button so the page reads as a menu.
-function TypesetActions({ color, name, children }) {
+// Fav, Wish List, Invite, Share and the video comment open from one "Social" button (Andre 2026-11-29:
+// "..." was easy to miss or misread).
+function TypesetActions({ color, line, name, children }) {
   const [open, setOpen] = useState(false);
   const stop = (e) => e.stopPropagation();
   return (
-    <div onClick={stop} onKeyDown={stop} onPointerDown={stop} style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 8, marginTop: -20, minHeight: 28 }}>
+    <div onClick={stop} onKeyDown={stop} onPointerDown={stop} style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 6 }}>
       {open ? children : null}
-      <button type="button" aria-label={`More for ${name}`} aria-expanded={open} onClick={() => setOpen((v) => !v)}
-        style={{ border: "none", background: "transparent", color, fontSize: 20, lineHeight: 1, width: 32, height: 28, cursor: "pointer" }}>
-        ⋯
+      <button type="button" aria-label={`Social options for ${name}`} aria-expanded={open} onClick={() => setOpen((v) => !v)}
+        style={{ display: "inline-flex", alignItems: "center", gap: 6, border: `1px solid ${line}`, borderRadius: 8, background: "transparent", color, fontFamily: "system-ui, sans-serif", fontSize: 14, fontWeight: 600, minHeight: 34, padding: "0 10px", cursor: "pointer" }}>
+        <InviteToEatIcon size={17} />
+        Social
       </button>
     </div>
   );
@@ -544,30 +547,7 @@ export default function PublicMenuItemCard({
 
   // No per-row "+" anywhere (Andre, 2026-10-21): an orderable dish is added by tapping it.
 
-  const rowActions = (
-                <>
-                  {canNavigate ? (
-                    <WishListMenuItemButton
-                      menuItemId={normalizedItemId}
-                      menuItemName={name}
-                      restaurantId={currentRestaurantId}
-                      restaurantName={restaurantName}
-                    />
-                  ) : null}
-                  {canNavigate ? (
-                    <LikeMenuItemButton menuItemId={normalizedItemId} tone="ghost" size="row" />
-                  ) : null}
-                  <InviteToEatButton
-                    restaurantId={currentRestaurantId}
-                    restaurantName={restaurantName}
-                    menuItemId={canNavigate ? normalizedItemId : null}
-                    menuItemName={name}
-                    tone="ghost"
-                    size="row"
-                  />
-                  <DishMoreActions
-                    dishName={name}
-                    items={[
+  const moreItems = [
                       dishShareData && !hideDishShare
                         ? {
                             key: "share",
@@ -605,8 +585,34 @@ export default function PublicMenuItemCard({
                             ),
                           }
                         : null,
-                    ]}
+                    ].filter(Boolean);
+
+  const rowActions = (
+                <>
+                  {canNavigate ? (
+                    <WishListMenuItemButton
+                      menuItemId={normalizedItemId}
+                      menuItemName={name}
+                      restaurantId={currentRestaurantId}
+                      restaurantName={restaurantName}
+                    />
+                  ) : null}
+                  {canNavigate ? (
+                    <LikeMenuItemButton menuItemId={normalizedItemId} tone="ghost" size="row" />
+                  ) : null}
+                  <InviteToEatButton
+                    restaurantId={currentRestaurantId}
+                    restaurantName={restaurantName}
+                    menuItemId={canNavigate ? normalizedItemId : null}
+                    menuItemName={name}
+                    tone="ghost"
+                    size="row"
                   />
+                  {typeset ? (
+                    moreItems.map((m) => <span key={m.key}>{m.node}</span>)
+                  ) : (
+                    <DishMoreActions dishName={name} items={moreItems} />
+                  )}
                 </>
   );
 
@@ -1095,7 +1101,7 @@ export default function PublicMenuItemCard({
           fontSize: descSize,
           color: editorialRefresh ? ed.subtle : density === "classic" ? "rgba(156,163,175,0.82)" : "#9CA3AF",
           lineHeight: 1.4,
-          ...(typeset ? { fontFamily: typeset.body, fontStyle: typeset.italic ? "italic" : "normal", fontSize: typeset.italic ? 17 : 15, lineHeight: 1.3, color: typeset.muted, paddingRight: 36 } : null),
+          ...(typeset ? { fontFamily: typeset.body, fontStyle: typeset.italic ? "italic" : "normal", fontSize: typeset.italic ? 17 : 15, lineHeight: 1.3, color: typeset.muted } : null),
           ...(editorialRefresh && !typeset ? {
             display: "-webkit-box",
             WebkitLineClamp: 2,
@@ -1105,7 +1111,7 @@ export default function PublicMenuItemCard({
         }}>{desc}</div>
       ) : null}
 
-      {typeset ? <TypesetActions color={typeset.muted} name={name}>{rowActions}</TypesetActions> : null}
+      {typeset ? <TypesetActions color={typeset.ink} line={typeset.line} name={name}>{rowActions}</TypesetActions> : null}
 
       <PreferenceIngredientAdvisory
         item={it}
