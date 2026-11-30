@@ -88,7 +88,9 @@ function parseVibe(p) {
   const shown = label || String(getCurrentVibeEntry(value)?.label || "").trim();
   if (!value || !shown || QUIET_VIBES.has(value) || plain) return null;
   const expiresAt = meta.expires_at || (active?.kind === "hungry" ? until : null);
-  return { value, label: social ? `${shown} · Feeling Social` : shown, expiresAt };
+  // 2026-11-30: a Hungry diner arrives with current_vibe = their first meal ("open_for_breakfast"),
+  // so the key comes from the right-now vibe, for its color and emoji.
+  return { value: active?.kind === "hungry" ? "hungry" : value, label: social ? `${shown} · Feeling Social` : shown, expiresAt };
 }
 
 /** The vibe with its time left, or null once it has run out. */
