@@ -3,7 +3,7 @@
  * Same section as the app's Profile: only rows with a button; empty groups hidden.
  *   Pending connect requests — Accept / Decline right here; always shown, with a line when there are
  *     none, so diners know where requests land (Andre 2026-10-30)
- *   Needs your answer — "Ask to Join" on my plans → Yes / Decline (Phase B)
+ *   Needs your answer — "Ask to Join" on my plans → Respond → Accept / Decline (Phase B)
  *   Who's Available (was Right now, Andre 2026-10-31) — Connects in colored groups Lunch · Dinner ·
  *     Hungry · Coffee · Join Me (same as the app); live Join Me → Join; live vibe → Invite (Invite to Eat)
  *   Social Plans (was Coming up, Andre 2026-11-01) — Connects' plans I can see, Wish List / Fav
@@ -67,6 +67,29 @@ function planWhen(p) {
   if (!p.time) return day;
   const [h, m] = p.time.split(":").map(Number);
   return `${day} · ${new Date(2000, 0, 1, h, m).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+}
+
+// 2026-11-30 (Andre): a join ask suggests neither answer: "Respond", then Accept / Decline.
+function AskAnswer({ onAnswer }) {
+  const [responding, setResponding] = useState(false);
+  const plain = { background: "transparent", border: "none", cursor: "pointer", padding: "6px 8px", fontSize: 13, flexShrink: 0 };
+  if (!responding) {
+    return (
+      <button type="button" style={{ ...plain, color: s.GREEN, fontWeight: 800 }} onClick={() => setResponding(true)}>
+        Respond
+      </button>
+    );
+  }
+  return (
+    <>
+      <button type="button" style={{ ...plain, color: "#64748b" }} onClick={() => onAnswer(false)}>
+        Decline
+      </button>
+      <button type="button" style={{ ...plain, color: s.GREEN, fontWeight: 800 }} onClick={() => onAnswer(true)}>
+        Accept
+      </button>
+    </>
+  );
 }
 
 export default function ConnectsNowSection({ onPage = false }) {
@@ -169,12 +192,7 @@ export default function ConnectsNowSection({ onPage = false }) {
                     {`Wants to join · ${a.plan_title}${a.message ? ` · “${a.message}”` : ""}`}
                   </span>
                 </div>
-                <button type="button" style={{ ...styles.buttonQuiet, border: "none", cursor: "pointer" }} onClick={() => answer(a, false)}>
-                  Decline
-                </button>
-                <button type="button" style={{ ...styles.button, border: "none", cursor: "pointer" }} onClick={() => answer(a, true)}>
-                  Yes
-                </button>
+                <AskAnswer onAnswer={(approve) => answer(a, approve)} />
               </div>
             ))}
           </Group>
