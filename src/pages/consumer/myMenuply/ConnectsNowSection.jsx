@@ -3,7 +3,7 @@
  * Same section as the app's Profile: only rows with a button; empty groups hidden.
  *   Pending connect requests — Accept / Decline right here; always shown, with a line when there are
  *     none, so diners know where requests land (Andre 2026-10-30)
- *   Needs your answer — "Ask to Join" on my plans → Yes / Not this time (Phase B)
+ *   Needs your answer — "Ask to Join" on my plans → Yes / Decline (Phase B)
  *   Who's Available (was Right now, Andre 2026-10-31) — Connects in colored groups Lunch · Dinner ·
  *     Hungry · Coffee · Join Me (same as the app); live Join Me → Join; live vibe → Invite (Invite to Eat)
  *   Social Plans (was Coming up, Andre 2026-11-01) — Connects' plans I can see, Wish List / Fav
@@ -170,7 +170,7 @@ export default function ConnectsNowSection({ onPage = false }) {
                   </span>
                 </div>
                 <button type="button" style={{ ...styles.buttonQuiet, border: "none", cursor: "pointer" }} onClick={() => answer(a, false)}>
-                  Not this time
+                  Decline
                 </button>
                 <button type="button" style={{ ...styles.button, border: "none", cursor: "pointer" }} onClick={() => answer(a, true)}>
                   Yes
