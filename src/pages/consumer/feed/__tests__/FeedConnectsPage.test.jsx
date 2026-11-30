@@ -40,8 +40,10 @@ describe("FeedConnectsPage", () => {
       </MemoryRouter>
     );
     expect(await screen.findByText("Connect Summary · 2")).toBeTruthy();
-    expect(screen.getByTestId("connect-31-line").textContent).toMatch(/^Open for lunch · /);
-    expect(screen.getByTestId("connect-31-line").style.color).toBe("rgb(217, 119, 6)");
+    expect(screen.getByTestId("connect-31-line").textContent).toMatch(/^Open for lunch\s+·\s+/);
+    expect(screen.getByTestId("connect-31-line").firstChild.style.color).toBe("rgb(217, 119, 6)");
+    expect(screen.getByTestId("connect-31-vibe").textContent).toContain("🥪");
+    expect(screen.getByText("1 with a vibe on")).toBeTruthy();
     expect(screen.getByText("No activities planned · 1")).toBeTruthy();
     expect(screen.getByTestId("connects-idle").contains(screen.getByTestId("connect-30"))).toBe(true);
     const list = screen.getByTestId("connects-list");

@@ -11,6 +11,7 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import InviteToEatIcon from "../../../components/icons/InviteToEatIcon.jsx";
 import DinerAvatar from "../../../components/social/DinerAvatar.jsx";
 import { useConsumer } from "../../../context/ConsumerContext.jsx";
 import { getCurrentVibeEntry } from "../../../lib/currentVibeDisplay.js";
@@ -45,29 +46,66 @@ const VIBE_COLORS = {
   hungry: "#DC2626",
   coffee: "#92400E",
   join_me: "#16A34A",
+  feeling_social: "#BE185D",
+  custom: "#0E7490",
+  treat_me: "#C2410C",
+  my_treat: "#0F766E",
+  up_for: "#16A34A",
 };
-// Only these say "come eat with me" (same as Who's Available); Me time, Eating at home… sit with
-// No activities planned, their vibe shown in gray.
-const ACTIVE_VIBES = new Set(["open_for_lunch", "open_for_dinner", "hungry", "coffee"]);
+const VIBE_EMOJI = {
+  open_for_lunch: "🥪",
+  open_for_dinner: "🍽️",
+  hungry: "🤤",
+  coffee: "☕",
+  join_me: "👋",
+  feeling_social: "✨",
+  custom: "💬",
+  treat_me: "😋",
+  my_treat: "🙌",
+  up_for: "🙋",
+};
+// 2026-11-30 (Andre, app parity): every current vibe shows at the top; only "stepped away" ones sit
+// with No activities planned, in gray.
+const STEPPED_AWAY = new Set(["me_time", "eating_at_home", "paused"]);
+/** Labels like "😋 Treat me" or "Wild Card 🃏" already carry their emoji. */
+const hasEmoji = (label) => /[\u2190-\u2BFF]|\p{Extended_Pictographic}/u.test(label);
 
-function vibeColor(p) {
-  return VIBE_COLORS[String(p?.current_vibe || "").trim()] || C.accent;
-}
-
-function activeLine(p, now) {
-  return ACTIVE_VIBES.has(String(p?.current_vibe || "").trim()) ? vibeLine(p, now) : null;
-}
-
-function vibeLine(p, now) {
+/** A vibe that says something, or null (app src/api/connects.ts parseVibeMeta). */
+function parseVibe(p) {
   const value = String(p?.current_vibe || "").trim();
-  const label = String(p?.current_vibe_meta?.label || getCurrentVibeEntry(value)?.label || "").trim();
-  if (!value || !label || QUIET_VIBES.has(value)) return null;
-  const ms = p?.current_vibe_meta?.expires_at ? new Date(p.current_vibe_meta.expires_at).getTime() - now : null;
+  const meta = p?.current_vibe_meta || {};
+  const label = String(meta.label || "").trim();
+  const social = meta.feeling_social === true;
+  const active = meta.availability?.active_vibe || null;
+  const activeLabel = String(active?.label || "").trim();
+  const until = active?.until || null;
+  if (activeLabel && ["custom", "treat_me", "my_treat"].includes(active.kind)) return { value: active.kind, label: activeLabel, expiresAt: until };
+  // Plain "Available" says nothing about them (never a consumer-facing label).
+  const plain = meta.available === true && meta.availability?.hungry !== true;
+  const upFor = String(meta.up_for_today?.label || "").trim();
+  if (upFor && !social && plain) return { value: "up_for", label: upFor, expiresAt: null };
+  if (social && plain) return { value: "feeling_social", label: "Feeling Social", expiresAt: active?.kind === "feeling_social" ? until : null };
+  const shown = label || String(getCurrentVibeEntry(value)?.label || "").trim();
+  if (!value || !shown || QUIET_VIBES.has(value) || plain) return null;
+  const expiresAt = meta.expires_at || (active?.kind === "hungry" ? until : null);
+  return { value, label: social ? `${shown} · Feeling Social` : shown, expiresAt };
+}
+
+/** The vibe with its time left, or null once it has run out. */
+function liveVibe(p, now) {
+  const v = parseVibe(p);
+  if (!v) return null;
+  const ms = v.expiresAt ? new Date(v.expiresAt).getTime() - now : null;
   if (ms != null && ms <= 0) return null;
-  if (ms == null || !Number.isFinite(ms)) return label;
+  if (ms == null || !Number.isFinite(ms)) return { ...v, left: null };
   const mins = Math.ceil(ms / 60000);
   const h = Math.floor(mins / 60);
-  return `${label} · ${h ? `${h} h ${mins % 60} m` : `${mins} m`} left`;
+  return { ...v, left: h ? `${h} h ${mins % 60} m` : `${mins} m` };
+}
+
+function activeVibe(p, now) {
+  const v = liveVibe(p, now);
+  return v && !STEPPED_AWAY.has(v.value) ? v : null;
 }
 
 export default function FeedConnectsPage() {
@@ -96,16 +134,18 @@ export default function FeedConnectsPage() {
 
   // Whoever has something on first (Andre 2026-11-01), then by name.
   const accepted = [...(lists?.accepted || [])].sort(
-    (a, b) => Number(Boolean(activeLine(b.peer, now))) - Number(Boolean(activeLine(a.peer, now))) || peerName(a.peer).localeCompare(peerName(b.peer))
+    (a, b) => Number(Boolean(activeVibe(b.peer, now))) - Number(Boolean(activeVibe(a.peer, now))) || peerName(a.peer).localeCompare(peerName(b.peer))
   );
   // Who has something on, in their colors; then everyone else under "No activities planned".
-  const active = accepted.filter((c) => activeLine(c.peer, now));
-  const idle = accepted.filter((c) => !activeLine(c.peer, now));
-  const availableCount = active.length;
+  const active = accepted.filter((c) => activeVibe(c.peer, now));
+  const idle = accepted.filter((c) => !activeVibe(c.peer, now));
+  const vibingCount = active.length;
   const personRow = (c) => {
-    const line = activeLine(c.peer, now);
-    const color = line ? vibeColor(c.peer) : null;
-    const quiet = line ? null : vibeLine(c.peer, now);
+    const vibe = activeVibe(c.peer, now);
+    const color = vibe ? VIBE_COLORS[vibe.value] || C.accent : null;
+    const emoji = vibe && !hasEmoji(vibe.label) ? VIBE_EMOJI[vibe.value] || "✨" : null;
+    const gray = vibe ? null : liveVibe(c.peer, now);
+    const quiet = gray ? [gray.label, gray.left ? `${gray.left} left` : null].filter(Boolean).join(" · ") : null;
     const href = `/account/connections/${encodeURIComponent(String(c.peer?.id))}`;
     const foods = (c.peer?.favorite_foods || []).map((f) => f?.label).filter(Boolean).slice(0, 2);
     return (
@@ -120,10 +160,20 @@ export default function FeedConnectsPage() {
           </span>
           <span style={styles.rowText}>
             <span style={styles.name}>{peerName(c.peer)}</span>
-            {line ? (
-              <span style={{ ...styles.chip, color, background: `${color}1F` }} data-testid={`connect-${c.peer?.id}-line`}>
-                <span style={{ ...styles.dot, background: color }} aria-hidden />
-                {line}
+            {vibe ? (
+              // Their vibe as a speech bubble (Andre 2026-11-30), not a pill.
+              <span style={{ ...styles.bubble, background: `${color}14`, borderColor: `${color}40` }} data-testid={`connect-${c.peer?.id}-vibe`}>
+                {emoji ? (
+                  <span style={styles.bubbleEmoji} aria-hidden>
+                    {emoji}
+                  </span>
+                ) : null}
+                <span style={styles.bubbleText} data-testid={`connect-${c.peer?.id}-line`}>
+                  <span style={{ fontWeight: 700, color, fontStyle: vibe.value === "custom" ? "italic" : "normal" }}>
+                    {vibe.value === "custom" ? `“${vibe.label}”` : vibe.label}
+                  </span>
+                  {vibe.left ? <span style={{ color: C.muted, whiteSpace: "nowrap" }}>{`  ·  ${vibe.left} left`}</span> : null}
+                </span>
               </span>
             ) : quiet ? (
               <span style={styles.muted} data-testid={`connect-${c.peer?.id}-line`}>
@@ -133,9 +183,10 @@ export default function FeedConnectsPage() {
             {foods.length ? <span style={styles.muted}>{`Loves ${foods.join(" · ")}`}</span> : null}
           </span>
         </Link>
-        {line ? (
+        {vibe ? (
           // Invite opens their profile, which suggests places from both of your lists.
-          <Link to={href} style={{ ...styles.invite, background: color }} aria-label={`Invite ${peerName(c.peer)}`} data-testid={`connect-${c.peer?.id}-invite`}>
+          <Link to={href} style={styles.invite} aria-label={`Invite ${peerName(c.peer)}`} data-testid={`connect-${c.peer?.id}-invite`}>
+            <InviteToEatIcon size={15} />
             Invite
           </Link>
         ) : (
@@ -197,7 +248,8 @@ export default function FeedConnectsPage() {
               <section style={styles.card} data-testid="connects-list">
                 <div style={styles.head}>
                   <h2 style={styles.heading}>Connect Summary · {accepted.length}</h2>
-                  {availableCount ? <span style={styles.availableNote}>{`${availableCount} available`}</span> : null}
+                  {/* Never "available" (Andre 2026-11-19): that's the passive pool, not a vibe. */}
+                  {vibingCount ? <span style={styles.availableNote}>{`${vibingCount} with a vibe on`}</span> : null}
                 </div>
                 {accepted.length ? (
                   <>
@@ -299,9 +351,11 @@ const styles = {
   idle: { display: "flex", flexDirection: "column", gap: 8, paddingTop: 4 },
   groupTitle: { fontSize: 12, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: 0.4, marginTop: 4 },
   ring: { display: "inline-flex", borderRadius: 999, border: "2px solid transparent", padding: 2, flexShrink: 0 },
-  chip: { alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 5, borderRadius: 999, padding: "2px 8px", fontSize: 13, fontWeight: 700, maxWidth: "100%" },
-  dot: { width: 7, height: 7, borderRadius: 4, flexShrink: 0 },
-  invite: { flexShrink: 0, borderRadius: 999, padding: "6px 14px", color: "#fff", fontSize: 13, fontWeight: 700, textDecoration: "none" },
+  // Square top-left corner: reads as a speech bubble from the name above.
+  bubble: { alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 6, maxWidth: "100%", marginTop: 2, padding: "5px 9px", borderRadius: "3px 12px 12px 12px", borderWidth: 1, borderStyle: "solid", fontSize: 13 },
+  bubbleEmoji: { fontSize: 15, lineHeight: "19px", flexShrink: 0 },
+  bubbleText: { minWidth: 0, overflowWrap: "break-word" },
+  invite: { flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 0", color: C.accent, fontSize: 13, fontWeight: 700, textDecoration: "none" },
   find: { flexShrink: 0, borderRadius: 999, padding: "6px 14px", background: "transparent", color: "#0f7a24", fontSize: 13, fontWeight: 700, textDecoration: "none" },
   pillSolid: { flexShrink: 0, borderRadius: 999, border: "none", background: "transparent", padding: "6px 14px", fontSize: 13, fontWeight: 700, color: "#0f7a24", cursor: "pointer" },
   heading: { margin: 0, fontSize: 18, lineHeight: "24px", fontWeight: 700, color: C.text },
