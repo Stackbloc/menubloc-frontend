@@ -765,6 +765,8 @@ export const searchDiners = (query, cityId = null, filter = {}) => {
 };
 /** Plan 58: live vibes I may see that match what I type: { suggestions: ["Down for tacos", …] }, text only. */
 export const suggestVibes = (q) => get(`/api/consumer/diners/vibes/suggest?${new URLSearchParams({ q }).toString()}`);
+/** 2026-11-30: the vibes people have on right now, before anything is typed. */
+export const browseVibes = () => get("/api/consumer/diners/vibes/suggest?browse=1");
 export const getFollowedRestaurants = ()    => get("/api/consumer/followed-restaurants");
 /** A Connect's restaurant Favs (accepted Connects only). */
 export const listPeerFollowedRestaurants = (userId) =>

@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({
   searchDiners: vi.fn(),
   suggestVibes: vi.fn(),
+  browseVibes: vi.fn(),
   requestConnection: vi.fn(),
   acceptConnection: vi.fn(),
   declineConnection: vi.fn(),
@@ -33,6 +34,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   api.searchDiners.mockResolvedValue({ results: [] });
   api.suggestVibes.mockResolvedValue({ suggestions: ["Down for tacos", "Tacos after class"] });
+  api.browseVibes.mockResolvedValue({ suggestions: ["Hungry now"] });
 });
 afterEach(cleanup);
 
@@ -52,6 +54,8 @@ describe("Find Connects: People / Vibes", () => {
     page();
     fireEvent.click(screen.getByTestId("find-diners-mode-vibes"));
     expect(screen.getByTestId("find-diners-input").getAttribute("placeholder")).toBe("A vibe, like tacos");
+    // 2026-11-30: before typing, what's on right now.
+    expect(await screen.findByTestId("find-diners-vibe-suggestion-Hungry now")).toBeTruthy();
     fireEvent.change(screen.getByTestId("find-diners-input"), { target: { value: "taco" } });
     fireEvent.click(await screen.findByTestId("find-diners-vibe-suggestion-Down for tacos"));
     await waitFor(() => expect(api.searchDiners).toHaveBeenCalledWith("", null, { vibe: "Down for tacos", vibeExact: true }));

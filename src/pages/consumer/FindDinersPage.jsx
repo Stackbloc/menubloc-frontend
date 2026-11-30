@@ -16,7 +16,7 @@ import {
   removeConnection,
   requestConnection,
   searchDiners,
-  suggestVibes,
+  browseVibes, suggestVibes,
 } from "../../lib/consumerApi.js";
 import { RadioMark } from "./myMenuply/MyVibeCard.jsx";
 import { formatDinerPeerLabel } from "../../lib/dinerPublicIdentity.js";
@@ -82,18 +82,33 @@ export default function FindDinersPage() {
   // The vibe picked from the suggestions (exact match), or null for typed text (partial match).
   const [pickedVibe, setPickedVibe] = useState(null);
   const asked = useRef(0);
+  const [noneOn, setNoneOn] = useState(false);
 
   // Vibes: suggestions as you type.
   useEffect(() => {
     const q = query.trim();
-    if (mode !== "vibes" || q.length < 2 || q === pickedVibe) {
+    setNoneOn(false);
+    if (mode !== "vibes" || q.length === 1 || (q && q === pickedVibe)) {
       setSuggestions([]);
       return undefined;
     }
     const n = ++asked.current;
+    const texts = (b, max) => (Array.isArray(b?.suggestions) ? b.suggestions : []).filter((v) => typeof v === "string" && v.trim()).slice(0, max);
+    // 2026-11-30 (Andre, app parity): before typing, list what people have on right now.
+    if (!q) {
+      browseVibes()
+        .then((b) => {
+          if (n !== asked.current) return;
+          const list = texts(b, 20);
+          setSuggestions(list);
+          setNoneOn(!list.length);
+        })
+        .catch(() => n === asked.current && setSuggestions([]));
+      return undefined;
+    }
     const timer = setTimeout(() => {
       suggestVibes(q)
-        .then((b) => n === asked.current && setSuggestions((Array.isArray(b?.suggestions) ? b.suggestions : []).filter((v) => typeof v === "string" && v.trim()).slice(0, 10)))
+        .then((b) => n === asked.current && setSuggestions(texts(b, 10)))
         .catch(() => n === asked.current && setSuggestions([]));
     }, 200);
     return () => clearTimeout(timer);
@@ -211,6 +226,7 @@ export default function FindDinersPage() {
 
         {suggestions.length ? (
           <div style={styles.suggestions} data-testid="find-diners-vibe-suggestions">
+            {query.trim() ? null : <p style={styles.lead}>On right now. Tap one to see who.</p>}
             {suggestions.map((v) => (
               <button key={v} type="button" onClick={() => pickVibe(v)} style={styles.suggestion} data-testid={`find-diners-vibe-suggestion-${v}`}>
                 <span style={{ flex: 1, textAlign: "left" }}>{v}</span>
@@ -220,6 +236,7 @@ export default function FindDinersPage() {
           </div>
         ) : null}
 
+        {mode === "vibes" && noneOn && !query.trim() ? <p style={styles.lead}>No one you can see has a vibe on right now.</p> : null}
         {error ? <p style={styles.error}>{error}</p> : null}
 
         {searched && !loading && results.length === 0 ? (
