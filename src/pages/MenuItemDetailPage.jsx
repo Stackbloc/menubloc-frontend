@@ -35,6 +35,7 @@ import StickyPageHeader from "../components/StickyPageHeader.jsx";
 import BottomNav from "../components/BottomNav.jsx";
 import IndulgenceMeter from "../components/IndulgenceMeter.jsx";
 import MenuItemDetailActionRail from "../components/menu/MenuItemDetailActionRail.jsx";
+import SocialStrip from "../components/social/SocialStrip.jsx";
 import {
   applyDocumentSocialMetadata,
   buildDishShareData,
@@ -1571,8 +1572,16 @@ export default function MenuItemDetailPage() {
                   returnLabel={fromCluster ? clusterBackLabel : "Return to search results"}
                   showSaveToMyMenuply
                   saveReturnTo={`${location.pathname}${location.search || ""}`}
+                  socialInStrip={Boolean(item.restaurant.id)}
                 />
               </div>
+              {/* 2026-12-04 (plan 85): the open social strip for the dish this page is about. */}
+              <SocialStrip
+                restaurant={item.restaurant}
+                dish={{ ...item, id: item.menu_item_id, name: displayItemName }}
+                source={fromSearch ? "search" : "link"}
+                style={{ marginTop: 10 }}
+              />
 
               {!isAlcoholicBeverage && indulgencePresentation ? <IndulgenceInline presentation={indulgencePresentation} /> : null}
               {!isAlcoholicBeverage && !indulgencePresentation && detailSystem?.bread_score ? <BreadScoreInline detailSystem={detailSystem} /> : null}

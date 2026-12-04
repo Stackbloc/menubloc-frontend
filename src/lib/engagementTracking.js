@@ -448,6 +448,28 @@ export function trackCommentsOpen(postId, { restaurantId = null, from = "rail" }
   }
 }
 
+/**
+ * 2026-12-04 · Plan 85 (backend mig 0493): the open social strip showed itself (social_strip, subtype =
+ * where the menu was opened from) or one of its actions was used (social_action). A dish id means dish
+ * level, none restaurant level. Sent on their own, so strips in Feed and Cluster sheets count too.
+ */
+function trackSocial(eventName, subtype, restaurantId, menuItemId) {
+  try {
+    const rid = toId(restaurantId);
+    if (!rid || !subtype || !isEngagementTrackingAllowed()) return;
+    const item = toId(menuItemId);
+    enqueue({
+      event_id: newEventId(), event_name: eventName, page_view_id: newEventId(), page_type: "menu",
+      page_path: window.location.pathname, restaurant_id: rid, subtype,
+      ...(item ? { menu_item_id: item } : {}),
+    });
+  } catch {
+    // never throw into the UI
+  }
+}
+export const trackSocialStrip = (restaurantId, menuItemId, source) => trackSocial("social_strip", source, restaurantId, menuItemId);
+export const trackSocialAction = (restaurantId, menuItemId, action) => trackSocial("social_action", action, restaurantId, menuItemId);
+
 const SHARE_CHANNELS = new Set(["copy_link", "native", "sms", "email", "facebook", "x", "whatsapp"]);
 
 /**

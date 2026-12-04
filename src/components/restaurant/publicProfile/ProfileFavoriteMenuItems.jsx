@@ -45,7 +45,7 @@ export default function ProfileFavoriteMenuItems({
     <section
       data-testid="profile-favorite-menu-items"
       data-profile-surface="card"
-      aria-label="House Favorites"
+      aria-label="House Favs"
       style={profileReadableSurfaceStyle({
         marginBottom: isMobile ? 20 : 28,
       })}
@@ -59,12 +59,12 @@ export default function ProfileFavoriteMenuItems({
           marginBottom: 12,
         }}
       >
-        House Favorites
+        House Favs
       </div>
       {!list.length ? (
         <ProfileSectionBlank
           testId="profile-favorites-blank"
-          message="No House Favorites yet. Feature up to 3 dishes."
+          message="No House Favs yet. Feature up to 3 dishes."
         />
       ) : (
         <div

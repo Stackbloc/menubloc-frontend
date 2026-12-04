@@ -58,6 +58,7 @@ import {
 import { discoverLabelOf } from "../../../lib/discoverLevels.js";
 import { searchReportPlaces } from "../../../lib/foodActivityApi.js";
 import { AppDiscoverabilityCard } from "./AppProfileCards.jsx";
+import OnTheWayModal from "../../../components/social/OnTheWayModal.jsx";
 
 const C = {
   accent: "#0f7a24",
@@ -146,7 +147,10 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
   const paused = !!state && !state.available;
   const custom = state?.activeVibe?.kind === "custom" ? state.activeVibe : null;
   const treat = state?.treatVibe ? TREAT_VIBES.find((t) => t.kind === state.treatVibe) : null;
-  const active = !!state && (state.hungry || state.upFor.length > 0 || homes.length > 0 || state.feelingSocial || !!custom || !!treat);
+  // 🚶 On the Way (plan 85, 2026-12-04): 1 hour; × cancels.
+  const onTheWay = state?.activeVibe?.kind === "on_the_way" ? state.activeVibe : null;
+  const [otwOpen, setOtwOpen] = useState(false);
+  const active = !!state && (state.hungry || state.upFor.length > 0 || homes.length > 0 || state.feelingSocial || !!custom || !!treat || !!onTheWay);
   const days = nextDays(now);
   const today = ymd(new Date(now));
   // 2026-11-28: today only — meals still ahead, coffee to 5 PM, Happy Hour bound 🍸 to 9 PM.
@@ -230,6 +234,15 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
                   busy={busy}
                 />
               ) : null}
+              {onTheWay ? (
+                <Row
+                  label={onTheWay.label}
+                  until={until("on_the_way")}
+                  testId="my-vibe-on-the-way"
+                  onRemove={() => run(() => setRightNowVibe({ kind: null }))}
+                  busy={busy}
+                />
+              ) : null}
               {treat ? (
                 <Row
                   label={treat.label}
@@ -283,6 +296,10 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
               />
             ) : null}
             {panel === "hungry" ? <HungryFor busy={busy} onSet={(food) => run(() => postHungryNow(food, hungryHours))} /> : null}
+            {!onTheWay ? (
+              <Choice label="🚶 On the way" note="To a restaurant, for 1 hour" action="Pick ›" busy={busy} onClick={() => (closePanel(), setOtwOpen(true))} testId="my-vibe-set-on-the-way" />
+            ) : null}
+            {otwOpen ? <OnTheWayModal onClose={() => setOtwOpen(false)} onChanged={() => run(async () => {})} /> : null}
             {!state.hungry ? (
               <Choice label="Hungry now" action="Set ›" busy={busy} onClick={() => openVibe("hungry")} testId="my-vibe-set-hungry" />
             ) : null}

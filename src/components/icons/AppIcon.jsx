@@ -50,6 +50,7 @@ export default function AppIcon({ name, size = 18, color = "currentColor", fille
       {name === 'check' ? <path d="m5 12.5 4.5 4.5L19 7.5" {...stroke} /> : null}
       {name === 'fork' ? <path d="M6 3v6a2 2 0 0 0 4 0V3M8 3v18M17 21V3c-2.2 1.3-3.5 3.8-3.5 7.5V13H17" {...stroke} /> : null}
       {name === 'comment' ? <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5ZM8 8.5h8M8 11.5h5" {...stroke} /> : null}
+      {name === 'onTheWay' ? <path d="M20.5 3.5 3.5 10.8l7 2.7 2.7 7Z" {...stroke} /> : null}
       {name === 'upload' ? <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15" {...stroke} /> : null}
       {name === 'arrowRight' ? <path d="M5 12h14M13 6l6 6-6 6" {...stroke} /> : null}
       {name === 'taco' ? (

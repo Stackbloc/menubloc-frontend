@@ -69,6 +69,7 @@ import { MenuAddressPinContext, MenuHeaderShareContext, MenuHeaderTrailingAction
 import OrderingUnavailableBanner from "../components/menu/OrderingUnavailableBanner.jsx";
 import MenuRestaurantContextualVideo from "../components/menu/MenuRestaurantContextualVideo.jsx";
 import PublicMenuMainContent from "../components/menu-templates/PublicMenuMainContent.jsx";
+import MenuSocialTop from "../components/social/MenuSocialTop.jsx";
 import AddMenuAction from "../components/AddMenuAction.jsx";
 import { restaurantFromAddMenuContext, canShowAddMenu } from "../lib/addMenuContribution.js";
 import { normalizeMenuStyle, pickHeroImageUrl, resolveTemplateMenuStyle } from "../components/menu-templates/menuPresentationUtils.js";
@@ -1435,6 +1436,11 @@ export default function PublicMenuPage() {
   }, [data?.restaurant_id, data?.selected_menu_id]);
   // A search deep link (?highlightItem=) opens the tab that holds the dish.
   const highlightItemParam = searchParams.get("highlightItem");
+  // 2026-12-04 (plan 85): highlightItem leaves the URL once the row is marked, so the box on top keeps its own copy.
+  const [pickedDish, setPickedDish] = useState({ page: location.pathname, dish: highlightItemParam, from: searchParams.get("from") });
+  if (pickedDish.page !== location.pathname || (highlightItemParam && pickedDish.dish !== highlightItemParam)) {
+    setPickedDish({ page: location.pathname, dish: highlightItemParam, from: searchParams.get("from") });
+  }
   useEffect(() => {
     if (!highlightItemParam || sectionTabs.length < 2) return;
     const target = String(highlightItemParam);
@@ -1788,6 +1794,18 @@ export default function PublicMenuPage() {
     />
   ) : null;
 
+  // 2026-12-04 · Plan 85: the open social strip at the top (and the picked dish, if the link named one).
+  const menuSocialTop = !data || isMenuTemplatePreview || isIntakePreview || !currentRestaurantId ? null : (
+    <MenuSocialTop
+      restaurant={{ id: currentRestaurantId, name: restaurantName, slug: data?.slug || "", city: data?.city || "", state: data?.state || "", logoUrl: data?.logo_url || null }}
+      sections={allSections}
+      dishId={pickedDish.dish}
+      from={pickedDish.from}
+      priceOf={fmtMoney}
+    />
+  );
+  const menuTopHasNoSlot = ["v14", "v15"].includes(resolveTemplateMenuStyle(menuPresentationStyle));
+
   const templateContext =
     data && pageState.status === "ok"
       ? {
@@ -1829,6 +1847,8 @@ export default function PublicMenuPage() {
             </>
           ),
           allergenBannerSlot: (
+            <>
+            {menuTopHasNoSlot ? null : menuSocialTop}
             <MenuPreferencesAppliedBanner
               visible={preferenceBannerVisible}
               isFirstMenuView={isFirstMenuView}
@@ -1840,6 +1860,7 @@ export default function PublicMenuPage() {
               allergenLabels={allergenLabels}
               onToggleDietary={setApplySavedPreferences}
             />
+            </>
           ),
           displaySections,
           displayableItemCount,
@@ -2035,6 +2056,7 @@ export default function PublicMenuPage() {
           </div>
         ) : null}
 
+        {menuTopHasNoSlot && templateContext ? menuSocialTop : null}
         <MenuHeaderShareContext.Provider value={shareHeaderValue}>
           <MenuHeaderTrailingActionContext.Provider value={menuInfoAction}>
           <MenuAddressPinContext.Provider value={!isBrandHqAddress}>

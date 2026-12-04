@@ -170,7 +170,7 @@ function RestaurantFavButton({ restaurantId, restaurantName, followSource }) {
     <RailButton
       testId="feed-rail-fav"
       label={followed ? "My Fav" : "Fav"}
-      hint={followed ? "In your Favorites — tap to remove this restaurant" : "Add this restaurant to your Favorites"}
+      hint={followed ? "In your Favs — tap to remove this restaurant" : "Add this restaurant to your Favs"}
       pressed={followed}
       disabled={statusLoading || actionLoading}
       onClick={toggleFollow}

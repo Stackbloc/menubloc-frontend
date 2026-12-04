@@ -7,6 +7,7 @@ import { getLocalizedField } from "../../utils/getLocalizedField.js";
 import ModifierSheet from "../basket/ModifierSheet.jsx";
 import SmartCustomizationSheet, { isCustomizableItem } from "../basket/SmartCustomizationSheet.jsx";
 import PublicMenuMainContent from "../menu-templates/PublicMenuMainContent.jsx";
+import SocialStrip from "../social/SocialStrip.jsx";
 import PublicMenuItemCard from "../menu-templates/PublicMenuItemCard.jsx";
 import { pickHeroImageUrl, resolveTemplateMenuStyle } from "../menu-templates/menuPresentationUtils.js";
 import { buildRestaurantMenuBrand, fontStackForPreset } from "../menu-templates/restaurantMenuBrand.js";
@@ -71,8 +72,10 @@ import { appendSavedMenuPreferenceQueryParams } from "../../lib/dietaryParams.js
  * (Andre, 2026-10-21). The header keeps its Bookmark.
  */
 const MENU_BROWSER_ROW_ACTIONS = { hideDishShare: false, tapRowToAdd: true };
-/** Pinned "From the clip" card: same four actions + Add to basket. */
-const PINNED_CARD_ROW_ACTIONS = { hideDishShare: false, tapRowToAdd: true };
+/** Pinned "From the clip" card: the open social strip sits under it (plan 85, 2026-12-04); tap still adds. */
+const PINNED_CARD_ROW_ACTIONS = { hideDishShare: false, tapRowToAdd: true, hideRowActions: true };
+/** Where the menu opened from, for the strip's analytics. */
+const STRIP_SOURCE_BY_PIN = { "From the clip": "clip", "Matches your search": "search", Deal: "deal" };
 /** Templates without the post-header slot (allergenBannerSlot) — keep the in-row highlight instead. */
 const SCROLL_TAP_GUARD_MS = 350;
 const CANNOT_ORDER_RESTAURANT_NOTE = "This restaurant isn't taking online orders yet";
@@ -752,6 +755,32 @@ export default function CatalogMenuRenderer({
     />
   ) : null;
 
+  // 2026-12-04 · Plan 85: the open social strip, under the picked dish or for the restaurant.
+  const stripSource = STRIP_SOURCE_BY_PIN[pinnedItemLabel] || "menu";
+  const stripRestaurant = {
+    id: currentRestaurantId,
+    name: restaurantName,
+    slug: data?.slug || entry?.slug || "",
+    city: data?.city || entry?.city || "",
+    state: data?.state || entry?.state || "",
+    logoUrl: data?.logo_url || null,
+  };
+  const stripFor = (match) => {
+    const itemName = asStr(match?.item?.name || match?.item?.item_name).trim();
+    return (
+      <SocialStrip
+        key={match ? getNormalizedMenuItemId(match.item) || itemName : "restaurant"}
+        restaurant={stripRestaurant}
+        dish={match ? { ...match.item, id: getNormalizedMenuItemId(match.item), name: itemName } : null}
+        source={stripSource}
+        style={{ marginTop: 8, marginBottom: 8 }}
+      />
+    );
+  };
+  // No pinned card: the strip stands alone, for a highlighted dish if there is one.
+  const looseStrip = pinnedMatches.length || !currentRestaurantId ? null : stripFor(subjectMatches[0] || null);
+  const stripHasNoSlot = PIN_UNSUPPORTED_MENU_STYLES.has(menuPresentationStyle);
+
   const pinnedCard = pinnedMatches.length ? (
     <section
       data-testid="menu-browser-pinned-item"
@@ -779,8 +808,8 @@ export default function CatalogMenuRenderer({
       </div>
       <MenuRowActionsContext.Provider value={pinnedCardRowActions}>
         {pinnedMatches.map((match) => (
+        <div key={`${match.sectionIndex}:${match.itemIndex}`}>
         <div
-          key={`${match.sectionIndex}:${match.itemIndex}`}
           data-testid="menu-browser-pinned-dish"
           style={{ border: "2px solid #22c55e", borderRadius: 10, padding: "0 8px", marginBottom: 6, background: "#fff" }}
         >
@@ -810,6 +839,8 @@ export default function CatalogMenuRenderer({
           menuThemeSettings={menuThemeSettings}
           showImage={shouldShowItemImages(menuThemeSettings)}
         />
+        </div>
+        {stripFor(match)}
         </div>
         ))}
       </MenuRowActionsContext.Provider>
@@ -845,6 +876,7 @@ export default function CatalogMenuRenderer({
           allergenBannerSlot: (
             <>
             {pinnedCard}
+            {stripHasNoSlot ? null : looseStrip}
             <MenuPreferencesAppliedBanner
               visible={preferenceBannerVisible}
               isFirstMenuView={isFirstMenuView}
@@ -973,6 +1005,7 @@ export default function CatalogMenuRenderer({
           paddingBottom: 24 + Math.max(0, Number(bottomClearance) || 0),
           color: effectiveShellTextColor,
         }}>
+          {stripHasNoSlot ? looseStrip : null}
           <MenuHeaderShareContext.Provider value={shareHeaderValue}>
           <MenuHeaderTrailingActionContext.Provider value={headerBookmarkAction}>
           <MenuAddressPinContext.Provider value={!addressDisplay.isBrandHq}>

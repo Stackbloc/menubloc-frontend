@@ -8,8 +8,7 @@
  *   3. Pending Connects: requests to you (Accept / Decline) and from you (Cancel) + Find Connects.
  * Route: /feed/connects (/account/connections redirects here).
  */
-
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import InviteToEatIcon from "../../../components/icons/InviteToEatIcon.jsx";
 import DinerAvatar from "../../../components/social/DinerAvatar.jsx";
@@ -19,6 +18,8 @@ import { acceptConnection, declineConnection, listConnections, removeConnection 
 import { FEED_SHELL_LOGIN_PATH } from "../../../lib/feedShellLinks.js";
 import { useFeedShellDesktop } from "../../../lib/useFeedShellDesktop.js";
 import ConnectsNowSection from "../myMenuply/ConnectsNowSection.jsx";
+import OnTheWayActions from "../../../components/social/OnTheWayActions.jsx";
+import { parseOnTheWay, PLUM } from "../../../lib/onTheWay.js";
 
 // App tokens (menuply-mobile src/theme/tokens.ts).
 const C = {
@@ -51,6 +52,7 @@ const VIBE_COLORS = {
   treat_me: "#C2410C",
   my_treat: "#0F766E",
   up_for: "#16A34A",
+  on_the_way: PLUM.fill,
 };
 const VIBE_EMOJI = {
   open_for_lunch: "🥪",
@@ -63,6 +65,7 @@ const VIBE_EMOJI = {
   treat_me: "😋",
   my_treat: "🙌",
   up_for: "🙋",
+  on_the_way: "🚶",
 };
 // 2026-11-30 (Andre, app parity): every current vibe shows at the top; only "stepped away" ones sit
 // with No activities planned, in gray.
@@ -79,6 +82,8 @@ function parseVibe(p) {
   const active = meta.availability?.active_vibe || null;
   const activeLabel = String(active?.label || "").trim();
   const until = active?.until || null;
+  // 🚶 On the Way (plan 85): its restaurant, and Ask to join when I may.
+  if (activeLabel && active.kind === "on_the_way") return { value: "on_the_way", label: activeLabel, expiresAt: until, run: parseOnTheWay(active.on_the_way) };
   if (activeLabel && ["custom", "treat_me", "my_treat"].includes(active.kind)) return { value: active.kind, label: activeLabel, expiresAt: until };
   // Plain "Available" says nothing about them (never a consumer-facing label).
   const plain = meta.available === true && meta.availability?.hungry !== true;
@@ -151,8 +156,8 @@ export default function FeedConnectsPage() {
     const href = `/account/connections/${encodeURIComponent(String(c.peer?.id))}`;
     const foods = (c.peer?.favorite_foods || []).map((f) => f?.label).filter(Boolean).slice(0, 2);
     return (
+      <Fragment key={c.id}>
       <div
-        key={c.id}
         style={{ ...styles.row, ...(color ? { borderLeftColor: color, background: `${color}0D` } : null) }}
         data-testid={`connect-${c.peer?.id}`}
       >
@@ -185,7 +190,7 @@ export default function FeedConnectsPage() {
             {foods.length ? <span style={styles.muted}>{`Loves ${foods.join(" · ")}`}</span> : null}
           </span>
         </Link>
-        {vibe ? (
+        {vibe && !vibe.run?.join ? (
           // Invite opens their profile, which suggests places from both of your lists.
           <Link to={href} style={styles.invite} aria-label={`Invite ${peerName(c.peer)}`} data-testid={`connect-${c.peer?.id}-invite`}>
             <InviteToEatIcon size={15} />
@@ -195,6 +200,12 @@ export default function FeedConnectsPage() {
           <span style={styles.muted}>›</span>
         )}
       </div>
+      {vibe?.run ? (
+        <div style={{ padding: "0 12px 4px 68px" }}>
+          <OnTheWayActions run={vibe.run} />
+        </div>
+      ) : null}
+      </Fragment>
     );
   };
   const pendingCount = (lists?.incoming.length || 0) + (lists?.outgoing.length || 0);

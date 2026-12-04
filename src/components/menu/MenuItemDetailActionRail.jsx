@@ -92,6 +92,8 @@ export default function MenuItemDetailActionRail({
   shareStopPropagation = false,
   showSaveToMyMenuply = false,
   saveReturnTo = "",
+  // 2026-12-04 (plan 85): the open social strip under it carries Wish List, Fav, Invite, Share and Review.
+  socialInStrip = false,
 }) {
   return (
     <div
@@ -112,7 +114,7 @@ export default function MenuItemDetailActionRail({
       {fullMenuHref ? (
         <ViewFullMenuLink href={fullMenuHref} />
       ) : null}
-      {menuItemId ? (
+      {menuItemId && !socialInStrip ? (
         <WishListMenuItemButton
           menuItemId={menuItemId}
           menuItemName={itemName}
@@ -120,8 +122,8 @@ export default function MenuItemDetailActionRail({
           restaurantName={restaurantName}
         />
       ) : null}
-      {menuItemId ? <LikeMenuItemButton menuItemId={menuItemId} tone="ghost" size="row" /> : null}
-      {restaurantId ? (
+      {menuItemId && !socialInStrip ? <LikeMenuItemButton menuItemId={menuItemId} tone="ghost" size="row" /> : null}
+      {restaurantId && !socialInStrip ? (
         <InviteToEatButton
           restaurantId={restaurantId}
           restaurantName={restaurantName}
@@ -131,10 +133,11 @@ export default function MenuItemDetailActionRail({
           size="row"
         />
       ) : null}
+      {socialInStrip && !(showSaveToMyMenuply && menuItemId) ? null : (
       <DishMoreActions
         dishName={itemName}
         items={[
-          shareData
+          shareData && !socialInStrip
             ? {
                 key: "share",
                 label: "Share",
@@ -152,7 +155,7 @@ export default function MenuItemDetailActionRail({
                 ),
               }
             : null,
-          menuItemId
+          menuItemId && !socialInStrip
             ? {
                 key: "discussion",
                 label: "Comment on this dish",
@@ -178,10 +181,10 @@ export default function MenuItemDetailActionRail({
                 ),
               }
             : null,
-          menuItemId
+          menuItemId && !socialInStrip
             ? {
                 key: "video-comment",
-                label: "Comment with a video",
+                label: "Review",
                 node: (
                   <DishVideoCommentButton
                     menuItemId={menuItemId}
@@ -195,6 +198,7 @@ export default function MenuItemDetailActionRail({
             : null,
         ]}
       />
+      )}
     </div>
   );
 }

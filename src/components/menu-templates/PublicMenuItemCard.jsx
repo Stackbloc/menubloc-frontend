@@ -320,6 +320,8 @@ export default function PublicMenuItemCard({
     onOpenOptions,
     onCannotOrder,
     nonOrderableOpensDish,
+    // 2026-12-04 (plan 85): the open social strip under a pinned card carries the row actions instead.
+    hideRowActions,
     keepNutritionChip,
   } = useMenuRowActions();
   const accent = brand?.accent ?? (editorialRefresh ? (ED_PALETTES[editorialColorScheme]?.accentDefault || ED_PALETTES.light.accentDefault) : "#22C55E");
@@ -573,7 +575,7 @@ export default function PublicMenuItemCard({
                       canNavigate
                         ? {
                             key: "video-comment",
-                            label: "Comment with a video",
+                            label: "Review",
                             node: (
                               <DishVideoCommentButton
                                 menuItemId={normalizedItemId}
@@ -587,7 +589,7 @@ export default function PublicMenuItemCard({
                         : null,
                     ].filter(Boolean);
 
-  const rowActions = (
+  const rowActions = hideRowActions ? null : (
                 <>
                   {canNavigate ? (
                     <WishListMenuItemButton

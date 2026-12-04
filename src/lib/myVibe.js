@@ -5,6 +5,8 @@
  * Just me or who can ask, mig 0427), and Pause. Set with "Up for"; report with "Open for".
  */
 
+import { parseOnTheWay } from "./onTheWay.js";
+
 export const MEAL_KEYS = ["breakfast", "lunch", "dinner", "late"];
 export const MEAL_NAMES = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", late: "Late night" };
 /** "Up for" takes coffee next to the four meals (Andre 2026-11-13, mig 0430); others see "Open for coffee". */
@@ -45,9 +47,11 @@ export const TREAT_VIBES = VIBE_KINDS.filter((k) => k.kind === "treat_me" || k.k
 export const isTreatKind = (k) => k === "treat_me" || k === "my_treat";
 
 function parseActiveVibe(v) {
-  const kind = ["hungry", "feeling_social", "custom", "treat_me", "my_treat"].find((k) => k === v?.kind);
+  const kind = ["hungry", "feeling_social", "custom", "treat_me", "my_treat", "on_the_way"].find((k) => k === v?.kind);
   const label = text(v?.label);
-  return kind && label ? { kind, label, until: text(v?.until) } : null;
+  if (!kind || !label) return null;
+  // 🚶 On the Way (plan 85) names its restaurant (and maybe a dish).
+  return kind === "on_the_way" ? { kind, label, until: text(v?.until), onTheWay: parseOnTheWay(v.on_the_way) } : { kind, label, until: text(v?.until) };
 }
 
 /** "until 9:40 PM" (today) or "until Tue 1:00 AM". */

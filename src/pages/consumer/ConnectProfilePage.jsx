@@ -44,6 +44,8 @@ import { wishOverlap } from "../../lib/wishOverlap.js";
 import { ActionLabel, BothWant, StudentBadge } from "../../components/consumer/ProfileBits.jsx";
 import ConsumerConnectionPeerPage from "./ConsumerConnectionPeerPage.jsx";
 import WallProfileTile from "../../components/clusterWall/WallProfileTile.jsx";
+import OnTheWayActions from "../../components/social/OnTheWayActions.jsx";
+import { parseOnTheWay } from "../../lib/onTheWay.js";
 
 // App tokens (menuply-mobile src/theme/tokens.ts).
 const C = {
@@ -75,6 +77,9 @@ function peerName(p) {
 
 function liveVibe(p) {
   const value = String(p?.current_vibe || "").trim();
+  // 🚶 On the Way (plan 85): its restaurant, and Ask to join when I may.
+  const active = p?.current_vibe_meta?.availability?.active_vibe;
+  if (active?.kind === "on_the_way" && active.label) return { label: active.label, expiresAt: active.until || null, run: parseOnTheWay(active.on_the_way) };
   const label = String(p?.current_vibe_meta?.label || getCurrentVibeEntry(value)?.label || "").trim();
   if (!value || !label || QUIET_VIBES.has(value)) return null;
   return { label, expiresAt: p?.current_vibe_meta?.expires_at || null };
@@ -443,6 +448,7 @@ export function ConnectScreenBody({ peer, name, eating, wishes, clips: clipsIn =
             {vibe ? `${vibe.label}${left ? ` · ${left} left` : ""}` : "No vibe set right now"}
           </p>
         )}
+        {vibe?.run ? <OnTheWayActions run={vibe.run} /> : null}
         {peer.diner_about ? <p style={styles.about}>{peer.diner_about}</p> : null}
         {/* Invite always (Andre 2026-11-06): icon + word, no green pill. */}
         {self ? null : <ActionLabel icon="invite" label="Invite" to={inviteTo} testId="connect-profile-invite" />}

@@ -51,12 +51,12 @@ export default function DishVideoCommentButton({
 
   return (
     <>
-      <IconHoverLabel label="Comment">
+      <IconHoverLabel label="Review">
         <button
           type="button"
           data-testid="menu-item-video-comment"
-          aria-label="Comment with a video"
-          title="Comment"
+          aria-label="Review with a video"
+          title="Review"
           onClick={handleClick}
           style={{
             ...likeButtonVisualStyle({ selected: false, inline: false, ghost, dark, loading: false }),

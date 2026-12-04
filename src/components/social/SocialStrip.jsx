@@ -1,0 +1,162 @@
+/**
+ * 2026-12-04 · Plan 85 (Andre, app wins): the open social strip. Shown without a tap at the top of a
+ * menu — under the picked dish when the menu opened on one (search, clip, deal, a shared link), else
+ * for the restaurant. Always these six, in this order. Invite and On the Way stand out: filled plum,
+ * white icon. Every action reuses the existing Invite, Share, review, Wish List and Fav pieces.
+ * Mirrors the app's components/menu/SocialStrip.tsx.
+ */
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useConsumer } from "../../context/ConsumerContext.jsx";
+import useMenuItemLike from "../../hooks/useMenuItemLike.js";
+import useRestaurantFollow from "../../hooks/useRestaurantFollow.js";
+import useWishListEntry from "../../hooks/useWishListEntry.js";
+import { trackSocialAction, trackSocialStrip } from "../../lib/engagementTracking.js";
+import { FOOD_COMMENTS_HASH } from "../../lib/foodCommentsScroll.js";
+import { parseMenuItemRouteId } from "../../lib/menuItemIdentity.js";
+import { PLUM } from "../../lib/onTheWay.js";
+import { SOCIAL_ACTIONS, seenStrips } from "../../lib/socialStrip.js";
+import DishVideoCommentSheet from "../comments/DishVideoCommentSheet.jsx";
+import AppIcon from "../icons/AppIcon.jsx";
+import InviteToEatModal from "../InviteToEatModal.jsx";
+import MenuItemReviewChooser from "../menu/MenuItemReviewChooser.jsx";
+import ShareModal from "../share/ShareModal.jsx";
+import { buildDishShareData, buildMenuShareMetadata } from "../share/shareUtils.js";
+import OnTheWayModal from "./OnTheWayModal.jsx";
+import RestaurantReviewModal from "./RestaurantReviewModal.jsx";
+
+const NOT_FOR_THIS_DISH = "Not available for this dish yet.";
+
+/**
+ * props: restaurant { id, name, slug, city, state, logoUrl }, dish { id, name, ... } | null,
+ * source: social_strip subtype (menu | search | clip | deal | wall | feed | link | mealtime | profile | vibe).
+ */
+export default function SocialStrip({ restaurant, dish = null, source = "menu", style = null }) {
+  const { isAuthenticated } = useConsumer();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const rid = Number(restaurant?.id) > 0 ? Number(restaurant.id) : null;
+  const restaurantName = String(restaurant?.name || "").trim() || "this restaurant";
+  const parsed = dish ? parseMenuItemRouteId(dish.id) : null;
+  const dishId = parsed?.kind === "ck" ? parsed.numericId : null;
+  const dishName = dish ? String(dish.name || "").trim() || "this dish" : "";
+  const subject = dish ? dishName : restaurantName;
+  // A dish without a Menuply item number (franchise route id) can't be saved as that dish.
+  const unsaveable = Boolean(dish) && !dishId;
+
+  const wish = useWishListEntry({ menuItemId: dishId, menuItemName: dishName, restaurantId: unsaveable ? null : rid, restaurantName });
+  const like = useMenuItemLike(dishId);
+  const follow = useRestaurantFollow(dish ? null : rid, { source: "social_strip", restaurantName });
+  const [open, setOpen] = useState(null);
+  const [note, setNote] = useState("");
+
+  useEffect(() => {
+    if (!rid) return;
+    const key = `${rid}:${dishId || ""}:${source}`;
+    if (seenStrips.has(key)) return;
+    seenStrips.add(key);
+    trackSocialStrip(rid, dishId, source);
+  }, [rid, dishId, source]);
+
+  if (!rid) return null;
+
+  const signIn = () => navigate(`/account/login?next=${encodeURIComponent(`${location.pathname}${location.search || ""}`)}`);
+
+  function act(key) {
+    setNote("");
+    // On the Way is counted when it starts (the window).
+    if (key !== "on_the_way") trackSocialAction(rid, dishId, key);
+    if (key === "invite" || key === "share") setOpen(key);
+    else if (key === "on_the_way") {
+      if (!isAuthenticated) signIn();
+      else setOpen(key);
+    } else if (key === "review") setOpen(dish ? "review" : "restaurant_review");
+    else if (unsaveable) setNote(NOT_FOR_THIS_DISH);
+    else if (key === "wish_list") wish.toggle();
+    else if (dish) like.toggle();
+    else follow.toggleFollow();
+  }
+
+  const on = { wish_list: !unsaveable && wish.added, fav: dish ? like.liked : follow.followed };
+  const share = dish
+    ? buildDishShareData({ restaurant: { ...restaurant, name: restaurantName }, menuItem: { ...dish, id: dish.id, name: dishName } })
+    : buildMenuShareMetadata({ restaurantName, restaurantSlug: restaurant?.slug, restaurantId: rid, city: restaurant?.city, state: restaurant?.state, logoUrl: restaurant?.logoUrl });
+  const close = () => setOpen(null);
+  const message = note || wish.error || follow.error;
+
+  return (
+    // The strip and its windows never reach the row, sheet or backdrop behind them.
+    <div style={style} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      <div role="group" aria-label={`Social actions for ${subject}`} style={st.strip} data-testid={dish ? "social-strip-dish" : "social-strip-restaurant"}>
+        {SOCIAL_ACTIONS.map((a) => {
+          const active = Boolean(on[a.key]);
+          const fillable = a.key === "wish_list" || a.key === "fav";
+          return (
+            <button
+              key={a.key}
+              type="button"
+              aria-label={`${a.label}: ${subject}`}
+              aria-pressed={fillable ? active : undefined}
+              onClick={() => act(a.key)}
+              style={st.action}
+              data-testid={`social-${a.key}`}
+            >
+              <span style={{ ...st.circle, ...(a.strong ? st.strong : null) }}>
+                <AppIcon name={a.icon} size={18} color={a.strong ? "#ffffff" : PLUM.fill} filled={fillable && active} />
+              </span>
+              <span style={{ ...st.label, fontWeight: a.strong || active ? 700 : 500 }}>{a.label}</span>
+            </button>
+          );
+        })}
+      </div>
+      {message ? <p role="status" style={st.message}>{message}</p> : null}
+
+      {open === "invite" ? (
+        <InviteToEatModal open onClose={close} restaurantId={rid} restaurantName={restaurantName} menuItemId={dishId} menuItemName={dish ? dishName : null} />
+      ) : null}
+      {open === "share" ? (
+        <ShareModal
+          open
+          onClose={close}
+          shareData={share}
+          variant={dish ? "dish" : "menu"}
+          analyticsContext={{ restaurantId: rid, restaurantSlug: restaurant?.slug || null, menuItemId: dishId, menuItemName: dish ? dishName : null, pageType: "social_strip", shareTarget: dish ? "dish" : "menu" }}
+        />
+      ) : null}
+      {open === "on_the_way" ? (
+        <OnTheWayModal restaurant={{ id: rid, name: restaurantName }} dish={dish ? { id: dishId, name: dishName } : null} onClose={close} />
+      ) : null}
+      {open === "restaurant_review" ? <RestaurantReviewModal restaurant={{ id: rid, name: restaurantName }} onClose={close} /> : null}
+      {dish ? (
+        <>
+          <MenuItemReviewChooser
+            open={open === "review"}
+            dishName={dishName}
+            allowVideo={Boolean(dishId)}
+            onWritten={() => {
+              close();
+              navigate(`/menu-items/${encodeURIComponent(String(dish.id))}?from=menu#${FOOD_COMMENTS_HASH}`);
+            }}
+            onVideo={() => {
+              if (!isAuthenticated) signIn();
+              else setOpen("video");
+            }}
+            onClose={close}
+          />
+          {/* The existing video comment sheet, unchanged: Review keeps video comments. */}
+          <DishVideoCommentSheet open={open === "video"} onClose={close} menuItemId={dishId} menuItemName={dishName} restaurantId={rid} />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+const st = {
+  // Its own light card, so it reads the same on light and dark menu designs. Six fit one row at 320px.
+  strip: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, padding: "8px 6px", borderRadius: 14, border: `1px solid ${PLUM.border}`, background: "#fff", maxWidth: 480, width: "100%", boxSizing: "border-box", margin: "0 auto" },
+  action: { display: "flex", flexDirection: "column", alignItems: "center", gap: 4, minWidth: 36, minHeight: 52, padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: "inherit" },
+  circle: { width: 36, height: 36, borderRadius: 18, display: "flex", alignItems: "center", justifyContent: "center", background: PLUM.soft },
+  strong: { background: PLUM.fill },
+  label: { fontSize: 10.5, lineHeight: "14px", color: PLUM.fill, whiteSpace: "nowrap", letterSpacing: 0, textTransform: "none" },
+  message: { margin: "4px 0 0", fontSize: 12, textAlign: "center", color: "#B42318", background: "#fff", borderRadius: 8 },
+};
