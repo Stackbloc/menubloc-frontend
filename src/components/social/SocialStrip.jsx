@@ -60,7 +60,13 @@ export default function SocialStrip({ restaurant, dish = null, source = "menu", 
 
   if (!rid) return null;
 
-  const signIn = () => navigate(`/account/login?next=${encodeURIComponent(`${location.pathname}${location.search || ""}`)}`);
+  // Come back to the same dish after signing in (the menu drops ?highlightItem= once it has marked the row).
+  const signIn = () => {
+    const params = new URLSearchParams(location.search || "");
+    if (dish?.id != null && location.pathname.endsWith("/menu")) params.set("highlightItem", String(dish.id));
+    const search = params.toString();
+    navigate(`/account/login?next=${encodeURIComponent(`${location.pathname}${search ? `?${search}` : ""}`)}`);
+  };
 
   function act(key) {
     setNote("");
@@ -153,10 +159,10 @@ export default function SocialStrip({ restaurant, dish = null, source = "menu", 
 
 const st = {
   // Its own light card, so it reads the same on light and dark menu designs. Six fit one row at 320px.
-  strip: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, padding: "8px 6px", borderRadius: 14, border: `1px solid ${PLUM.border}`, background: "#fff", maxWidth: 480, width: "100%", boxSizing: "border-box", margin: "0 auto" },
-  action: { display: "flex", flexDirection: "column", alignItems: "center", gap: 4, minWidth: 36, minHeight: 52, padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: "inherit" },
-  circle: { width: 36, height: 36, borderRadius: 18, display: "flex", alignItems: "center", justifyContent: "center", background: PLUM.soft },
+  strip: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, padding: "8px 4px", borderRadius: 14, border: `1px solid ${PLUM.border}`, background: "#fff", maxWidth: 480, width: "100%", boxSizing: "border-box", margin: "0 auto" },
+  action: { display: "flex", flexDirection: "column", alignItems: "center", gap: 4, minWidth: 0, minHeight: 52, padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: "inherit" },
+  circle: { width: "clamp(30px, 9.6vw, 36px)", aspectRatio: "1", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: PLUM.soft },
   strong: { background: PLUM.fill },
-  label: { fontSize: 10.5, lineHeight: "14px", color: PLUM.fill, whiteSpace: "nowrap", letterSpacing: 0, textTransform: "none" },
+  label: { fontSize: "clamp(9.25px, 2.85vw, 10.5px)", lineHeight: "14px", color: PLUM.fill, whiteSpace: "nowrap", letterSpacing: 0, textTransform: "none" },
   message: { margin: "4px 0 0", fontSize: 12, textAlign: "center", color: "#B42318", background: "#fff", borderRadius: 8 },
 };
