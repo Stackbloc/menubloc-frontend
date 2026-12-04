@@ -46,7 +46,14 @@ export const WALL_UNDERLINES = Object.freeze({
   red: { label: "Red", color: "#E5202E" },
 });
 
-/** Quick picks for the one optional emoji (any single emoji is accepted by the backend). */
+/** Type `emoji` into `text` at the cursor (replacing any selection); no cursor yet → at the end. */
+export function insertAtCursor(text, sel, emoji) {
+  const start = Math.min(sel?.start ?? text.length, text.length);
+  const end = Math.min(Math.max(sel?.end ?? start, start), text.length);
+  return { text: text.slice(0, start) + emoji + text.slice(end), cursor: start + emoji.length };
+}
+
+/** Emojis offered under the words box (2026-12-04: a tap types it where the cursor is). */
 export const WALL_EMOJI_PICKS = Object.freeze(["🔥", "✌️", "❤️", "😂", "🎉", "🍕", "☕", "📚", "🏈", "😭", "✨", "💯"]);
 
 const EMOJI_RE = /^\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*\uFE0F?$/u;

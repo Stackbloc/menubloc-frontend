@@ -8,6 +8,7 @@ import {
   WALL_CLIP_MAX_BYTES,
   WALL_CLIP_MAX_SECONDS,
   WALL_EMOJI_PICKS,
+  insertAtCursor,
   WALL_MATERIALS,
   WALL_THEMES,
   WALL_UNDERLINES,
@@ -18,7 +19,7 @@ import Brick from "./Brick.jsx";
 
 /**
  * "Write a Brick" (2026-11-06 redesign). The student picks the material (never random), writes up to
- * TEXT_LIMIT characters, and can add a photo or a clip, a marker underline and one emoji. The tilt
+ * TEXT_LIMIT characters, and can add a photo or a clip, a marker underline and emojis. The tilt
  * (±3°) is rolled when the sheet opens and shown in the live preview, so what you see is what posts.
  * Signed out = guest: words only (photo/clip → sign up), no name. Photos and clips are checked by a
  * person before they show.
@@ -79,7 +80,8 @@ export default function BrickComposer({ clusterSlug, clusterLabel = "USC", isSig
   const [material, setMaterial] = useState("brick");
   const [body, setBody] = useState("");
   const [underline, setUnderline] = useState("none");
-  const [emoji, setEmoji] = useState(null);
+  const input = useRef(null);
+  const cursor = useRef(null); // last cursor / selection in the words box
   const [tilt] = useState(() => randomWallTilt());
   const [media, setMedia] = useState(null); // { kind: "photo" | "video", file, url }
   const [ack, setAck] = useState(() => readAck(ackId));
@@ -105,7 +107,7 @@ export default function BrickComposer({ clusterSlug, clusterLabel = "USC", isSig
   const limit = kind === "text" ? TEXT_LIMIT : WALL_CAPTION_LIMIT;
   const count = [...body].length;
   const canPost = !busy && count <= limit && (ack || ackChecked) && (kind === "text" ? body.trim().length > 0 : true);
-  const style = useMemo(() => ({ font: "marker", theme: material, align: "center", ink: "auto", angle: 0, tilt, underline, emoji }), [material, tilt, underline, emoji]);
+  const style = useMemo(() => ({ font: "marker", theme: material, align: "center", ink: "auto", angle: 0, tilt, underline, emoji: null }), [material, tilt, underline]);
 
   const preview = useMemo(
     () => ({
@@ -121,6 +123,14 @@ export default function BrickComposer({ clusterSlug, clusterLabel = "USC", isSig
     }),
     [kind, body, style, media, isSignedIn]
   );
+
+  // 2026-12-04 (Andre: "i cannot type: I ❤️ you"): an emoji tap types it where the cursor is.
+  const addEmoji = (e) => {
+    const next = insertAtCursor(body, cursor.current, e);
+    cursor.current = { start: next.cursor, end: next.cursor };
+    setBody(next.text);
+    requestAnimationFrame(() => input.current?.setSelectionRange(next.cursor, next.cursor));
+  };
 
   const needAccount = () => {
     onClose?.();
@@ -239,8 +249,12 @@ export default function BrickComposer({ clusterSlug, clusterLabel = "USC", isSig
         <label className="bc-field">
           <span className="bc-label">{kind === "text" ? "Your words" : "Caption (optional)"}</span>
           <textarea
+            ref={input}
             value={body}
             onChange={(e) => setBody(e.target.value)}
+            onSelect={(e) => {
+              cursor.current = { start: e.target.selectionStart, end: e.target.selectionEnd };
+            }}
             rows={kind === "text" ? 3 : 2}
             placeholder={kind === "text" ? `Say something to ${clusterLabel}` : "Say what it is"}
             className="bc-input"
@@ -249,6 +263,21 @@ export default function BrickComposer({ clusterSlug, clusterLabel = "USC", isSig
           />
           <span className={`bc-count${count > limit ? " bc-over" : ""}`}>{count}/{limit}</span>
         </label>
+        <div className="bc-choices" role="group" aria-label="Add an emoji">
+          {WALL_EMOJI_PICKS.map((e) => (
+            <button
+              key={e}
+              type="button"
+              className="bc-chip bc-emoji"
+              aria-label={`Add ${e}`}
+              onMouseDown={(ev) => ev.preventDefault()} // keep the cursor (and phone keyboard) in the box
+              onClick={() => addEmoji(e)}
+              data-testid={`brick-emoji-${e}`}
+            >
+              {e}
+            </button>
+          ))}
+        </div>
 
         <div className="bc-field">
           <span className="bc-label">Add</span>
@@ -287,14 +316,6 @@ export default function BrickComposer({ clusterSlug, clusterLabel = "USC", isSig
                 >
                   {u.color ? <span className="bc-ul" style={{ background: u.color }} aria-hidden="true" /> : null}
                   {u.label}
-                </button>
-              ))}
-            </Choice>
-            <Choice label="Emoji (one)">
-              <button type="button" role="radio" aria-checked={!emoji} className="bc-chip" onClick={() => setEmoji(null)}>None</button>
-              {WALL_EMOJI_PICKS.map((e) => (
-                <button key={e} type="button" role="radio" aria-checked={emoji === e} className="bc-chip bc-emoji" onClick={() => setEmoji(e)} data-testid={`brick-emoji-${e}`}>
-                  {e}
                 </button>
               ))}
             </Choice>
