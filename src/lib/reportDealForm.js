@@ -4,7 +4,8 @@
  * - "Record up to 20 seconds" on screen with a 5-second buffer ("give a 5 second buffer - so 25 second
  *   max"): a clip over 25 s is refused.
  * - Diners type price, type, valid-until and details (informational only; never a deal or checkout price).
- * - The clip posts without sound (the server plays deal report clips muted).
+ * - 2026-12-04 (Andre): the clip keeps its sound so diners can talk about the deal; the screen still asks
+ *   for no music or other copyrighted audio in the background.
  */
 
 export const REPORT_DEAL_SHOWN_SECONDS = 20;

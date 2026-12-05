@@ -92,3 +92,9 @@ test("page asks for reports; reel shows the box and hides deal-only pieces", () 
   for (const label of ["Deal still on", "Mark deal as expired", "Wrong deal info"]) assert.ok(box.includes(label));
   assert.ok(box.includes("When 3 people mark it, it comes down."));
 });
+
+test("2026-12-04 (Andre): report clips play with sound unless Video Manager muted the clip", () => {
+  assert.equal(mapDealReportToFeedVideoItem({ ...listed, play_muted: false }).play_muted, false);
+  assert.equal(mapDealReportToFeedVideoItem({ ...listed }).play_muted, false);
+  assert.equal(mapDealReportToFeedVideoItem({ ...listed, play_muted: true }).play_muted, true);
+});

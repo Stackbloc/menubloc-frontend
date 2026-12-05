@@ -165,8 +165,9 @@ export function mapDealReportToFeedVideoItem(row) {
     menu_items: row.dish_listed === true && row.menu_item_id != null ? [{ id: row.menu_item_id, name: dish || null }] : [],
     discount_label: "",
     feed_promoted: false,
-    // 2026-11-28 (Andre): deal report clips play without sound (no copyrighted music in the background).
-    play_muted: true,
+    // 2026-12-04 (Andre): diners can talk about the deal, so report clips play with sound
+    // unless Video Manager muted the clip (server play_muted).
+    play_muted: row.play_muted === true,
     report_terms: reportTermsLine(row),
     poster_name: row.reporter_name || null,
     restaurant_href: listed

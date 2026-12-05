@@ -3,7 +3,8 @@
  * restaurant profile page"). Sits under the restaurant's own deals (the Today at card). Claimed or not.
  * Informational use only: a report is never a deal, never charged. Each row says "User Reported" and
  * "Subject to restaurant confirmation", or "Confirmed by restaurant" once the restaurant edited it.
- * Clips play without sound (Andre 2026-11-28). Empty → hidden.
+ * Clips play with sound since 2026-12-04 (Andre: diners can talk about the deal); they start muted so the
+ * browser allows autoplay, and the viewer turns sound on with the controls. Empty → hidden.
  * GET /deals/reports?restaurant_id= (showing reports only; the restaurant can edit or remove them).
  */
 import { useEffect, useState } from "react";
@@ -43,10 +44,6 @@ function MutedClip({ src, poster, onClose }) {
         muted
         playsInline
         controls
-        // Deal report clips post without sound: keep it muted even if the viewer taps the speaker.
-        onVolumeChange={(e) => {
-          if (!e.currentTarget.muted) e.currentTarget.muted = true;
-        }}
         onClick={(e) => e.stopPropagation()}
         style={{ maxWidth: "100%", maxHeight: "90vh", borderRadius: 12, background: "#000" }}
       />

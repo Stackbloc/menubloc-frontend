@@ -1,13 +1,15 @@
 /**
  * Report a Deal sheet (plan 78, Andre 2026-11-28 mockups; web follows the app's report-deal screen).
  * Its own Post screen, not the general one:
- *   1 Record Deal: what to show, no music or videos in the background, "Record up to 20 seconds"
- *     (25 s hard limit), Upload or the red Record button.
+ *   1 Record Deal: what to show, talk about the deal (2026-12-04: clips keep their sound), no music or
+ *     other copyrighted audio in the background, "Record up to 20 seconds" (25 s hard limit), Upload or
+ *     the red Record button.
  *   2 Tag Details: Restaurant (required; listed or typed, like Invite to Eat), Dish (optional), Deal Price,
  *     Deal Type, Valid Until, Deal Details, then Post Deal.
  * Informational use only. The clip posts like any diner clip (postFeedAteVideo, unchanged); the report is
- * attached afterwards and never fails the post; the server plays report clips muted.
- * Video Upload System Protection Contract: approved by Andre 2026-11-28.
+ * attached afterwards and never fails the post. 2026-12-04 (Andre): report clips play with sound so diners
+ * can talk about the deal; the copyright reminder stays on both steps.
+ * Video Upload System Protection Contract: approved by Andre 2026-11-28 and again 2026-12-04 (audio).
  */
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
@@ -283,12 +285,12 @@ export default function ReportDealSheet({ open, onClose }) {
           </span>
           <span style={styles.tips}>
             <Tip emoji="🍜" text="Show the food or special" />
-            <Tip emoji="💲" text="Tell us the deal price" />
+            <Tip emoji="🎙️" text="Talk about it: say the deal price" />
             <Tip emoji="📅" text="Mention any limits or end date (if known)" />
           </span>
-          {/* Andre 2026-11-28: record without copyrighted content playing in the background. */}
+          {/* Andre 2026-12-04: diners can talk about the deal; still no copyrighted audio in the background. */}
           <span style={styles.note} data-testid="report-deal-no-music">
-            🔇 No music or videos playing in the background. Deal clips post without sound.
+            🎵 Your voice is welcome. Please don&apos;t record music or other copyrighted audio in the background.
           </span>
           <span style={styles.note}>
             ⓘ Your deal will be labeled <strong style={styles.noteStrong}>&quot;User Reported.&quot;</strong>
@@ -558,7 +560,10 @@ export default function ReportDealSheet({ open, onClose }) {
           <span style={{ flex: 1 }}>
             <span style={styles.reportedTag}>User Reported Deal</span>
             <span style={{ ...styles.small, display: "block", marginTop: 4 }}>
-              <strong>Your clip will be posted under Deals</strong> and shown with the restaurant, dish, and deal price, without sound.
+              <strong>Your clip will be posted under Deals</strong> with its sound, and shown with the restaurant, dish, and deal price.
+            </span>
+            <span style={{ ...styles.small, display: "block", marginTop: 4 }} data-testid="report-deal-post-no-music">
+              🎵 Please make sure there&apos;s no music or other copyrighted audio in the background.
             </span>
           </span>
         </div>

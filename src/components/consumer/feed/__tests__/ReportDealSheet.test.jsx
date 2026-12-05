@@ -79,11 +79,16 @@ afterEach(() => {
 });
 
 describe("Report a Deal sheet", () => {
-  it("Record Deal: what to show, 20 seconds, no music, User Reported", () => {
+  it("Record Deal: what to show, 20 seconds, talk about it, no copyrighted audio, User Reported", () => {
     render(<ReportDealSheet open onClose={() => {}} />);
     expect(screen.getByTestId("report-deal-seconds").textContent).toMatch(/Record up to 20 seconds\./);
     expect(screen.getByText("Show the food or special")).toBeTruthy();
-    expect(screen.getByTestId("report-deal-no-music").textContent).toMatch(/No music or videos playing in the background/);
+    expect(screen.getByText("Talk about it: say the deal price")).toBeTruthy();
+    // 2026-12-04 (Andre): clips keep their sound; the copyright reminder stays.
+    const note = screen.getByTestId("report-deal-no-music").textContent;
+    expect(note).toMatch(/Your voice is welcome/);
+    expect(note).toMatch(/music or other copyrighted audio in the background/);
+    expect(note).not.toMatch(/without sound/);
     expect(screen.getByText(/Your deal will be labeled/)).toBeTruthy();
   });
 
