@@ -1,11 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import ShareButton from "../share/ShareButton.jsx";
-import LikeMenuItemButton from "../LikeMenuItemButton.jsx";
-import InviteToEatButton from "../InviteToEatButton.jsx";
-import WishListMenuItemButton from "../WishListMenuItemButton.jsx";
-import DishVideoCommentButton from "../comments/DishVideoCommentButton.jsx";
-import DishMoreActions from "../menu/DishMoreActions.jsx";
 import SocialStrip from "../social/SocialStrip.jsx";
 import PreferenceIngredientAdvisory from "../menu/PreferenceIngredientAdvisory.jsx";
 import MenuItemDealsIndicator from "../menu/MenuItemDealsIndicator.jsx";
@@ -179,7 +173,7 @@ function TypesetTitle({ typeset, name, price, itemDeal, hasDeal, openSheet }) {
 // One "Social" button on printed-style rows (Andre 2026-11-29: "..." was easy to miss or misread). It
 // opens the six social icons (Andre 2026-12-04: they replace the old row icons). They open in a panel at
 // the bottom of the screen: these designs place every dish at a fixed height, so nothing can grow in place.
-function TypesetActions({ color, line, name, children }) {
+function DishSocialButton({ color, line, name, style, background = "transparent", children }) {
   const [open, setOpen] = useState(false);
   const stop = (e) => e.stopPropagation();
   useEffect(() => {
@@ -189,10 +183,10 @@ function TypesetActions({ color, line, name, children }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
   return (
-    <div onClick={stop} onKeyDown={stop} onPointerDown={stop} onPointerUp={stop} style={{ display: "flex", justifyContent: "flex-end", marginTop: 6 }}>
+    <div onClick={stop} onKeyDown={stop} onPointerDown={stop} onPointerUp={stop} style={{ display: "flex", justifyContent: "flex-end", flexShrink: 0, ...style }}>
       <button type="button" aria-label={`Social options for ${name}`} aria-expanded={open} onClick={() => setOpen((v) => !v)}
         title="Social"
-        style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", border: `1px solid ${line}`, borderRadius: 8, background: "transparent", color, width: 40, height: 36, padding: 0, cursor: "pointer" }}>
+        style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", border: `1px solid ${line}`, borderRadius: 8, background, color, width: 40, height: 36, padding: 0, cursor: "pointer" }}>
         <SocialIcon />
       </button>
       {open ? createPortal(
@@ -571,69 +565,16 @@ export default function PublicMenuItemCard({
 
   // No per-row "+" anywhere (Andre, 2026-10-21): an orderable dish is added by tapping it.
 
-  const moreItems = [
-                      dishShareData && !hideDishShare
-                        ? {
-                            key: "share",
-                            label: "Share",
-                            node: (
-                              <ShareButton
-                                variant="dish"
-                                iconOnly={true}
-                                tone="ghost"
-                                shareData={dishShareData}
-                                analyticsContext={{
-                                  restaurantId: currentRestaurantId,
-                                  restaurantSlug: data?.slug || null,
-                                  menuItemId: normalizedItemId,
-                                  menuItemName: name,
-                                  pageType: "public_menu",
-                                  shareTarget: "dish",
-                                }}
-                              />
-                            ),
-                          }
-                        : null,
-                      canNavigate
-                        ? {
-                            key: "video-comment",
-                            label: "Review",
-                            node: (
-                              <DishVideoCommentButton
-                                menuItemId={normalizedItemId}
-                                menuItemName={name}
-                                restaurantId={currentRestaurantId}
-                                tone="ghost"
-                                size="row"
-                              />
-                            ),
-                          }
-                        : null,
-                    ].filter(Boolean);
-
-  const rowActions = hideRowActions ? null : (
-                <>
-                  {canNavigate ? (
-                    <WishListMenuItemButton
-                      menuItemId={normalizedItemId}
-                      menuItemName={name}
-                      restaurantId={currentRestaurantId}
-                      restaurantName={restaurantName}
-                    />
-                  ) : null}
-                  {canNavigate ? (
-                    <LikeMenuItemButton menuItemId={normalizedItemId} tone="ghost" size="row" />
-                  ) : null}
-                  <InviteToEatButton
-                    restaurantId={currentRestaurantId}
-                    restaurantName={restaurantName}
-                    menuItemId={canNavigate ? normalizedItemId : null}
-                    menuItemName={name}
-                    tone="ghost"
-                    size="row"
-                  />
-                  <DishMoreActions dishName={name} items={moreItems} />
-                </>
+  // 2026-12-04 (Andre): one Social button on every dish row opens the six icons; it replaces the old
+  // Wish List · Fav · Invite · "…" row icons on every menu design.
+  const socialButton = (color, line, style, background) => hideRowActions ? null : (
+    <DishSocialButton color={color} line={line} name={name} style={style} background={background}>
+      <SocialStrip
+        restaurant={{ id: currentRestaurantId, name: restaurantName, slug: data?.slug || "", city: data?.city || "", state: data?.state || "", logoUrl: data?.logo_url || null }}
+        dish={{ ...it, id: normalizedItemId, name }}
+        omit={[...(!dishShareData || hideDishShare ? ["share"] : []), ...(!canNavigate ? ["review"] : [])]}
+      />
+    </DishSocialButton>
   );
 
   return (
@@ -813,7 +754,7 @@ export default function PublicMenuItemCard({
               hasDeal={hasDeal && !itemDeal}
               itemDeal={itemDeal}
               openSheet={openSheet}
-              iconButtons={rowActions}
+              iconButtons={socialButton(ed.ink, ed.hairline)}
             />
           ) : compactActions ? (
             <TitlePriceActionsBlock
@@ -850,71 +791,7 @@ export default function PublicMenuItemCard({
               hasDeal={hasDeal && !itemDeal}
               itemDeal={itemDeal}
               openSheet={openSheet}
-              iconButtons={
-                <>
-                  {canNavigate ? (
-                    <WishListMenuItemButton
-                      menuItemId={normalizedItemId}
-                      menuItemName={name}
-                      restaurantId={currentRestaurantId}
-                      restaurantName={restaurantName}
-                    />
-                  ) : null}
-                  {canNavigate ? (
-                    <LikeMenuItemButton menuItemId={normalizedItemId} tone="ghost" size="row" />
-                  ) : null}
-                  <InviteToEatButton
-                    restaurantId={currentRestaurantId}
-                    restaurantName={restaurantName}
-                    menuItemId={canNavigate ? normalizedItemId : null}
-                    menuItemName={name}
-                    tone="ghost"
-                    size="row"
-                  />
-                  <DishMoreActions
-                    dishName={name}
-                    items={[
-                      dishShareData && !hideDishShare
-                        ? {
-                            key: "share",
-                            label: "Share",
-                            node: (
-                              <ShareButton
-                                variant="dish"
-                                iconOnly={true}
-                                tone="ghost"
-                                shareData={dishShareData}
-                                analyticsContext={{
-                                  restaurantId: currentRestaurantId,
-                                  restaurantSlug: data?.slug || null,
-                                  menuItemId: normalizedItemId,
-                                  menuItemName: name,
-                                  pageType: "public_menu",
-                                  shareTarget: "dish",
-                                }}
-                              />
-                            ),
-                          }
-                        : null,
-                      canNavigate
-                        ? {
-                            key: "video-comment",
-                            label: "Comment with a video",
-                            node: (
-                              <DishVideoCommentButton
-                                menuItemId={normalizedItemId}
-                                menuItemName={name}
-                                restaurantId={currentRestaurantId}
-                                tone="ghost"
-                                size="row"
-                              />
-                            ),
-                          }
-                        : null,
-                    ]}
-                  />
-                </>
-              }
+              iconButtons={socialButton("#0f172a", "rgba(55,65,81,0.22)", null, "#fff")}
             />
           ) : (
             <TitlePriceActionsBlock
@@ -951,71 +828,7 @@ export default function PublicMenuItemCard({
               hasDeal={hasDeal && !itemDeal}
               itemDeal={itemDeal}
               openSheet={openSheet}
-              iconButtons={
-                <>
-                  {canNavigate ? (
-                    <WishListMenuItemButton
-                      menuItemId={normalizedItemId}
-                      menuItemName={name}
-                      restaurantId={currentRestaurantId}
-                      restaurantName={restaurantName}
-                    />
-                  ) : null}
-                  {canNavigate ? (
-                    <LikeMenuItemButton menuItemId={normalizedItemId} tone="ghost" size="row" />
-                  ) : null}
-                  <InviteToEatButton
-                    restaurantId={currentRestaurantId}
-                    restaurantName={restaurantName}
-                    menuItemId={canNavigate ? normalizedItemId : null}
-                    menuItemName={name}
-                    tone="ghost"
-                    size="row"
-                  />
-                  <DishMoreActions
-                    dishName={name}
-                    items={[
-                      dishShareData && !hideDishShare
-                        ? {
-                            key: "share",
-                            label: "Share",
-                            node: (
-                              <ShareButton
-                                variant="dish"
-                                iconOnly={true}
-                                tone="ghost"
-                                shareData={dishShareData}
-                                analyticsContext={{
-                                  restaurantId: currentRestaurantId,
-                                  restaurantSlug: data?.slug || null,
-                                  menuItemId: normalizedItemId,
-                                  menuItemName: name,
-                                  pageType: "public_menu",
-                                  shareTarget: "dish",
-                                }}
-                              />
-                            ),
-                          }
-                        : null,
-                      canNavigate
-                        ? {
-                            key: "video-comment",
-                            label: "Comment with a video",
-                            node: (
-                              <DishVideoCommentButton
-                                menuItemId={normalizedItemId}
-                                menuItemName={name}
-                                restaurantId={currentRestaurantId}
-                                tone="ghost"
-                                size="row"
-                              />
-                            ),
-                          }
-                        : null,
-                    ]}
-                  />
-                </>
-              }
+              iconButtons={socialButton("#0f172a", "rgba(55,65,81,0.22)", null, "#fff")}
             />
           )}
 
@@ -1131,14 +944,7 @@ export default function PublicMenuItemCard({
         }}>{desc}</div>
       ) : null}
 
-      {typeset && !hideRowActions ? (
-        <TypesetActions color={typeset.ink} line={typeset.line} name={name}>
-          <SocialStrip
-            restaurant={{ id: currentRestaurantId, name: restaurantName, slug: data?.slug || "", city: data?.city || "", state: data?.state || "", logoUrl: data?.logo_url || null }}
-            dish={{ ...it, id: normalizedItemId, name }}
-          />
-        </TypesetActions>
-      ) : null}
+      {typeset ? socialButton(typeset.ink, typeset.line, { marginTop: 6 }) : null}
 
       <PreferenceIngredientAdvisory
         item={it}

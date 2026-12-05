@@ -30,8 +30,9 @@ test("menu-item comment icon opens written vs video chooser with inherited IDs",
   assert.doesNotMatch(overlay, /putBlobWithProgress|multipartUpload|OwnerVideoCuration/);
   assert.doesNotMatch(btn, /FoodInterestsPage|HomeNext/);
 
-  assert.match(card, /restaurantId=\{currentRestaurantId\}/);
-  assert.match(card, /menuItemName=\{name\}/);
+  // 2026-12-04 (Andre): menu rows reach Review through the social icons, which get the same IDs.
+  assert.match(card, /restaurant=\{\{ id: currentRestaurantId, name: restaurantName/);
+  assert.match(card, /dish=\{\{ \.\.\.it, id: normalizedItemId, name \}\}/);
   assert.match(rail, /restaurantId=\{restaurantId\}/);
   assert.match(rail, /menuItemName=\{itemName\}/);
 });

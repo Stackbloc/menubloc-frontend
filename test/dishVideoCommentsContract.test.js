@@ -33,16 +33,10 @@ test("button sends signed-out diners to sign in and back", () => {
 });
 
 test("video comment icon is last on every dish action row", () => {
-  const card = read("src/components/menu-templates/PublicMenuItemCard.jsx");
-  assert.equal((card.match(/<DishVideoCommentButton/g) || []).length, 3);
   for (const f of ["src/components/menu/MenuItemDetailActionRail.jsx", "src/components/cluster/ClusterDishActions.jsx"]) {
     const src = read(f);
     assert.match(src, /<DishVideoCommentButton/, f);
     assert.ok(src.lastIndexOf("<DishVideoCommentButton") > src.lastIndexOf("<ShareButton"), f);
-  }
-  // Protected card actions still present.
-  for (const el of ["<WishListMenuItemButton", "<LikeMenuItemButton", "<InviteToEatButton", "<ShareButton"]) {
-    assert.ok(card.includes(el), el);
   }
 });
 
@@ -65,9 +59,7 @@ test("C2: dish page lists video comments and refreshes after a post", () => {
   assert.match(read("src/components/comments/DishVideoCommentSheet.jsx"), /DISH_VIDEO_COMMENT_POSTED_EVENT/);
 });
 
-test("dish rows: Wish List · Like · Invite visible, Share + video comment behind \"…\" (Andre 2026-10-23)", () => {
-  const card = read("src/components/menu-templates/PublicMenuItemCard.jsx");
-  assert.equal((card.match(/<DishMoreActions/g) || []).length, 3);
+test("dish page + cluster actions keep Share + video comment behind \"…\" (Andre 2026-10-23)", () => {
   for (const f of ["src/components/menu/MenuItemDetailActionRail.jsx", "src/components/cluster/ClusterDishActions.jsx"]) {
     const src = read(f);
     const more = src.indexOf("<DishMoreActions");
@@ -77,4 +69,16 @@ test("dish rows: Wish List · Like · Invite visible, Share + video comment behi
   }
   const more = read("src/components/menu/DishMoreActions.jsx");
   assert.match(more, /onClickCapture=\{\(\) => setMode\("hidden"\)\}/);
+});
+
+// Andre 2026-12-04: one Social button on every menu row opens the six icons; the old row icons are gone.
+test("menu rows: one Social button, no Wish List · Fav · Invite · \"…\" row icons", () => {
+  const card = read("src/components/menu-templates/PublicMenuItemCard.jsx");
+  assert.equal((card.match(/iconButtons=\{socialButton\(/g) || []).length, 3);
+  assert.match(card, /typeset \? socialButton\(/);
+  assert.match(card, /<SocialStrip/);
+  for (const old of ["WishListMenuItemButton", "LikeMenuItemButton", "InviteToEatButton", "DishMoreActions", "ShareButton", "DishVideoCommentButton"]) {
+    assert.ok(!card.includes(old), old);
+  }
+  assert.match(read("src/components/social/SocialStrip.jsx"), /<DishVideoCommentSheet/);
 });
