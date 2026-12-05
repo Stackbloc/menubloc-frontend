@@ -21,7 +21,9 @@ export function parseOnTheWay(v) {
   return { id: runId, restaurantId, restaurantName, address: text(v.place_address), menuItemId: id(v.menu_item_id), itemName: text(v.item_name), join };
 }
 
-/** "🚶 OTW to try Pasta" / "🚶 OTW to Bossa Nova". */
-export const onTheWayLabel = (run) => (run.itemName ? `🚶 OTW to try ${run.itemName}` : `🚶 OTW to ${run.restaurantName}`);
+/** 2026-12-05 (Andre): what comes before the restaurant's name: "OTW to " or "OTW to try <dish> at ". */
+export const onTheWayLead = (run) => (run.itemName ? `🚶 OTW to try ${run.itemName} at ` : "🚶 OTW to ");
+/** "🚶 OTW to try Pasta at Bossa Nova" / "🚶 OTW to Bossa Nova". */
+export const onTheWayLabel = (run) => `${onTheWayLead(run)}${run.restaurantName}`;
 
 export const askOnTheWay = (runId) => askToJoinSocialPlan("on_the_way", String(runId));

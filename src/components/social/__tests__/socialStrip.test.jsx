@@ -30,6 +30,7 @@ import { seenStrips } from "../../../lib/socialStrip.js";
 import MenuSocialTop from "../MenuSocialTop.jsx";
 import OnTheWayActions from "../OnTheWayActions.jsx";
 import OnTheWayModal from "../OnTheWayModal.jsx";
+import OtwText from "../OtwText.jsx";
 
 const restaurant = { id: 77, name: "Yard House", slug: "yard-house", city: "Los Angeles", state: "CA" };
 const sections = [{ items: [{ menu_item_id: 501, name: "Pasta Carbonara", description: "Egg, pecorino" }] }];
@@ -116,7 +117,7 @@ describe("social strip", () => {
 describe("On the Way wording and a typed place", () => {
   it("names the dish to try, else the restaurant", () => {
     expect(onTheWayLabel({ restaurantName: "Yard House", itemName: null })).toBe("🚶 OTW to Yard House");
-    expect(onTheWayLabel({ restaurantName: "Yard House", itemName: "Pasta Carbonara" })).toBe("🚶 OTW to try Pasta Carbonara");
+    expect(onTheWayLabel({ restaurantName: "Yard House", itemName: "Pasta Carbonara" })).toBe("🚶 OTW to try Pasta Carbonara at Yard House");
   });
 
   it("starts with the typed name and optional address", async () => {
@@ -134,5 +135,22 @@ describe("On the Way wording and a typed place", () => {
     wrap(<OnTheWayActions run={run} />);
     expect(screen.getByTestId("on-the-way-10-address").textContent).toBe("12 Main St");
     expect(screen.queryByTestId("on-the-way-10-menu")).toBeNull();
+  });
+});
+
+// 2026-12-05 (Andre): the On Way sentence names the restaurant as a link, with or without a dish.
+describe("OtwText", () => {
+  const show = (run) => render(<MemoryRouter><OtwText run={run} /></MemoryRouter>);
+  it("OTW to <restaurant> · OTW to try <dish> at <restaurant>, the restaurant linked", () => {
+    show({ id: 1, restaurantId: 11, restaurantName: "Bossa Nova", itemName: null });
+    show({ id: 2, restaurantId: 11, restaurantName: "Bossa Nova", itemName: "Pasta" });
+    expect(screen.getByTestId("otw-text-1").textContent).toBe("🚶 OTW to Bossa Nova");
+    expect(screen.getByTestId("otw-text-2").textContent).toBe("🚶 OTW to try Pasta at Bossa Nova");
+    expect(screen.getByTestId("otw-place-1").getAttribute("href")).toBe("/restaurants/11");
+    expect(screen.getByTestId("otw-place-2").getAttribute("href")).toBe("/restaurants/11");
+  });
+  it("a typed place links to its address in Maps", () => {
+    show({ id: 3, restaurantId: null, restaurantName: "Taco Cart", address: "5th & Main" });
+    expect(screen.getByTestId("otw-place-3").getAttribute("href")).toContain("google.com/maps");
   });
 });

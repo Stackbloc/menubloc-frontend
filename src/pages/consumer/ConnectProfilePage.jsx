@@ -46,6 +46,7 @@ import ConsumerConnectionPeerPage from "./ConsumerConnectionPeerPage.jsx";
 import WallProfileTile from "../../components/clusterWall/WallProfileTile.jsx";
 import OnTheWayActions from "../../components/social/OnTheWayActions.jsx";
 import { parseOnTheWay } from "../../lib/onTheWay.js";
+import OtwText from "../../components/social/OtwText.jsx";
 
 // App tokens (menuply-mobile src/theme/tokens.ts).
 const C = {
@@ -445,7 +446,7 @@ export function ConnectScreenBody({ peer, name, eating, wishes, clips: clipsIn =
         <StudentBadge school={school} verifiedAt={peer?.edu_verified_at} />
         {empty ? null : (
           <p style={vibe ? styles.vibe : styles.noVibe} data-testid="connect-profile-vibe">
-            {vibe ? `${vibe.label}${left ? ` · ${left} left` : ""}` : "No vibe set right now"}
+            {vibe?.run ? <><OtwText run={vibe.run} />{left ? ` · ${left} left` : ""}</> : vibe ? `${vibe.label}${left ? ` · ${left} left` : ""}` : "No vibe set right now"}
           </p>
         )}
         {vibe?.run ? <OnTheWayActions run={vibe.run} /> : null}

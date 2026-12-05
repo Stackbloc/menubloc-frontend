@@ -20,6 +20,7 @@ import { useFeedShellDesktop } from "../../../lib/useFeedShellDesktop.js";
 import ConnectsNowSection from "../myMenuply/ConnectsNowSection.jsx";
 import OnTheWayActions from "../../../components/social/OnTheWayActions.jsx";
 import { parseOnTheWay, PLUM } from "../../../lib/onTheWay.js";
+import OtwText from "../../../components/social/OtwText.jsx";
 
 // App tokens (menuply-mobile src/theme/tokens.ts).
 const C = {
@@ -155,6 +156,23 @@ export default function FeedConnectsPage() {
     const quiet = gray ? [gray.label, gray.left ? `${gray.left} left` : null].filter(Boolean).join(" · ") : null;
     const href = `/account/connections/${encodeURIComponent(String(c.peer?.id))}`;
     const foods = (c.peer?.favorite_foods || []).map((f) => f?.label).filter(Boolean).slice(0, 2);
+    // Their vibe as a speech bubble (Andre 2026-11-30), not a pill. 2026-12-05: On the Way names its
+    // restaurant as a link, so that bubble sits below the row's own link (links can't nest).
+    const bubble = vibe ? (
+      <span style={{ ...styles.bubble, background: `${color}14`, borderColor: `${color}40` }} data-testid={`connect-${c.peer?.id}-vibe`}>
+        {emoji && !vibe.run ? (
+          <span style={styles.bubbleEmoji} aria-hidden>
+            {emoji}
+          </span>
+        ) : null}
+        <span style={styles.bubbleText} data-testid={`connect-${c.peer?.id}-line`}>
+          <span style={{ fontWeight: 700, color, fontStyle: vibe.value === "custom" ? "italic" : "normal" }}>
+            {vibe.run ? <OtwText run={vibe.run} /> : vibe.value === "custom" ? `“${vibe.label}”` : vibe.label}
+          </span>
+          {vibe.left ? <span style={{ color: C.muted, whiteSpace: "nowrap" }}>{`  ·  ${vibe.left} left`}</span> : null}
+        </span>
+      </span>
+    ) : null;
     return (
       <Fragment key={c.id}>
       <div
@@ -167,21 +185,8 @@ export default function FeedConnectsPage() {
           </span>
           <span style={styles.rowText}>
             <span style={styles.name}>{peerName(c.peer)}</span>
-            {vibe ? (
-              // Their vibe as a speech bubble (Andre 2026-11-30), not a pill.
-              <span style={{ ...styles.bubble, background: `${color}14`, borderColor: `${color}40` }} data-testid={`connect-${c.peer?.id}-vibe`}>
-                {emoji ? (
-                  <span style={styles.bubbleEmoji} aria-hidden>
-                    {emoji}
-                  </span>
-                ) : null}
-                <span style={styles.bubbleText} data-testid={`connect-${c.peer?.id}-line`}>
-                  <span style={{ fontWeight: 700, color, fontStyle: vibe.value === "custom" ? "italic" : "normal" }}>
-                    {vibe.value === "custom" ? `“${vibe.label}”` : vibe.label}
-                  </span>
-                  {vibe.left ? <span style={{ color: C.muted, whiteSpace: "nowrap" }}>{`  ·  ${vibe.left} left`}</span> : null}
-                </span>
-              </span>
+            {vibe?.run ? null : vibe ? (
+              bubble
             ) : quiet ? (
               <span style={styles.muted} data-testid={`connect-${c.peer?.id}-line`}>
                 {quiet}
@@ -202,6 +207,7 @@ export default function FeedConnectsPage() {
       </div>
       {vibe?.run ? (
         <div style={{ padding: "0 12px 4px 68px" }}>
+          {bubble}
           <OnTheWayActions run={vibe.run} />
         </div>
       ) : null}

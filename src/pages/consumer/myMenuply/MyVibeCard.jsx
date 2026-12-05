@@ -59,7 +59,7 @@ import { discoverLabelOf } from "../../../lib/discoverLevels.js";
 import { searchReportPlaces } from "../../../lib/foodActivityApi.js";
 import { AppDiscoverabilityCard } from "./AppProfileCards.jsx";
 import OnTheWayModal from "../../../components/social/OnTheWayModal.jsx";
-import { onTheWayLabel } from "../../../lib/onTheWay.js";
+import OtwText from "../../../components/social/OtwText.jsx";
 import { withoutHungry, withoutSocial, withoutUpFor, withSlot, withUpFor } from "../../../lib/vibeNow.js";
 
 const C = {
@@ -262,7 +262,7 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
               {onTheWay ? (
                 <Row
                   // 2026-12-04 (Andre): inside My Vibe it says where.
-                  label={onTheWay.onTheWay ? onTheWayLabel(onTheWay.onTheWay) : onTheWay.label}
+                  label={onTheWay.onTheWay ? <OtwText run={onTheWay.onTheWay} /> : onTheWay.label}
                   until={until("on_the_way")}
                   testId="my-vibe-on-the-way"
                   onRemove={() => run(() => setRightNowVibe({ kind: null }), null, withSlot(null))}
