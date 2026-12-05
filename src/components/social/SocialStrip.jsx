@@ -15,7 +15,7 @@ import { trackSocialAction, trackSocialStrip } from "../../lib/engagementTrackin
 import { FOOD_COMMENTS_HASH } from "../../lib/foodCommentsScroll.js";
 import { parseMenuItemRouteId } from "../../lib/menuItemIdentity.js";
 import { PLUM } from "../../lib/onTheWay.js";
-import { SOCIAL_ACTIONS, STRIP_LOOK, seenStrips } from "../../lib/socialStrip.js";
+import { SOCIAL_ACTIONS, STRIP_LOOK, STRIP_QUIET, seenStrips } from "../../lib/socialStrip.js";
 import DishVideoCommentSheet from "../comments/DishVideoCommentSheet.jsx";
 import AppIcon from "../icons/AppIcon.jsx";
 import InviteToEatModal from "../InviteToEatModal.jsx";
@@ -31,9 +31,9 @@ const NOT_FOR_THIS_DISH = "Not available for this dish yet.";
  * props: restaurant { id, name, slug, city, state, logoUrl }, dish { id, name, ... } | null,
  * source: social_strip subtype (menu | search | clip | deal | wall | feed | link | mealtime | profile | vibe).
  * Restaurant profile (Andre 2026-12-04): lead = the Menu item before the six; omit = keys that don't apply;
- * onReview = a page's own review destination.
+ * onReview = a page's own review destination; quiet = the profile's dark banner.
  */
-export default function SocialStrip({ restaurant, dish = null, source = "menu", style = null, lead = null, omit = null, onReview = null, followSource = "social_strip" }) {
+export default function SocialStrip({ restaurant, dish = null, source = "menu", style = null, lead = null, omit = null, onReview = null, followSource = "social_strip", quiet = false }) {
   const { isAuthenticated } = useConsumer();
   const navigate = useNavigate();
   const location = useLocation();
@@ -96,7 +96,7 @@ export default function SocialStrip({ restaurant, dish = null, source = "menu", 
   return (
     // The strip and its windows never reach the row, sheet or backdrop behind them.
     <div style={style} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-      <div role="group" aria-label={`Social actions for ${subject}`} style={st.strip} data-testid={dish ? "social-strip-dish" : "social-strip-restaurant"}>
+      <div role="group" aria-label={`Social actions for ${subject}`} style={quiet ? { ...st.strip, ...STRIP_QUIET.strip } : st.strip} data-quiet={quiet || undefined} data-testid={dish ? "social-strip-dish" : "social-strip-restaurant"}>
         {lead ? (
           <div style={st.action} data-testid="social-lead">
             {lead}
@@ -115,10 +115,10 @@ export default function SocialStrip({ restaurant, dish = null, source = "menu", 
               style={st.action}
               data-testid={`social-${a.key}`}
             >
-              <span style={{ ...st.circle, ...(a.strong ? st.strong : null) }}>
-                <AppIcon name={a.icon} size={15} color={a.strong ? "#ffffff" : PLUM.fill} filled={fillable && active} />
+              <span style={{ ...st.circle, ...(quiet ? { background: STRIP_QUIET.circle } : a.strong ? st.strong : null) }}>
+                <AppIcon name={a.icon} size={15} color={quiet ? STRIP_QUIET.ink : a.strong ? "#ffffff" : PLUM.fill} filled={fillable && active} />
               </span>
-              <span style={{ ...st.label, fontWeight: a.strong || active ? 700 : 500 }}>{a.label}</span>
+              <span style={{ ...st.label, ...(quiet ? { color: STRIP_QUIET.ink } : null), fontWeight: (a.strong && !quiet) || active ? 700 : 500 }}>{a.label}</span>
             </button>
           );
         })}

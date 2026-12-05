@@ -20,7 +20,7 @@ export default function OnTheWayActions({ run, testId = `on-the-way-${run.id}` }
     setError("");
     try {
       await askOnTheWay(run.id);
-      trackSocialAction(run.restaurantId, run.menuItemId, "ask_to_join");
+      if (run.restaurantId) trackSocialAction(run.restaurantId, run.menuItemId, "ask_to_join");
       setAsked(true);
     } catch (err) {
       setError(err?.message || "That didn't send. Try again.");
@@ -31,10 +31,18 @@ export default function OnTheWayActions({ run, testId = `on-the-way-${run.id}` }
 
   return (
     <div data-testid={testId} onClick={(e) => e.stopPropagation()}>
+      {run.address ? (
+        // A place that isn't on Menuply has no menu; its address opens in Maps.
+        <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${run.restaurantName}, ${run.address}`)}`} target="_blank" rel="noreferrer" style={st.address} data-testid={`${testId}-address`}>
+          {run.address}
+        </a>
+      ) : null}
       <div style={st.row}>
-        <Link to={href} aria-label={`View the ${run.restaurantName} menu`} style={st.link} onClick={() => trackSocialAction(run.restaurantId, run.menuItemId, "otw_view_menu")} data-testid={`${testId}-menu`}>
-          View menu
-        </Link>
+        {run.restaurantId ? (
+          <Link to={href} aria-label={`View the ${run.restaurantName} menu`} style={st.link} onClick={() => trackSocialAction(run.restaurantId, run.menuItemId, "otw_view_menu")} data-testid={`${testId}-menu`}>
+            View menu
+          </Link>
+        ) : null}
         {join === "ask" ? (
           <button type="button" style={st.ask} disabled={busy} onClick={ask} data-testid={`${testId}-ask`}>Ask to join</button>
         ) : join ? (
@@ -51,5 +59,6 @@ const st = {
   link: { fontSize: 13, fontWeight: 700, color: PLUM.fill, textDecoration: "none" },
   ask: { border: "none", borderRadius: 10, background: PLUM.fill, color: "#fff", fontSize: 13, fontWeight: 700, padding: "8px 12px", cursor: "pointer" },
   state: { fontSize: 13, fontWeight: 700, color: "#667085" },
+  address: { display: "block", fontSize: 13, color: "#667085", textDecoration: "underline", overflowWrap: "anywhere" },
   error: { margin: "2px 0 0", fontSize: 12, color: "#B42318" },
 };

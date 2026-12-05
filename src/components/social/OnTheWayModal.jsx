@@ -35,6 +35,7 @@ function useTypedSearch(query, params) {
 function PlacePicker({ onPick }) {
   const [q, setQ] = useState("");
   const rows = useTypedSearch(q, { type: "restaurant" });
+  const typed = q.trim();
   return (
     <div>
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Which restaurant?" aria-label="Which restaurant?" autoComplete="off" style={st.input} data-testid="on-the-way-search" />
@@ -49,6 +50,13 @@ function PlacePicker({ onPick }) {
           </button>
         );
       })}
+      {typed.length >= 2 ? (
+        // Not on Menuply: use my words. Nothing is added to Menuply.
+        <button type="button" style={st.row} onClick={() => onPick({ id: null, name: typed.slice(0, 120) })} data-testid="on-the-way-place-typed">
+          Use “{typed}”
+          <span style={st.note}> Not on Menuply yet</span>
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -81,10 +89,11 @@ function DishPicker({ place, dish, onPick }) {
   );
 }
 
-/** props: restaurant {id,name} | null (pick here), dish {id|null,name} | null, onClose, onChanged(availability body). */
+/** props: restaurant {id,name} | null (pick here; id null = typed in), dish {id|null,name} | null, onClose, onChanged(availability body). */
 export default function OnTheWayModal({ restaurant = null, dish = null, onClose, onChanged }) {
   const [picked, setPicked] = useState(restaurant ? { place: restaurant, dish } : null);
   const [body, setBody] = useState(null);
+  const [address, setAddress] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [now] = useState(() => Date.now());
@@ -103,7 +112,8 @@ export default function OnTheWayModal({ restaurant = null, dish = null, onClose,
   const vibe = state?.activeVibe || null;
   const run = vibe?.kind === "on_the_way" ? vibe.onTheWay : null;
   // Already on the way there (and not switching to another dish): show it, with Cancel.
-  const here = Boolean(run && picked && run.restaurantId === picked.place.id && (!picked.dish || run.itemName === picked.dish.name));
+  const samePlace = Boolean(run && picked && (picked.place.id ? run.restaurantId === picked.place.id : !run.restaurantId && run.restaurantName === picked.place.name));
+  const here = samePlace && (!picked?.dish || run.itemName === picked.dish.name);
   const replacing = here ? null : vibe?.label || (state?.hungry ? "Hungry now" : null);
   const audience = discoverLabelOf(body?.availability?.audience || "") || "your vibe setting";
 
@@ -112,12 +122,15 @@ export default function OnTheWayModal({ restaurant = null, dish = null, onClose,
     setBusy(true);
     setError("");
     try {
+      const placeId = picked.place.id;
       const saved = await setRightNowVibe(
-        next === "start"
-          ? { kind: "on_the_way", restaurant_id: picked.place.id, ...(picked.dish?.id ? { menu_item_id: picked.dish.id } : {}) }
-          : { kind: null },
+        next !== "start"
+          ? { kind: null }
+          : placeId
+            ? { kind: "on_the_way", restaurant_id: placeId, ...(picked.dish?.id ? { menu_item_id: picked.dish.id } : {}) }
+            : { kind: "on_the_way", place_name: picked.place.name, ...(address.trim() ? { place_address: address.trim() } : {}) },
       );
-      if (next === "start") trackSocialAction(picked.place.id, picked.dish?.id, "on_the_way");
+      if (next === "start" && placeId) trackSocialAction(picked.place.id, picked.dish?.id, "on_the_way");
       setBody(saved);
       onChanged?.(saved);
       if (next === "cancel") onClose?.();
@@ -139,11 +152,15 @@ export default function OnTheWayModal({ restaurant = null, dish = null, onClose,
             <div>
               <p style={st.strong} data-testid="on-the-way-place">{picked.place.name}</p>
               {picked.dish ? <p style={st.body} data-testid="on-the-way-dish">{picked.dish.name}</p> : null}
+              {here && run?.address ? <p style={st.note}>{run.address}</p> : null}
               {restaurant ? null : (
                 <button type="button" style={st.link} onClick={() => setPicked(null)} data-testid="on-the-way-change">Change restaurant ›</button>
               )}
             </div>
-            {!restaurant && !here ? <DishPicker place={picked.place} dish={picked.dish} onPick={(d) => setPicked({ place: picked.place, dish: d })} /> : null}
+            {!restaurant && !here && picked.place.id ? <DishPicker place={picked.place} dish={picked.dish} onPick={(d) => setPicked({ place: picked.place, dish: d })} /> : null}
+            {!here && !picked.place.id ? (
+              <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Address (optional)" aria-label="Address (optional)" maxLength={200} autoComplete="off" style={st.input} data-testid="on-the-way-address" />
+            ) : null}
             {here ? (
               <p style={st.on} data-testid="on-the-way-on">{`You're on the way ${untilLabel(vibe?.until, now) || "for 1 hour"}. Connects can ask to join.`}</p>
             ) : (

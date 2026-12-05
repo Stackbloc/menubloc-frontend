@@ -14,6 +14,13 @@ export const STRIP_LOOK = {
   label: { fontSize: "clamp(9px, 2.6vw, 10px)", lineHeight: "13px", whiteSpace: "nowrap", letterSpacing: 0, textTransform: "none" },
 };
 
+/** 2026-12-04 (Andre): on the restaurant profile the icons fit the page — see-through on the dark banner, no plum. */
+export const STRIP_QUIET = {
+  ink: "rgba(250,250,249,0.9)",
+  strip: { background: "rgba(28,25,23,0.55)", borderColor: "rgba(250,250,249,0.18)" },
+  circle: "rgba(250,250,249,0.14)",
+};
+
 /** Strips already counted: once per restaurant:dish:source per page load. */
 export const seenStrips = new Set();
 

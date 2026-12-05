@@ -20,14 +20,16 @@ const api = vi.hoisted(() => ({
   unfollowRestaurant: vi.fn(),
 }));
 vi.mock("../../../lib/consumerApi.js", async (original) => ({ ...(await original()), ...api }));
+vi.mock("../../../lib/foodActivityApi.js", async (original) => ({ ...(await original()), searchReportPlaces: async () => ({ results: [] }) }));
 vi.mock("../../../context/ConsumerContext.jsx", () => ({ useConsumer: () => ({ isAuthenticated: true, profile: {} }) }));
 vi.mock("../../../context/LanguageContext.jsx", () => ({ useLanguage: () => ({ language: "en", t: (_k, fallback) => fallback }) }));
 
 import { parseAvailability } from "../../../lib/myVibe.js";
-import { parseOnTheWay } from "../../../lib/onTheWay.js";
+import { onTheWayLabel, parseOnTheWay } from "../../../lib/onTheWay.js";
 import { seenStrips } from "../../../lib/socialStrip.js";
 import MenuSocialTop from "../MenuSocialTop.jsx";
 import OnTheWayActions from "../OnTheWayActions.jsx";
+import OnTheWayModal from "../OnTheWayModal.jsx";
 
 const restaurant = { id: 77, name: "Yard House", slug: "yard-house", city: "Los Angeles", state: "CA" };
 const sections = [{ items: [{ menu_item_id: 501, name: "Pasta Carbonara", description: "Egg, pecorino" }] }];
@@ -40,7 +42,7 @@ const going = {
     audience: "connects",
     active_vibe: {
       kind: "on_the_way",
-      label: "🚶 On the way to Yard House · Pasta Carbonara",
+      label: "🚶 OTW to try Pasta Carbonara",
       until: new Date(Date.now() + 3600e3).toISOString(),
       on_the_way: { id: 9, restaurant_id: 77, restaurant_name: "Yard House", menu_item_id: 501, item_name: "Pasta Carbonara", join: null },
     },
@@ -107,5 +109,30 @@ describe("social strip", () => {
     await screen.findByText("Asked");
     expect(api.askToJoinSocialPlan).toHaveBeenCalledWith("on_the_way", "9");
     expect(screen.queryByText("Ask to join")).toBeNull();
+  });
+});
+
+// 2026-12-04 (Andre): where I'm headed in full, and a place that isn't on Menuply.
+describe("On the Way wording and a typed place", () => {
+  it("names the dish to try, else the restaurant", () => {
+    expect(onTheWayLabel({ restaurantName: "Yard House", itemName: null })).toBe("🚶 OTW to Yard House");
+    expect(onTheWayLabel({ restaurantName: "Yard House", itemName: "Pasta Carbonara" })).toBe("🚶 OTW to try Pasta Carbonara");
+  });
+
+  it("starts with the typed name and optional address", async () => {
+    wrap(<OnTheWayModal onClose={() => {}} />);
+    fireEvent.change(screen.getByTestId("on-the-way-search"), { target: { value: "Tio Pepe Cart" } });
+    fireEvent.click(screen.getByTestId("on-the-way-place-typed"));
+    expect(screen.queryByTestId("on-the-way-dish-search")).toBeNull();
+    fireEvent.change(screen.getByTestId("on-the-way-address"), { target: { value: "12 Main St" } });
+    fireEvent.click(screen.getByTestId("on-the-way-start"));
+    await waitFor(() => expect(api.setRightNowVibe).toHaveBeenCalledWith({ kind: "on_the_way", place_name: "Tio Pepe Cart", place_address: "12 Main St" }));
+  });
+
+  it("shows a typed place's address and no menu link", () => {
+    const run = parseOnTheWay({ id: 10, restaurant_id: null, restaurant_name: "Tio Pepe Cart", place_address: "12 Main St", join: "ask" });
+    wrap(<OnTheWayActions run={run} />);
+    expect(screen.getByTestId("on-the-way-10-address").textContent).toBe("12 Main St");
+    expect(screen.queryByTestId("on-the-way-10-menu")).toBeNull();
   });
 });

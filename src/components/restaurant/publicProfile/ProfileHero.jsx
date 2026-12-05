@@ -16,8 +16,7 @@ import {
 import AddMenuAction from "../../AddMenuAction.jsx";
 import AppIcon from "../../icons/AppIcon.jsx";
 import SocialStrip from "../../social/SocialStrip.jsx";
-import { PLUM } from "../../../lib/onTheWay.js";
-import { STRIP_LOOK } from "../../../lib/socialStrip.js";
+import { STRIP_LOOK, STRIP_QUIET } from "../../../lib/socialStrip.js";
 import { canShowAddMenu } from "../../../lib/addMenuContribution.js";
 import { appendMenuHighlightQuery } from "../../share/shareUtils.js";
 import { formatWebsiteHostLabel } from "../../../lib/formatWebsiteHostLabel.js";
@@ -263,17 +262,17 @@ export default function ProfileHero({
   const isDiningHall = profileType === "dining_hall";
   const menuLead = showAddMenu ? (
     <>
-      <span style={{ ...STRIP_LOOK.circle, background: PLUM.soft }}>
-        <AddMenuAction restaurant={addMenuRestaurant} testId="add-menu-profile-hero" />
+      <span style={{ ...STRIP_LOOK.circle, background: STRIP_QUIET.circle, color: STRIP_QUIET.ink }}>
+        <AddMenuAction restaurant={addMenuRestaurant} testId="add-menu-profile-hero" dark />
       </span>
-      <span style={{ ...STRIP_LOOK.label, color: PLUM.fill, fontWeight: 500 }}>Add menu</span>
+      <span style={{ ...STRIP_LOOK.label, color: STRIP_QUIET.ink, fontWeight: 500 }}>Add menu</span>
     </>
   ) : menuHref ? (
     <Link to={menuHref} data-testid={viewMenuTestId} aria-label="View menu" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, textDecoration: "none" }}>
-      <span style={{ ...STRIP_LOOK.circle, background: PLUM.soft }}>
-        <AppIcon name="menu" size={15} color={PLUM.fill} />
+      <span style={{ ...STRIP_LOOK.circle, background: STRIP_QUIET.circle, color: STRIP_QUIET.ink }}>
+        <AppIcon name="menu" size={15} color={STRIP_QUIET.ink} />
       </span>
-      <span style={{ ...STRIP_LOOK.label, color: PLUM.fill, fontWeight: 500 }}>Menu</span>
+      <span style={{ ...STRIP_LOOK.label, color: STRIP_QUIET.ink, fontWeight: 500 }}>Menu</span>
     </Link>
   ) : null;
   // 2026-12-04 (Andre): whatever contact a profile shows — a food truck's posted or home location
@@ -293,6 +292,7 @@ export default function ProfileHero({
       <SocialStrip
         restaurant={{ id: restaurantId, name, slug: profile?.slug || "", city: profile?.city || "", state: profile?.state || profile?.region || "", logoUrl }}
         source="profile"
+        quiet
         followSource={followSource}
         lead={menuLead}
         omit={isDiningHall ? ["wish_list"] : null}

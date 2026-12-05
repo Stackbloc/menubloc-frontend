@@ -59,6 +59,7 @@ import { discoverLabelOf } from "../../../lib/discoverLevels.js";
 import { searchReportPlaces } from "../../../lib/foodActivityApi.js";
 import { AppDiscoverabilityCard } from "./AppProfileCards.jsx";
 import OnTheWayModal from "../../../components/social/OnTheWayModal.jsx";
+import { onTheWayLabel } from "../../../lib/onTheWay.js";
 
 const C = {
   accent: "#0f7a24",
@@ -236,8 +237,8 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
               ) : null}
               {onTheWay ? (
                 <Row
-                  // 2026-12-04 (Andre): just "OTW" on my own card.
-                  label="🚶 OTW"
+                  // 2026-12-04 (Andre): inside My Vibe it says where.
+                  label={onTheWay.onTheWay ? onTheWayLabel(onTheWay.onTheWay) : onTheWay.label}
                   until={until("on_the_way")}
                   testId="my-vibe-on-the-way"
                   onRemove={() => run(() => setRightNowVibe({ kind: null }))}
@@ -294,15 +295,17 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
                 busy={busy}
                 onCancel={closePanel}
                 onSet={setVibe}
+                onOnTheWay={() => (closePanel(), setOtwOpen(true))}
               />
             ) : null}
             {panel === "hungry" ? <HungryFor busy={busy} onSet={(food) => run(() => postHungryNow(food, hungryHours))} /> : null}
-            {!onTheWay ? (
-              <Choice label="🚶 On the way" note="To a restaurant, for 1 hour" action="Pick ›" busy={busy} onClick={() => (closePanel(), setOtwOpen(true))} testId="my-vibe-set-on-the-way" />
-            ) : null}
             {otwOpen ? <OnTheWayModal onClose={() => setOtwOpen(false)} onChanged={() => run(async () => {})} /> : null}
             {!state.hungry ? (
               <Choice label="Hungry now" action="Set ›" busy={busy} onClick={() => openVibe("hungry")} testId="my-vibe-set-hungry" />
+            ) : null}
+            {/* 2026-12-04 (Andre): 🚶 On the Way is a vibe to set, near the top. */}
+            {!onTheWay ? (
+              <Choice label="🚶 On the Way" note="To a restaurant, for 1 hour" action="Pick ›" busy={busy} onClick={() => (closePanel(), setOtwOpen(true))} testId="my-vibe-set-on-the-way" />
             ) : null}
             {mealsAheadToday(now)
               .filter((m) => !upToday.has(m))
@@ -608,21 +611,25 @@ function Radio({ on, label, note = null, onClick, testId }) {
   );
 }
 
+const ON_THE_WAY = { kind: "on_the_way", label: "🚶 On the Way", note: "To a restaurant, for 1 hour" };
+
 /**
  * Your vibe right now (plan 58): one at a time — Hungry now, ✨ Feeling Social or your own words
  * (≤ 80) — for 2, 4 or 8 hours (4 to start). Ends by itself; setting one replaces the one you have.
  */
-function VibePicker({ start, replacing, busy, onCancel, onSet }) {
+function VibePicker({ start, replacing, busy, onCancel, onSet, onOnTheWay }) {
   const [kind, setKind] = useState(start?.kind || "hungry");
   const [text, setText] = useState(start?.kind === "custom" ? start.text || "" : "");
   const [hours, setHours] = useState(DEFAULT_VIBE_HOURS);
   const clean = text.replace(/\s+/g, " ").trim();
   const ready = kind !== "custom" || (clean.length > 0 && [...clean].length <= CUSTOM_VIBE_MAX);
+  // 2026-12-04 (Andre): 🚶 On the Way is a vibe here too; it goes on to pick the place (always 1 hour).
+  const heading = kind === "on_the_way";
   return (
     <div style={st.panel} data-testid="right-now-vibe-sheet">
       <p style={st.panelTitle}>Your vibe right now</p>
       <div role="radiogroup">
-        {VIBE_KINDS.map((k) => (
+        {[VIBE_KINDS[0], ON_THE_WAY, ...VIBE_KINDS.slice(1)].map((k) => (
           <Radio key={k.kind} on={kind === k.kind} label={k.label} note={k.note} onClick={() => setKind(k.kind)} testId={`vibe-kind-${k.kind}`} />
         ))}
       </div>
@@ -641,13 +648,17 @@ function VibePicker({ start, replacing, busy, onCancel, onSet }) {
           <p style={{ ...st.muted, margin: 0, textAlign: "right" }} data-testid="vibe-custom-count">{`${[...text].length}/${CUSTOM_VIBE_MAX}`}</p>
         </>
       ) : null}
-      <p style={st.forLabel}>For</p>
-      <div role="radiogroup" style={st.radioRow}>
-        {VIBE_HOURS.map((h) => (
-          <Radio key={h} on={hours === h} label={`${h} hours`} onClick={() => setHours(h)} testId={`vibe-hours-${h}`} />
-        ))}
-      </div>
-      <p style={st.status}>{replacing ? `Ends by itself. Replaces “${replacing}”.` : "Ends by itself. You can change or remove it anytime."}</p>
+      {heading ? null : (
+        <>
+          <p style={st.forLabel}>For</p>
+          <div role="radiogroup" style={st.radioRow}>
+            {VIBE_HOURS.map((h) => (
+              <Radio key={h} on={hours === h} label={`${h} hours`} onClick={() => setHours(h)} testId={`vibe-hours-${h}`} />
+            ))}
+          </div>
+        </>
+      )}
+      <p style={st.status}>{heading ? "Lasts 1 hour. Next, pick the place." : replacing ? `Ends by itself. Replaces “${replacing}”.` : "Ends by itself. You can change or remove it anytime."}</p>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 40 }}>
         <button type="button" style={st.quiet} onClick={onCancel} data-testid="vibe-cancel">
           Cancel
@@ -656,10 +667,10 @@ function VibePicker({ start, replacing, busy, onCancel, onSet }) {
           type="button"
           style={{ ...st.link, fontSize: 16, alignSelf: "center", ...(!ready || busy ? { color: C.muted, cursor: "default" } : null) }}
           disabled={!ready || busy}
-          onClick={() => onSet({ kind, hours, ...(kind === "custom" ? { text: clean } : {}) })}
+          onClick={() => (heading ? onOnTheWay() : onSet({ kind, hours, ...(kind === "custom" ? { text: clean } : {}) }))}
           data-testid="vibe-set"
         >
-          {kind === "hungry" ? "Next ›" : "Set ›"}
+          {kind === "hungry" || heading ? "Next ›" : "Set ›"}
         </button>
       </div>
     </div>
