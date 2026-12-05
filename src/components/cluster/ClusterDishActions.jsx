@@ -128,7 +128,7 @@ export default function ClusterDishActions({ item, counts = null }) {
           ckId
             ? {
                 key: "video-comment",
-                label: "Comment with a video",
+                label: "Endorse", // 2026-12-05 (Andre): was Review
                 node: (
                   <DishVideoCommentButton
                     menuItemId={ckId}

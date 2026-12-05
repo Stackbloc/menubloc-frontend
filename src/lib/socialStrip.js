@@ -4,7 +4,8 @@ export const SOCIAL_ACTIONS = [
   // 2026-12-04 (Andre): On the Way keeps its walking figure.
   { key: "on_the_way", label: "On the Way", emoji: "🚶", strong: true },
   { key: "share", label: "Share", icon: "share", strong: false },
-  { key: "review", label: "Review", icon: "comment", strong: false },
+  // 2026-12-05 (Andre): Review reads Endorse, with a thumbs-up. The key stays "review" (analytics).
+  { key: "review", label: "Endorse", icon: "like", strong: false },
   { key: "wish_list", label: "Wish List", icon: "wishList", strong: false },
   { key: "fav", label: "Fav", icon: "fav", strong: false },
 ];

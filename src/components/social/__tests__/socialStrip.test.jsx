@@ -33,7 +33,7 @@ import OnTheWayModal from "../OnTheWayModal.jsx";
 
 const restaurant = { id: 77, name: "Yard House", slug: "yard-house", city: "Los Angeles", state: "CA" };
 const sections = [{ items: [{ menu_item_id: 501, name: "Pasta Carbonara", description: "Egg, pecorino" }] }];
-const ORDER = ["Invite", "On the Way", "Share", "Review", "Wish List", "Fav"];
+const ORDER = ["Invite", "On the Way", "Share", "Endorse", "Wish List", "Fav"];
 
 const idle = { availability: { available: true, audience: "connects", active_vibe: null } };
 const going = {
@@ -94,7 +94,7 @@ describe("social strip", () => {
     expect(api.setRightNowVibe).toHaveBeenLastCalledWith({ kind: null });
   });
 
-  it("keeps written and clip review inside Review", () => {
+  it("2026-12-05: keeps written and clip endorsement inside Endorse", () => {
     wrap(<MenuSocialTop restaurant={restaurant} sections={sections} dishId="501" />);
     fireEvent.click(screen.getByTestId("social-review"));
     expect(screen.getByTestId("menu-item-review-written")).toBeTruthy();

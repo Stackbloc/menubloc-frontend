@@ -184,7 +184,7 @@ export default function MenuItemDetailActionRail({
           menuItemId && !socialInStrip
             ? {
                 key: "video-comment",
-                label: "Review",
+                label: "Endorse", // 2026-12-05 (Andre): was Review
                 node: (
                   <DishVideoCommentButton
                     menuItemId={menuItemId}

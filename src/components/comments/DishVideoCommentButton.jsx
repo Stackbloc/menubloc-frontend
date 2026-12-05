@@ -3,21 +3,13 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useConsumer } from "../../context/ConsumerContext.jsx";
 import { likeButtonVisualStyle } from "../../lib/likeButtonStyles.js";
 import IconHoverLabel from "../IconHoverLabel.jsx";
+import ThumbsUpIcon from "../icons/ThumbsUpIcon.jsx";
 import DishVideoCommentSheet from "./DishVideoCommentSheet.jsx";
-
-/** Speech bubble with a play mark: a video comment. */
-function VideoCommentIcon({ size = 14 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M4 5h16v11H9l-5 4V5z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M11 8.5v4l3.5-2-3.5-2z" fill="currentColor" />
-    </svg>
-  );
-}
 
 /**
  * Ghost "Comment" control on a dish (Andre, 2026-10-22): opens the video comment sheet with the
  * dish auto-tagged. Signed-out diners go to sign in and come back.
+ * 2026-12-05 (Andre): Review reads Endorse, with a thumbs-up.
  */
 export default function DishVideoCommentButton({
   menuItemId,
@@ -51,12 +43,12 @@ export default function DishVideoCommentButton({
 
   return (
     <>
-      <IconHoverLabel label="Review">
+      <IconHoverLabel label="Endorse">
         <button
           type="button"
           data-testid="menu-item-video-comment"
-          aria-label="Review with a video"
-          title="Review"
+          aria-label="Endorse with a video"
+          title="Endorse"
           onClick={handleClick}
           style={{
             ...likeButtonVisualStyle({ selected: false, inline: false, ghost, dark, loading: false }),
@@ -66,7 +58,7 @@ export default function DishVideoCommentButton({
             minHeight: dim,
           }}
         >
-          <VideoCommentIcon size={iconSize} />
+          <ThumbsUpIcon size={iconSize} />
         </button>
       </IconHoverLabel>
       <DishVideoCommentSheet

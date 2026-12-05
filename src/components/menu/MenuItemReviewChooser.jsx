@@ -40,9 +40,10 @@ export default function MenuItemReviewChooser({
           data-testid="menu-item-review-chooser-title"
           style={styles.title}
         >
-          Review {titleName}
+          {/* 2026-12-05 (Andre): Review reads Endorse, with a thumbs-up. */}
+          Endorse {titleName}
         </h2>
-        <p style={styles.lead}>This dish is already selected. Choose how to review it.</p>
+        <p style={styles.lead}>This dish is already selected. Choose how to endorse it.</p>
         <div style={styles.actions}>
           <button
             type="button"
@@ -54,7 +55,7 @@ export default function MenuItemReviewChooser({
               ✍️
             </span>
             <span>
-              <strong style={styles.actionTitle}>Written review</strong>
+              <strong style={styles.actionTitle}>Written endorsement</strong>
               <span style={styles.actionHint}>Comment on this menu item</span>
             </span>
           </button>
@@ -69,7 +70,7 @@ export default function MenuItemReviewChooser({
                 🎥
               </span>
               <span>
-                <strong style={styles.actionTitle}>Clip review</strong>
+                <strong style={styles.actionTitle}>Clip endorsement</strong>
                 <span style={styles.actionHint}>Record using the existing food-clip flow</span>
               </span>
             </button>
