@@ -42,6 +42,9 @@ export const fiApi = {
   ontologyReviewRevise: (id, fields, note) => call("POST", `/food_ontology/review/holds/${encodeURIComponent(id)}/revise`, { fields, note: note || null }),
   ontologyReviewFile: (apply) => call("POST", "/food_ontology/review/file", { apply: apply === true }),
   ontologyReviewFindings: () => call("GET", "/food_ontology/review/findings"),
+  // 2026-12-04 (plan 81 first wave): grouped review, duplicate names, alias moves.
+  ontologyReviewGroups: () => call("GET", "/food_ontology/review/groups"),
+  ontologyDuplicateFile: (name) => call("POST", "/food_ontology/review/duplicates/file", { name }),
   // 2026-11-28 (plan 81): concept-first Food Ontology (read-only views; every change is a CK proposal).
   ontologyConcepts: () => call("GET", "/food_ontology/concepts"),
   ontologyConcept: (id) => call("GET", `/food_ontology/concepts/${encodeURIComponent(id)}`),
