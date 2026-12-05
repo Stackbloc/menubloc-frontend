@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import ShareButton from "../share/ShareButton.jsx";
 import LikeMenuItemButton from "../LikeMenuItemButton.jsx";
 import InviteToEatButton from "../InviteToEatButton.jsx";
 import WishListMenuItemButton from "../WishListMenuItemButton.jsx";
 import DishVideoCommentButton from "../comments/DishVideoCommentButton.jsx";
 import DishMoreActions from "../menu/DishMoreActions.jsx";
+import SocialStrip from "../social/SocialStrip.jsx";
 import PreferenceIngredientAdvisory from "../menu/PreferenceIngredientAdvisory.jsx";
 import MenuItemDealsIndicator from "../menu/MenuItemDealsIndicator.jsx";
 import DealPriceTag from "../menu/DealPriceTag.jsx";
@@ -174,19 +176,39 @@ function TypesetTitle({ typeset, name, price, itemDeal, hasDeal, openSheet }) {
   );
 }
 
-// Fav, Wish List, Invite, Share and the video comment open from one "Social" button (Andre 2026-11-29:
-// "..." was easy to miss or misread).
+// One "Social" button on printed-style rows (Andre 2026-11-29: "..." was easy to miss or misread). It
+// opens the six social icons (Andre 2026-12-04: they replace the old row icons). They open in a panel at
+// the bottom of the screen: these designs place every dish at a fixed height, so nothing can grow in place.
 function TypesetActions({ color, line, name, children }) {
   const [open, setOpen] = useState(false);
   const stop = (e) => e.stopPropagation();
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   return (
-    <div onClick={stop} onKeyDown={stop} onPointerDown={stop} style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 6 }}>
-      {open ? children : null}
+    <div onClick={stop} onKeyDown={stop} onPointerDown={stop} onPointerUp={stop} style={{ display: "flex", justifyContent: "flex-end", marginTop: 6 }}>
       <button type="button" aria-label={`Social options for ${name}`} aria-expanded={open} onClick={() => setOpen((v) => !v)}
         title="Social"
         style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", border: `1px solid ${line}`, borderRadius: 8, background: "transparent", color, width: 40, height: 36, padding: 0, cursor: "pointer" }}>
         <SocialIcon />
       </button>
+      {open ? createPortal(
+        <div data-testid="dish-social-backdrop" onClick={() => setOpen(false)}
+          style={{ position: "fixed", inset: 0, zIndex: 1100, background: "rgba(15,23,42,0.35)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+          <div role="dialog" aria-label={`Social options for ${name}`} onClick={stop}
+            style={{ width: "100%", maxWidth: 520, boxSizing: "border-box", background: "#fff", color: "#101828", borderRadius: "18px 18px 0 0", padding: "12px 12px calc(16px + env(safe-area-inset-bottom))", boxShadow: "0 -12px 32px rgba(15,23,42,0.2)" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 8 }}>
+              <strong style={{ fontSize: 16, lineHeight: "22px", fontFamily: "system-ui, -apple-system, sans-serif", overflowWrap: "anywhere" }}>{name}</strong>
+              <button type="button" aria-label="Close" onClick={() => setOpen(false)} style={{ border: "none", background: "none", fontSize: 24, lineHeight: 1, color: "#475467", cursor: "pointer", padding: 4 }}>×</button>
+            </div>
+            {children}
+          </div>
+        </div>,
+        document.body
+      ) : null}
     </div>
   );
 }
@@ -610,11 +632,7 @@ export default function PublicMenuItemCard({
                     tone="ghost"
                     size="row"
                   />
-                  {typeset ? (
-                    moreItems.map((m) => <span key={m.key}>{m.node}</span>)
-                  ) : (
-                    <DishMoreActions dishName={name} items={moreItems} />
-                  )}
+                  <DishMoreActions dishName={name} items={moreItems} />
                 </>
   );
 
@@ -1113,7 +1131,14 @@ export default function PublicMenuItemCard({
         }}>{desc}</div>
       ) : null}
 
-      {typeset ? <TypesetActions color={typeset.ink} line={typeset.line} name={name}>{rowActions}</TypesetActions> : null}
+      {typeset && !hideRowActions ? (
+        <TypesetActions color={typeset.ink} line={typeset.line} name={name}>
+          <SocialStrip
+            restaurant={{ id: currentRestaurantId, name: restaurantName, slug: data?.slug || "", city: data?.city || "", state: data?.state || "", logoUrl: data?.logo_url || null }}
+            dish={{ ...it, id: normalizedItemId, name }}
+          />
+        </TypesetActions>
+      ) : null}
 
       <PreferenceIngredientAdvisory
         item={it}

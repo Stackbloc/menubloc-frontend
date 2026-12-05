@@ -1,3 +1,4 @@
+import { MenuHeaderSocialSlot, ReplacedByMenuSocial } from "./MenuHeaderIconRail.jsx";
 import { Link } from "react-router-dom";
 import GoogleMapsPinIcon from "./GoogleMapsPinIcon.jsx";
 import ShareButton from "../share/ShareButton.jsx";
@@ -122,6 +123,8 @@ export default function DarkPremiumMenuTemplate(ctx) {
             )}
           </div>
         ) : null}
+        <MenuHeaderSocialSlot />
+        <ReplacedByMenuSocial>
         <div
           onClick={(e) => e.stopPropagation()}
           style={{ marginTop: 22, display: "flex", justifyContent: "center", gap: MENU_ROW_HEADER_ICON_GAP, flexWrap: "wrap" }}
@@ -135,6 +138,7 @@ export default function DarkPremiumMenuTemplate(ctx) {
             analyticsContext={shareAnalyticsContext}
           />
         </div>
+        </ReplacedByMenuSocial>
       </header>
 
       <main style={{ maxWidth: 920, margin: "0 auto", paddingBottom: 42 }}>

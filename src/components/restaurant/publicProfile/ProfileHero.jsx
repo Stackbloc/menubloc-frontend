@@ -1,29 +1,24 @@
 /**
  * Shared public-profile hero: cover/banner + logo + name + contact under the name
  * + hours on the right of the green box (stacked on mobile).
- * Action rail: View Menu, Follow, Share, Invite to Eat, Comment, Order.
+ * Under the address (2026-12-04): Menu · Invite · On the Way · Share · Review · Wish List · Fav.
  * Phone stays as text under the name — not a Call icon in the rail.
  */
 import { Link } from "react-router-dom";
 import RestaurantStatusLight from "../../RestaurantStatusLight.jsx";
-import FollowRestaurantButton from "../../FollowRestaurantButton.jsx";
-import ShareButton from "../../share/ShareButton.jsx";
-import InviteToEatButton from "../../InviteToEatButton.jsx";
-import { WishListRestaurantButton } from "../../WishListMenuItemButton.jsx";
-import FoodCommentNavButton from "../../FoodCommentNavButton.jsx";
 import FoodTruckCurrentLocation from "./FoodTruckCurrentLocation.jsx";
 import {
   LogoMark,
-  ViewMenuLink,
-  MENU_ROW_ICON_SIZE,
   PROFILE_CONTENT_MAX,
-  ghostIconStyle,
   canShowOrderAction,
   formatWeeklyHoursRows,
 } from "./profilePrimitives.jsx";
 import AddMenuAction from "../../AddMenuAction.jsx";
+import AppIcon from "../../icons/AppIcon.jsx";
+import SocialStrip from "../../social/SocialStrip.jsx";
+import { PLUM } from "../../../lib/onTheWay.js";
+import { STRIP_LOOK } from "../../../lib/socialStrip.js";
 import { canShowAddMenu } from "../../../lib/addMenuContribution.js";
-import IconHoverLabel from "../../IconHoverLabel.jsx";
 import { appendMenuHighlightQuery } from "../../share/shareUtils.js";
 import { formatWebsiteHostLabel } from "../../../lib/formatWebsiteHostLabel.js";
 import {
@@ -32,51 +27,9 @@ import {
   resolveBillboardImageObjectPosition,
 } from "../../../lib/billboardImageObjectPosition.js";
 
-function HeroIconButton({ href, onClick, label, testId, children, as: As = "a" }) {
-  const style = ghostIconStyle(true);
-  if (As === "button" || onClick) {
-    return (
-      <IconHoverLabel label={label}>
-        <button
-          type="button"
-          data-testid={testId}
-          aria-label={label}
-          title={label}
-          onClick={onClick}
-          style={{ ...style, appearance: "none" }}
-        >
-          {children}
-        </button>
-      </IconHoverLabel>
-    );
-  }
-  if (!href) return null;
-  const isInternal = href.startsWith("/");
-  if (isInternal) {
-    return (
-      <IconHoverLabel label={label}>
-        <Link to={href} data-testid={testId} aria-label={label} title={label} style={style}>
-          {children}
-        </Link>
-      </IconHoverLabel>
-    );
-  }
-  return (
-    <IconHoverLabel label={label}>
-      <a
-        href={href}
-        data-testid={testId}
-        aria-label={label}
-        title={label}
-        target={href.startsWith("tel:") ? undefined : "_blank"}
-        rel={href.startsWith("tel:") ? undefined : "noreferrer"}
-        style={style}
-      >
-        {children}
-      </a>
-    </IconHoverLabel>
-  );
-}
+/** LogoMark's size and the space beside it (the identity row). */
+const LOGO_SIZE = 64;
+const IDENTITY_GAP = 14;
 
 function MapsPin() {
   return (
@@ -106,7 +59,9 @@ export default function ProfileHero({
   restaurantId,
   menuHref,
   addMenuRestaurant = null,
+  // eslint-disable-next-line no-unused-vars
   shareData,
+  // eslint-disable-next-line no-unused-vars
   shareAnalytics,
   followSource = "restaurant_profile",
   viewMenuTestId = "restaurant-profile-view-menu",
@@ -301,8 +256,46 @@ export default function ProfileHero({
     </div>
   ) : null;
 
+  const isDiningHall = profileType === "dining_hall";
+  const menuLead = showAddMenu ? (
+    <>
+      <span style={{ ...STRIP_LOOK.circle, background: PLUM.soft }}>
+        <AddMenuAction restaurant={addMenuRestaurant} testId="add-menu-profile-hero" />
+      </span>
+      <span style={{ ...STRIP_LOOK.label, color: PLUM.fill, fontWeight: 500 }}>Add menu</span>
+    </>
+  ) : menuHref ? (
+    <Link to={menuHref} data-testid={viewMenuTestId} aria-label="View menu" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textDecoration: "none" }}>
+      <span style={{ ...STRIP_LOOK.circle, background: PLUM.soft }}>
+        <AppIcon name="menu" size={18} color={PLUM.fill} />
+      </span>
+      <span style={{ ...STRIP_LOOK.label, color: PLUM.fill, fontWeight: 500 }}>Menu</span>
+    </Link>
+  ) : null;
+  const socialActions = restaurantId ? (
+    <div
+      data-testid="profile-hero-actions"
+      // Without an address above them, extra room keeps the icons clear of the logo.
+      style={{ marginTop: isMobile && !(showRestaurantContact && hasAddress) ? 40 : 10, marginLeft: isMobile ? -(LOGO_SIZE + IDENTITY_GAP) : 0, maxWidth: 520 }}
+    >
+      <SocialStrip
+        restaurant={{ id: restaurantId, name, slug: profile?.slug || "", city: profile?.city || "", state: profile?.state || profile?.region || "", logoUrl }}
+        source="profile"
+        followSource={followSource}
+        lead={menuLead}
+        omit={isDiningHall ? ["wish_list"] : null}
+        // Dining halls keep their public #food-comments thread (2026-10-21).
+        onReview={
+          isDiningHall
+            ? () => document.getElementById("food-comments")?.scrollIntoView({ behavior: "smooth", block: "start" })
+            : null
+        }
+      />
+    </div>
+  ) : null;
+
   const identityLeft = (
-    <div style={{ display: "flex", alignItems: "flex-start", gap: 14, minWidth: 0, flex: "1 1 280px" }}>
+    <div style={{ display: "flex", alignItems: "flex-start", gap: IDENTITY_GAP, minWidth: 0, flex: "1 1 280px" }}>
       <LogoMark name={name} logoUrl={logoUrl} onPhoto={onPhoto} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div
@@ -345,87 +338,21 @@ export default function ProfileHero({
             {name}
           </h1>
           </div>
-          <div
-            data-testid="profile-hero-actions"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              flexShrink: 0,
-            }}
-          >
-            {/* Menu icon first, then the Feed rail's order: Wish List · Fav · Invite · Share. */}
-            {showAddMenu ? (
-              <AddMenuAction
-                restaurant={addMenuRestaurant}
-                dark={onPhoto}
-                testId="add-menu-profile-hero"
-              />
-            ) : (
-              <ViewMenuLink href={menuHref} dark={onPhoto} testId={viewMenuTestId} />
-            )}
-            {restaurantId && profileType !== "dining_hall" ? (
-              <WishListRestaurantButton
-                restaurantId={restaurantId}
-                restaurantName={name}
-                size={MENU_ROW_ICON_SIZE}
-                dark={onPhoto}
-              />
-            ) : null}
-            {restaurantId ? (
-              <FollowRestaurantButton
-                restaurantId={restaurantId}
-                restaurantName={name}
-                source={followSource}
-                size={MENU_ROW_ICON_SIZE}
-                dark={onPhoto}
-              />
-            ) : null}
-            {restaurantId ? (
-              <InviteToEatButton
-                restaurantId={restaurantId}
-                restaurantName={name}
-                tone="ghost"
-                size={MENU_ROW_ICON_SIZE}
-                dark={onPhoto}
-              />
-            ) : null}
-            {shareData ? (
-              <ShareButton
-                variant="menu"
-                iconOnly
-                tone="ghost"
-                shareData={shareData}
-                analyticsContext={shareAnalytics || undefined}
-              />
-            ) : null}
-            {/* Only dining halls keep the public #food-comments thread (2026-10-21). */}
-            {restaurantId && profileType === "dining_hall" ? (
-              <FoodCommentNavButton
-                target="restaurant"
-                restaurantId={restaurantId}
-                restaurantSlug={profile?.slug || null}
-                restaurantCity={profile?.city || null}
-                restaurantState={profile?.state || profile?.region || null}
-                tone="ghost"
-                size={MENU_ROW_ICON_SIZE}
-                dark={onPhoto}
-              />
-            ) : null}
-            {showOrder ? (
-              <HeroIconButton href={menuHref} label="Order" testId="profile-action-order">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path
-                    d="M4 6h16M4 12h16M4 18h10"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </HeroIconButton>
-            ) : null}
-            {saveContactControl || null}
-          </div>
+          {showOrder || saveContactControl ? (
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+              {/* 2026-12-04: says "Order" in words; as a bare ≡ it read as a second Menu icon. */}
+              {showOrder ? (
+                <Link
+                  to={menuHref}
+                  data-testid="profile-action-order"
+                  style={{ display: "inline-flex", alignItems: "center", minHeight: 30, padding: "0 12px", borderRadius: 8, border: "1px solid rgba(250,250,249,0.5)", background: "rgba(0,0,0,0.32)", color: ink, fontSize: 13, fontWeight: 700, textDecoration: "none" }}
+                >
+                  Order
+                </Link>
+              ) : null}
+              {saveContactControl || null}
+            </div>
+          ) : null}
         </div>
 
         {businessTypeLabel ? (
@@ -586,6 +513,10 @@ export default function ProfileHero({
           )
         ) : null}
 
+        {/* 2026-12-04 (Andre): the social icons under the address, Menu first, in place of the old
+            hero icons. On phones they reach back under the logo to the full width. */}
+        {socialActions}
+
         {showRestaurantContact && (phone || website) ? (
           <div
             data-testid="profile-hero-contact"
@@ -745,7 +676,8 @@ export default function ProfileHero({
         flexDirection: "column",
         justifyContent: "flex-end",
         minHeight: isMobile ? 260 : 340,
-        backgroundColor: "#e7e5e4",
+        // 2026-12-04: dark behind a fitted banner, so the white name stays readable above the photo.
+        backgroundColor: "#292524",
         backgroundImage: `linear-gradient(to top, rgba(28,25,23,0.78) 0%, rgba(28,25,23,0.28) 48%, transparent 72%), url(${JSON.stringify(
           String(resolvedBannerUrl)
         )})`,

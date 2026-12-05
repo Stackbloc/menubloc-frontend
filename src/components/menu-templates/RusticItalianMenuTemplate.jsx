@@ -1,3 +1,4 @@
+import { MenuHeaderSocialSlot, ReplacedByMenuSocial } from "./MenuHeaderIconRail.jsx";
 import { Link } from "react-router-dom";
 import ShareButton from "../share/ShareButton.jsx";
 import PublicMenuItemCard from "./PublicMenuItemCard.jsx";
@@ -101,6 +102,7 @@ export default function RusticItalianMenuTemplate(ctx) {
               </div>
             </div>
 
+            <ReplacedByMenuSocial>
             <div
               onClick={(e) => e.stopPropagation()}
               style={{ display: "flex", gap: MENU_ROW_HEADER_ICON_GAP, flexWrap: "wrap", alignItems: "center" }}
@@ -114,7 +116,9 @@ export default function RusticItalianMenuTemplate(ctx) {
                 analyticsContext={shareAnalyticsContext}
               />
             </div>
+            </ReplacedByMenuSocial>
           </div>
+          <MenuHeaderSocialSlot />
         </div>
       </header>
 

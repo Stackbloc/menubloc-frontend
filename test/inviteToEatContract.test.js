@@ -282,17 +282,16 @@ test("Detail action rail order includes Invite after Share and Comment after Inv
   assert.ok(commentIdx > shareIdx, "Comment after Share");
 });
 
-test("Restaurant profile hero is Menu, then the Feed rail order: Wish List · Fav · Invite · Share", () => {
+// Andre 2026-12-04: the six social icons replace the hero icons; Menu leads on the profile.
+test("Restaurant profile hero is Menu, then the social icons, under the address", () => {
   const hero = read("src/components/restaurant/publicProfile/ProfileHero.jsx");
-  assert.match(hero, /InviteToEatButton/);
-  assert.match(hero, /FoodCommentNavButton/);
-  const railStart = hero.indexOf('data-testid="profile-hero-actions"');
-  assert.ok(railStart > -1);
-  const railSlice = hero.slice(railStart, railStart + 2200);
-  assert.match(
-    railSlice,
-    /ViewMenuLink[\s\S]*WishListRestaurantButton[\s\S]*FollowRestaurantButton[\s\S]*InviteToEatButton[\s\S]*ShareButton[\s\S]*FoodCommentNavButton/
-  );
+  assert.match(hero, /<SocialStrip[\s\S]*source="profile"[\s\S]*lead=\{menuLead\}/);
+  assert.ok(hero.indexOf("{socialActions}") > hero.indexOf('data-testid="profile-hero-maps-address"'));
+  for (const old of ["InviteToEatButton", "FollowRestaurantButton", "WishListRestaurantButton", "ShareButton"]) {
+    assert.ok(!hero.includes(old), old);
+  }
+  const lib = read("src/lib/socialStrip.js");
+  assert.match(lib, /"invite"[\s\S]*"on_the_way"[\s\S]*"share"[\s\S]*"review"[\s\S]*"wish_list"[\s\S]*"fav"/);
 });
 
 test("Wish List says what it does; a dish invite names the dish (Andre 2026-10-30)", () => {

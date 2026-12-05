@@ -1,3 +1,4 @@
+import { MenuHeaderSocialSlot, ReplacedByMenuSocial } from "./MenuHeaderIconRail.jsx";
 import { Link } from "react-router-dom";
 import GoogleMapsPinIcon from "./GoogleMapsPinIcon.jsx";
 import ShareButton from "../share/ShareButton.jsx";
@@ -145,6 +146,7 @@ export default function BoldCasualMenuTemplate(ctx) {
                 )}
               </div>
 
+              <ReplacedByMenuSocial>
               <div onClick={(e) => e.stopPropagation()} style={{ flexShrink: 0 }}>
                 <ShareButton
                   variant="menu"
@@ -155,6 +157,7 @@ export default function BoldCasualMenuTemplate(ctx) {
                   tone="subtle"
                 />
               </div>
+              </ReplacedByMenuSocial>
 
               <div style={{ flex: 1 }} />
             </div>
@@ -183,6 +186,8 @@ export default function BoldCasualMenuTemplate(ctx) {
                 )}
               </div>
             ) : null}
+
+            <MenuHeaderSocialSlot />
 
             {scheduledActiveMenuLabel ? (
               <div style={{ marginTop: 6 }}>

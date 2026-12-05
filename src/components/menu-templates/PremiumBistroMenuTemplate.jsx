@@ -1,3 +1,4 @@
+import { MenuHeaderSocialSlot, ReplacedByMenuSocial } from "./MenuHeaderIconRail.jsx";
 import { Link } from "react-router-dom";
 import GoogleMapsPinIcon from "./GoogleMapsPinIcon.jsx";
 import ShareButton from "../share/ShareButton.jsx";
@@ -259,6 +260,7 @@ export default function PremiumBistroMenuTemplate(ctx) {
               orderAcceptanceStatus={orderAcceptanceStatus}
             />
           </div>
+          <ReplacedByMenuSocial>
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
@@ -278,6 +280,7 @@ export default function PremiumBistroMenuTemplate(ctx) {
               analyticsContext={shareAnalyticsContext}
             />
           </div>
+          </ReplacedByMenuSocial>
           {brand?.tagline ? (
             <div style={{ marginTop: 16, color: "rgba(255,255,255,0.78)", fontSize: 16, lineHeight: 1.5 }}>
               {brand.tagline}
@@ -303,6 +306,7 @@ export default function PremiumBistroMenuTemplate(ctx) {
               )}
             </div>
           ) : null}
+          <MenuHeaderSocialSlot />
         </div>
       </header>
 

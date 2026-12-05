@@ -83,7 +83,7 @@ test("FoodTruckPage uses personality editorial with homepage shell (no inline me
   assert.match(shell, /FollowRestaurantButton|ProfileHero/);
   assert.match(shell, /saveContactControl/);
   assert.match(shell, /food-truck-view-menu/);
-  assert.match(hero, /ViewMenuLink/);
+  assert.match(hero, /data-testid=\{viewMenuTestId\}/); // 2026-12-04: Menu leads the social icons
   assert.match(primitives, /ProfileSectionBlank/);
   assert.match(shell, /profile-upcoming-blank|showClaimInvites/);
   assert.doesNotMatch(editorial, /RestaurantProfileMenuPreview/);

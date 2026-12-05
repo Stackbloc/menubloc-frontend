@@ -5,7 +5,7 @@ import { getLocalizedField } from "../../utils/getLocalizedField.js";
 import { shouldShowItemImages } from "./menuThemeSettings.js";
 import { MENU_ROW_ICON_SIZE } from "./menuPresentationUtils.js";
 import FollowRestaurantButton from "../FollowRestaurantButton.jsx";
-import MenuHeaderNameWithActions from "./MenuHeaderIconRail.jsx";
+import MenuHeaderNameWithActions, { MenuHeaderSocialSlot } from "./MenuHeaderIconRail.jsx";
 
 export default function ModernFastCasualMenuTemplate(ctx) {
   const {
@@ -117,6 +117,7 @@ export default function ModernFastCasualMenuTemplate(ctx) {
                 </>
               }
             />
+            <MenuHeaderSocialSlot />
           </div>
         </div>
 

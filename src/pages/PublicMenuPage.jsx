@@ -1794,7 +1794,7 @@ export default function PublicMenuPage() {
     />
   ) : null;
 
-  // 2026-12-04 · Plan 85: the open social strip at the top (and the picked dish, if the link named one).
+  // 2026-12-04 · Plan 85: the open social strip under the address (or the picked dish, if the link named one).
   const menuSocialTop = !data || isMenuTemplatePreview || isIntakePreview || !currentRestaurantId ? null : (
     <MenuSocialTop
       restaurant={{ id: currentRestaurantId, name: restaurantName, slug: data?.slug || "", city: data?.city || "", state: data?.state || "", logoUrl: data?.logo_url || null }}
@@ -1804,7 +1804,6 @@ export default function PublicMenuPage() {
       priceOf={fmtMoney}
     />
   );
-  const menuTopHasNoSlot = ["v14", "v15"].includes(resolveTemplateMenuStyle(menuPresentationStyle));
 
   const templateContext =
     data && pageState.status === "ok"
@@ -1848,7 +1847,6 @@ export default function PublicMenuPage() {
           ),
           allergenBannerSlot: (
             <>
-            {menuTopHasNoSlot ? null : menuSocialTop}
             <MenuPreferencesAppliedBanner
               visible={preferenceBannerVisible}
               isFirstMenuView={isFirstMenuView}
@@ -2056,8 +2054,7 @@ export default function PublicMenuPage() {
           </div>
         ) : null}
 
-        {menuTopHasNoSlot && templateContext ? menuSocialTop : null}
-        <MenuHeaderShareContext.Provider value={shareHeaderValue}>
+        <MenuHeaderShareContext.Provider value={{ ...shareHeaderValue, social: Boolean(menuSocialTop), socialTop: menuSocialTop }}>
           <MenuHeaderTrailingActionContext.Provider value={menuInfoAction}>
           <MenuAddressPinContext.Provider value={!isBrandHqAddress}>
         {applyMenuAppearance && appearanceTokens ? (

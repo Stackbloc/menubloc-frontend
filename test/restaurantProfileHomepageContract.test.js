@@ -37,7 +37,7 @@ function testFavoritesCapAndViewMenu() {
   assert.match(fav, /\.slice\(0, 3\)/);
   assert.match(fav, /House Favs/);
   assert.doesNotMatch(fav, /View Menu →/);
-  assert.match(hero, /ViewMenuLink/);
+  assert.match(hero, /data-testid=\{viewMenuTestId\}/); // 2026-12-04: Menu leads the social icons
   assert.match(shell, /restaurant-profile-view-menu|food-truck-view-menu/);
 }
 

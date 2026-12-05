@@ -202,7 +202,8 @@ assert.ok(
 
 const profileHero = read("src/components/restaurant/publicProfile/ProfileHero.jsx");
 assert.ok(profileHero.includes("AddMenuAction"), "profile hero wires Add Menu");
-assert.ok(profileHero.includes("ViewMenuLink"), "View Menu retained when menu exists");
+// 2026-12-04: the Menu item leads the social icons.
+assert.ok(profileHero.includes("data-testid={viewMenuTestId}"), "View Menu retained when menu exists");
 
 const profileShell = read("src/components/restaurant/publicProfile/PublicProfileShell.jsx");
 assert.ok(

@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useContext, useLayoutEffect, useRef, useState } from "react";
 import RestaurantVerificationBadge from "../RestaurantVerificationBadge.jsx";
 import ShareModal from "../share/ShareModal.jsx";
 import { trackShareEvent } from "../share/shareUtils.js";
@@ -73,12 +73,62 @@ function ShareMenuPill({ share }) {
  */
 export function MenuHeaderShareBelowAddress() {
   const share = useContext(MenuHeaderShareContext);
+  // 2026-12-04 (Andre): the six social icons replace the Share menu pill.
+  if (share?.social) return <MenuHeaderSocialSlot />;
   if (!share?.shareData) return null;
   return (
     <div data-testid="menu-share-below-address" style={{ marginTop: 10 }}>
       <ShareMenuPill share={share} />
     </div>
   );
+}
+
+/**
+ * 2026-12-04 (Andre): the open social icons, under the restaurant address on every menu design. Renders
+ * nothing when the page provides none (design previews, or a pinned dish that carries them itself).
+ */
+export function MenuHeaderSocialSlot() {
+  const share = useContext(MenuHeaderShareContext);
+  const ref = useRef(null);
+  const [reach, setReach] = useState(null);
+  // Beside a logo the address column is too narrow for six on a phone: below the logo, reach back
+  // across the whole header row.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const column = el?.parentElement;
+    const row = column?.parentElement;
+    if (!row || typeof window === "undefined") return undefined;
+    const read = () => {
+      const c = column.getBoundingClientRect();
+      const r = row.getBoundingClientRect();
+      const offset = Math.round(c.left - r.left);
+      const top = el.getBoundingClientRect().top;
+      const clear = [...row.children].every((n) => n === column || n.getBoundingClientRect().bottom <= top + 1);
+      const next = window.innerWidth < 600 && getComputedStyle(row).display === "flex" && offset > 0 && clear ? { marginLeft: -offset, width: Math.round(r.width) } : null;
+      setReach((prev) => (prev?.marginLeft === next?.marginLeft && prev?.width === next?.width ? prev : next));
+    };
+    read();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(read);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [share?.socialTop]);
+  if (!share?.socialTop) return null;
+  return (
+    <div
+      ref={ref}
+      data-testid="menu-social-below-address"
+      onClick={(e) => e.stopPropagation()}
+      style={{ marginTop: 10, textAlign: "left", fontFamily: "system-ui, -apple-system, sans-serif", ...reach }}
+    >
+      {share.socialTop}
+    </div>
+  );
+}
+
+/** A design's own header icons: gone where the social icons replace them. */
+export function ReplacedByMenuSocial({ children }) {
+  return useContext(MenuHeaderShareContext)?.social ? null : children;
 }
 
 export default function MenuHeaderNameWithActions({
@@ -159,7 +209,7 @@ export default function MenuHeaderNameWithActions({
         }}
       >
         {share?.shareData ? (
-          shareBelowAddress ? null : <ShareMenuPill share={share} />
+          shareBelowAddress || share.social ? null : <ShareMenuPill share={share} />
         ) : (
           <>
             {leadingAction}

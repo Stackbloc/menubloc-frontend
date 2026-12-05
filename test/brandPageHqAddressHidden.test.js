@@ -110,7 +110,12 @@ test("every menu address link shows the Google Maps pin", () => {
 test("Share menu pill sits under the address on templates with an address", () => {
   const rail = read("src/components/menu-templates/MenuHeaderIconRail.jsx");
   assert.match(rail, /export function MenuHeaderShareBelowAddress\(\)/);
-  assert.match(rail, /shareBelowAddress \? null : <ShareMenuPill share=\{share\} \/>/);
+  assert.match(rail, /shareBelowAddress \|\| share\.social \? null : <ShareMenuPill share=\{share\} \/>/);
+  // 2026-12-04 (Andre): the social icons take that place, on every routed menu design.
+  assert.match(rail, /if \(share\?\.social\) return <MenuHeaderSocialSlot \/>;/);
+  for (const n of ["DarkPremium", "PremiumBistro", "ModernAsian", "RusticItalian", "BoldCasual", "Takeout", "ModernFastCasual"]) {
+    assert.match(read(`src/components/menu-templates/${n}MenuTemplate.jsx`), /<MenuHeaderSocialSlot \/>/, n);
+  }
   for (const n of ["Classic", "Fine", "EditorialCasual", "EditorialDark", "EditorialQSR", "EditorialSteakhouse", "FamilyDiner", "RefinedDark"]) {
     const src = read(`src/components/menu-templates/${n}MenuTemplate.jsx`);
     assert.match(src, /<MenuHeaderNameWithActions shareBelowAddress/, n);

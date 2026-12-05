@@ -236,7 +236,8 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
               ) : null}
               {onTheWay ? (
                 <Row
-                  label={onTheWay.label}
+                  // 2026-12-04 (Andre): just "OTW" on my own card.
+                  label="🚶 OTW"
                   until={until("on_the_way")}
                   testId="my-vibe-on-the-way"
                   onRemove={() => run(() => setRightNowVibe({ kind: null }))}

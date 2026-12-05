@@ -15,7 +15,7 @@ import { trackSocialAction, trackSocialStrip } from "../../lib/engagementTrackin
 import { FOOD_COMMENTS_HASH } from "../../lib/foodCommentsScroll.js";
 import { parseMenuItemRouteId } from "../../lib/menuItemIdentity.js";
 import { PLUM } from "../../lib/onTheWay.js";
-import { SOCIAL_ACTIONS, seenStrips } from "../../lib/socialStrip.js";
+import { SOCIAL_ACTIONS, STRIP_LOOK, seenStrips } from "../../lib/socialStrip.js";
 import DishVideoCommentSheet from "../comments/DishVideoCommentSheet.jsx";
 import AppIcon from "../icons/AppIcon.jsx";
 import InviteToEatModal from "../InviteToEatModal.jsx";
@@ -30,8 +30,10 @@ const NOT_FOR_THIS_DISH = "Not available for this dish yet.";
 /**
  * props: restaurant { id, name, slug, city, state, logoUrl }, dish { id, name, ... } | null,
  * source: social_strip subtype (menu | search | clip | deal | wall | feed | link | mealtime | profile | vibe).
+ * Restaurant profile (Andre 2026-12-04): lead = the Menu item before the six; omit = keys that don't apply;
+ * onReview = a page's own review destination.
  */
-export default function SocialStrip({ restaurant, dish = null, source = "menu", style = null }) {
+export default function SocialStrip({ restaurant, dish = null, source = "menu", style = null, lead = null, omit = null, onReview = null, followSource = "social_strip" }) {
   const { isAuthenticated } = useConsumer();
   const navigate = useNavigate();
   const location = useLocation();
@@ -46,7 +48,7 @@ export default function SocialStrip({ restaurant, dish = null, source = "menu", 
 
   const wish = useWishListEntry({ menuItemId: dishId, menuItemName: dishName, restaurantId: unsaveable ? null : rid, restaurantName });
   const like = useMenuItemLike(dishId);
-  const follow = useRestaurantFollow(dish ? null : rid, { source: "social_strip", restaurantName });
+  const follow = useRestaurantFollow(dish ? null : rid, { source: followSource, restaurantName });
   const [open, setOpen] = useState(null);
   const [note, setNote] = useState("");
 
@@ -76,7 +78,8 @@ export default function SocialStrip({ restaurant, dish = null, source = "menu", 
     else if (key === "on_the_way") {
       if (!isAuthenticated) signIn();
       else setOpen(key);
-    } else if (key === "review") setOpen(dish ? "review" : "restaurant_review");
+    } else if (key === "review" && onReview) onReview();
+    else if (key === "review") setOpen(dish ? "review" : "restaurant_review");
     else if (unsaveable) setNote(NOT_FOR_THIS_DISH);
     else if (key === "wish_list") wish.toggle();
     else if (dish) like.toggle();
@@ -94,7 +97,12 @@ export default function SocialStrip({ restaurant, dish = null, source = "menu", 
     // The strip and its windows never reach the row, sheet or backdrop behind them.
     <div style={style} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
       <div role="group" aria-label={`Social actions for ${subject}`} style={st.strip} data-testid={dish ? "social-strip-dish" : "social-strip-restaurant"}>
-        {SOCIAL_ACTIONS.map((a) => {
+        {lead ? (
+          <div style={st.action} data-testid="social-lead">
+            {lead}
+          </div>
+        ) : null}
+        {SOCIAL_ACTIONS.filter((a) => !omit?.includes(a.key)).map((a) => {
           const active = Boolean(on[a.key]);
           const fillable = a.key === "wish_list" || a.key === "fav";
           return (
@@ -161,8 +169,8 @@ const st = {
   // Its own light card, so it reads the same on light and dark menu designs. Six fit one row at 320px.
   strip: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, padding: "8px 4px", borderRadius: 14, border: `1px solid ${PLUM.border}`, background: "#fff", maxWidth: 480, width: "100%", boxSizing: "border-box", margin: "0 auto" },
   action: { display: "flex", flexDirection: "column", alignItems: "center", gap: 4, minWidth: 0, minHeight: 52, padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: "inherit" },
-  circle: { width: "clamp(30px, 9.6vw, 36px)", aspectRatio: "1", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: PLUM.soft },
+  circle: { ...STRIP_LOOK.circle, background: PLUM.soft },
   strong: { background: PLUM.fill },
-  label: { fontSize: "clamp(9.25px, 2.85vw, 10.5px)", lineHeight: "14px", color: PLUM.fill, whiteSpace: "nowrap", letterSpacing: 0, textTransform: "none" },
+  label: { ...STRIP_LOOK.label, color: PLUM.fill },
   message: { margin: "4px 0 0", fontSize: 12, textAlign: "center", color: "#B42318", background: "#fff", borderRadius: 8 },
 };

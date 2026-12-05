@@ -1,3 +1,4 @@
+import { MenuHeaderSocialSlot, ReplacedByMenuSocial } from "./MenuHeaderIconRail.jsx";
 import { Link } from "react-router-dom";
 import ShareButton from "../share/ShareButton.jsx";
 import ChipRail from "../chips/ChipRail.jsx";
@@ -159,6 +160,7 @@ export default function TakeoutMenuTemplate(ctx) {
               )}
             </div>
           </div>
+          <ReplacedByMenuSocial>
           <ShareButton
             variant="menu"
             label="Share"
@@ -167,7 +169,9 @@ export default function TakeoutMenuTemplate(ctx) {
             size="compact"
             tone="subtle"
           />
+          </ReplacedByMenuSocial>
         </div>
+        <MenuHeaderSocialSlot />
         {franchiseSlot ? <div style={{ marginTop: 10 }}>{franchiseSlot}</div> : null}
       </div>
 

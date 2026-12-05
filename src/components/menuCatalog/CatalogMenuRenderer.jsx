@@ -76,7 +76,6 @@ const MENU_BROWSER_ROW_ACTIONS = { hideDishShare: false, tapRowToAdd: true };
 const PINNED_CARD_ROW_ACTIONS = { hideDishShare: false, tapRowToAdd: true, hideRowActions: true };
 /** Where the menu opened from, for the strip's analytics. */
 const STRIP_SOURCE_BY_PIN = { "From the clip": "clip", "Matches your search": "search", Deal: "deal" };
-/** Templates without the post-header slot (allergenBannerSlot) — keep the in-row highlight instead. */
 const SCROLL_TAP_GUARD_MS = 350;
 const CANNOT_ORDER_RESTAURANT_NOTE = "This restaurant isn't taking online orders yet";
 const CANNOT_ORDER_DISH_NOTE = "This dish can't be ordered online";
@@ -777,9 +776,8 @@ export default function CatalogMenuRenderer({
       />
     );
   };
-  // No pinned card: the strip stands alone, for a highlighted dish if there is one.
+  // No pinned card: the strip sits under the address, for a highlighted dish if there is one.
   const looseStrip = pinnedMatches.length || !currentRestaurantId ? null : stripFor(subjectMatches[0] || null);
-  const stripHasNoSlot = PIN_UNSUPPORTED_MENU_STYLES.has(menuPresentationStyle);
 
   const pinnedCard = pinnedMatches.length ? (
     <section
@@ -876,7 +874,6 @@ export default function CatalogMenuRenderer({
           allergenBannerSlot: (
             <>
             {pinnedCard}
-            {stripHasNoSlot ? null : looseStrip}
             <MenuPreferencesAppliedBanner
               visible={preferenceBannerVisible}
               isFirstMenuView={isFirstMenuView}
@@ -1005,8 +1002,7 @@ export default function CatalogMenuRenderer({
           paddingBottom: 24 + Math.max(0, Number(bottomClearance) || 0),
           color: effectiveShellTextColor,
         }}>
-          {stripHasNoSlot ? looseStrip : null}
-          <MenuHeaderShareContext.Provider value={shareHeaderValue}>
+          <MenuHeaderShareContext.Provider value={{ ...shareHeaderValue, social: Boolean(pinnedMatches.length || looseStrip), socialTop: looseStrip }}>
           <MenuHeaderTrailingActionContext.Provider value={headerBookmarkAction}>
           <MenuAddressPinContext.Provider value={!addressDisplay.isBrandHq}>
           <MenuRowActionsContext.Provider value={menuBrowserRowActions}>
