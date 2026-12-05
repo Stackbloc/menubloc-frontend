@@ -116,7 +116,11 @@ export default function SocialStrip({ restaurant, dish = null, source = "menu", 
               data-testid={`social-${a.key}`}
             >
               <span style={{ ...st.circle, ...(quiet ? { background: STRIP_QUIET.circle } : a.strong ? st.strong : null) }}>
-                <AppIcon name={a.icon} size={15} color={quiet ? STRIP_QUIET.ink : a.strong ? "#ffffff" : PLUM.fill} filled={fillable && active} />
+                {a.emoji ? (
+                  <span aria-hidden="true" style={{ fontSize: 18, lineHeight: 1 }}>{a.emoji}</span>
+                ) : (
+                  <AppIcon name={a.icon} size={15} color={quiet ? STRIP_QUIET.ink : a.strong ? "#ffffff" : PLUM.fill} filled={fillable && active} />
+                )}
               </span>
               <span style={{ ...st.label, ...(quiet ? { color: STRIP_QUIET.ink } : null), fontWeight: (a.strong && !quiet) || active ? 700 : 500 }}>{a.label}</span>
             </button>

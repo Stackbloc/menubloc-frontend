@@ -50,7 +50,7 @@ const going = {
 };
 
 const wrap = (node) => render(<MemoryRouter>{node}</MemoryRouter>);
-const labels = (group) => within(group).getAllByRole("button").map((b) => b.textContent);
+const labels = (group) => within(group).getAllByRole("button").map((b) => b.textContent.replace("🚶", ""));
 
 beforeEach(() => {
   seenStrips.clear();

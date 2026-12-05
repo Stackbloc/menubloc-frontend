@@ -141,7 +141,7 @@ function testPublicProfileMenuLikeShareRail() {
   assert.match(hero, /profile-hero-phone/);
   assert.match(hero, /profile-hero-maps-address/);
   assert.doesNotMatch(hero, /profile-hero-directions/);
-  assert.match(hero, /profile-action-order/);
+  assert.doesNotMatch(hero, /profile-action-order/); // 2026-12-04 (Andre): no Order button
   assert.match(shell, /followSource=\{isFoodTruck \? "food_truck_profile" : "restaurant_profile"\}/);
   assert.match(shell, /restaurant-profile-view-menu|food-truck-view-menu/);
   assert.match(favorites, /House Favs/);
@@ -276,8 +276,8 @@ function testSharedPublicProfileShell() {
   assert.match(shell, /Located today|buildCurrentLocation/);
   assert.match(shell, /data-profile-style|buildProfileStyleRootStyle/);
   assert.match(hero, /profile-hero-actions/);
-  assert.match(hero, /canShowOrderAction/);
-  // Order in hero for restaurants; FT uses Save Contact + location.
+  // 2026-12-04 (Andre): no Order button in the hero; FT uses Save Contact + location.
+  assert.doesNotMatch(hero, /canShowOrderAction/);
   assert.match(hero, /FoodTruckCurrentLocation/);
   // View Menu / Directions / Call / Website chips removed from primary actions file.
   assert.doesNotMatch(actions, /profile-action-view-menu/);

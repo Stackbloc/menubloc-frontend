@@ -1,7 +1,7 @@
 /**
  * Shared public-profile hero: cover/banner + logo + name + contact under the name
  * + hours on the right of the green box (stacked on mobile).
- * Under the address (2026-12-04): Menu · Invite · On the Way · Share · Review · Wish List · Fav.
+ * Last, after all of those (2026-12-04): Menu · Invite · On the Way · Share · Review · Wish List · Fav.
  * Phone stays as text under the name — not a Call icon in the rail.
  */
 import { Link } from "react-router-dom";
@@ -10,7 +10,6 @@ import FoodTruckCurrentLocation from "./FoodTruckCurrentLocation.jsx";
 import {
   LogoMark,
   PROFILE_CONTENT_MAX,
-  canShowOrderAction,
   formatWeeklyHoursRows,
 } from "./profilePrimitives.jsx";
 import AddMenuAction from "../../AddMenuAction.jsx";
@@ -127,7 +126,6 @@ export default function ProfileHero({
       </span>
     ) : null;
   const cuisineLabel = metaBits[0] || "";
-  const showOrder = profileType !== "food_truck" && canShowOrderAction(profile, menuHref);
   const showAddMenu = profileType !== "dining_hall" && canShowAddMenu(addMenuRestaurant);
   const callHref = phone ? `tel:${String(phone).replace(/\s+/g, "")}` : "";
   const mapsHref =
@@ -275,19 +273,20 @@ export default function ProfileHero({
       <span style={{ ...STRIP_LOOK.label, color: STRIP_QUIET.ink, fontWeight: 500 }}>Menu</span>
     </Link>
   ) : null;
-  // 2026-12-04 (Andre): whatever contact a profile shows — a food truck's posted or home location
-  // included — sits above the icons.
+  // 2026-12-04 (Andre): all the restaurant's vitals — hours included — sit above the social icons.
   const infoAbove =
     (showRestaurantContact && (hasAddress || phone || website)) ||
     (isFoodTruck && Boolean(phone || website)) ||
     showFoodTruckHomeAddress ||
-    (isFoodTruck && Boolean(foodTruckLocation?.hasPostedLocation));
+    (isFoodTruck && Boolean(foodTruckLocation?.hasPostedLocation)) ||
+    hoursRows.length > 0 ||
+    commentedItems.length > 0;
   const socialActions = restaurantId ? (
     <div
       data-testid="profile-hero-actions"
       // Without an address above them, extra room keeps the icons clear of the logo.
-      // As wide as the strip itself, so its left edge lines up with the text above.
-      style={{ marginTop: isMobile && !infoAbove ? 40 : 14, marginLeft: isMobile ? -(LOGO_SIZE + IDENTITY_GAP) : 0, maxWidth: 400 }}
+      // The hero's last block: on phones it reaches back under the logo to the full width.
+      style={{ marginTop: isMobile && !infoAbove ? 40 : 16, marginLeft: isMobile ? -(LOGO_SIZE + IDENTITY_GAP) : 0, maxWidth: 400 }}
     >
       <SocialStrip
         restaurant={{ id: restaurantId, name, slug: profile?.slug || "", city: profile?.city || "", state: profile?.state || profile?.region || "", logoUrl }}
@@ -306,21 +305,10 @@ export default function ProfileHero({
     </div>
   ) : null;
 
-  // 2026-12-04 (Andre): on phones this follows the icons, so nothing splits name, type and address.
-  const extraActions = showOrder || saveContactControl ? (
-            <div style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-              {/* 2026-12-04: says "Order" in words; as a bare ≡ it read as a second Menu icon. */}
-              {showOrder ? (
-                <Link
-                  to={menuHref}
-                  data-testid="profile-action-order"
-                  style={{ display: "inline-flex", alignItems: "center", minHeight: 30, padding: "0 12px", borderRadius: 8, border: "1px solid rgba(250,250,249,0.5)", background: "rgba(0,0,0,0.32)", color: ink, fontSize: 13, fontWeight: 700, textDecoration: "none" }}
-                >
-                  Order
-                </Link>
-              ) : null}
-              {saveContactControl || null}
-            </div>
+  // 2026-12-04 (Andre): no Order button here — the Menu icon opens the menu. Save contact sits by the
+  // number it saves on phones, beside the name on computers.
+  const extraActions = saveContactControl ? (
+    <div style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0 }}>{saveContactControl}</div>
   ) : null;
 
   const identityLeft = (
@@ -609,6 +597,7 @@ export default function ProfileHero({
             }}
           >
             {phone ? (
+              <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <a
                 href={callHref}
                 data-testid="profile-hero-phone"
@@ -616,6 +605,8 @@ export default function ProfileHero({
               >
                 {phoneLabel}
               </a>
+              {isMobile ? saveContactControl : null}
+              </span>
             ) : null}
             {website ? (
               <a
@@ -672,13 +663,11 @@ export default function ProfileHero({
           </div>
         ) : null}
 
-        {/* 2026-12-04 (Andre): address, phone and website stay together; the social icons follow them,
-            Menu first. On phones they reach back under the logo to the full width. */}
-        {socialActions}
-        {isMobile && !(isFoodTruck && phone) && extraActions ? <div style={{ marginTop: 10 }}>{extraActions}</div> : null}
-
+        {isMobile && !phone ? extraActions : null}
         {isMobile ? hoursPanel : null}
         {commentedPanel}
+        {/* 2026-12-04 (Andre): vitals first, in one section; then the social choices, last. */}
+        {isMobile ? socialActions : null}
       </div>
     </div>
   );
@@ -748,6 +737,7 @@ export default function ProfileHero({
             {identityLeft}
             {!isMobile ? hoursPanel : null}
           </div>
+          {isMobile ? null : socialActions}
         </div>
       </div>
     </header>
