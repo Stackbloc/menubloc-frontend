@@ -307,3 +307,35 @@ describe("MyVibeCard: Treat me / My treat", () => {
     await waitFor(() => expect(api.setRightNowVibe).toHaveBeenCalledWith({ kind: null }));
   });
 });
+
+// 2026-12-05 (Andre: "make sure My Vibe status updates without delay").
+describe("MyVibeCard: no delay", () => {
+  it("a vibe shows on the click, before the server answers; a failed save puts it back", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const morning = new Date();
+    morning.setHours(9, 0, 0, 0); // coffee is offered until 5 PM
+    vi.setSystemTime(morning);
+    try {
+      let fail;
+      api.postUpFor.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+      render(<MyVibeCard discover="connects" />);
+      fireEvent.click(await screen.findByTestId("my-vibe-quick-coffee"));
+      expect(screen.getByTestId(`my-vibe-upfor-${today}-coffee`)).toBeTruthy();
+      fail(new Error("Try again."));
+      expect(await screen.findByTestId("availability-error")).toBeTruthy();
+      expect(screen.queryByTestId(`my-vibe-upfor-${today}-coffee`)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("the saved answer shows without waiting for the plans list", async () => {
+    render(<MyVibeCard discover="connects" />);
+    fireEvent.click(await screen.findByTestId("my-vibe-set-treat_me"));
+    api.listMySocialPlans.mockImplementation(() => new Promise(() => {}));
+    api.setRightNowVibe.mockResolvedValueOnce(avail({ treat_vibe: "treat_me", active_vibe: { kind: "treat_me", label: "😋 Treat me", until: new Date(Date.now() + 3600e3).toISOString() } }));
+    fireEvent.click(screen.getByTestId("vibe-set"));
+    expect(screen.getByTestId("my-vibe-treat_me")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText("Saving…")).toBeNull());
+  });
+});

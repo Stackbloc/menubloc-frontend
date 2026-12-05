@@ -60,6 +60,7 @@ import { searchReportPlaces } from "../../../lib/foodActivityApi.js";
 import { AppDiscoverabilityCard } from "./AppProfileCards.jsx";
 import OnTheWayModal from "../../../components/social/OnTheWayModal.jsx";
 import { onTheWayLabel } from "../../../lib/onTheWay.js";
+import { withoutHungry, withoutSocial, withoutUpFor, withSlot, withUpFor } from "../../../lib/vibeNow.js";
 
 const C = {
   accent: "#0f7a24",
@@ -99,12 +100,16 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
     return { a, plans, circ };
   }, []);
 
+  // 2026-12-05: a read that started before a tap must not bring the old vibe back.
+  const edits = useRef(0);
+
   useEffect(() => {
     let alive = true;
+    const at = edits.current;
     loadAll()
       .then(({ a, plans, circ }) => {
         if (!alive) return;
-        setState(a);
+        if (at === edits.current) setState(a);
         if (plans) setHomes(plans);
         if (circ) setCircles(circ);
       })
@@ -124,18 +129,36 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
     setHomeWho(null);
   }
 
-  async function run(change, blockedText = null) {
+  function show(a) {
+    edits.current += 1;
+    setState(a);
+    setNow(Date.now());
+  }
+
+  /**
+   * 2026-12-05 (Andre: "My Vibe status updates without delay"): with `preview`, the new vibe shows on
+   * the click itself; the save runs behind it and a failure puts the old one back. The server's answer
+   * is shown as soon as it lands and never waits on the plans or circles lists.
+   */
+  async function run(change, blockedText = null, preview = null) {
     setBusy(true);
     setError("");
     setBlocked(null);
-    try {
-      await change();
-      const { a, plans } = await loadAll();
-      setState(a);
-      if (plans) setHomes(plans);
-      setNow(Date.now());
+    const before = state;
+    if (preview && before) {
+      show(preview(before));
       closePanel();
+    }
+    try {
+      const result = await change();
+      // The vibe and pause saves answer with the new state; the others are read back.
+      show(parseAvailability(result) || (await getAvailability().then(parseAvailability)));
+      closePanel();
+      listMySocialPlans("upcoming")
+        .then((r) => setHomes(atHomePlans(r)))
+        .catch(() => {});
     } catch (err) {
+      if (preview && before) show(before);
       setError(err?.message || "Something went wrong. Try again.");
       const code = err?.payload?.code || err?.code;
       if (blockedText && code) setBlocked({ code, text: blockedText });
@@ -175,7 +198,8 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
       setPanel("hungry");
       return;
     }
-    void run(() => setRightNowVibe(choice), choice.kind === "custom" ? choice.text : null);
+    // My own words wait for CK's answer; the others show right away.
+    void run(() => setRightNowVibe(choice), choice.kind === "custom" ? choice.text : null, choice.kind === "custom" ? null : withSlot(choice.kind, { hours: choice.hours }));
   }
 
   return (
@@ -221,7 +245,7 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
                   color={C.hungry}
                   testId="my-vibe-hungry"
                   onChange={() => openVibe("hungry")}
-                  onRemove={() => run(() => clearHungryNow())}
+                  onRemove={() => run(() => clearHungryNow(), null, withoutHungry)}
                   busy={busy}
                 />
               ) : null}
@@ -231,7 +255,7 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
                   until={until("feeling_social")}
                   testId="my-vibe-social"
                   onChange={() => openVibe("feeling_social")}
-                  onRemove={() => run(() => setAvailability({ feeling_social: false }))}
+                  onRemove={() => run(() => setAvailability({ feeling_social: false }), null, withoutSocial)}
                   busy={busy}
                 />
               ) : null}
@@ -241,7 +265,7 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
                   label={onTheWay.onTheWay ? onTheWayLabel(onTheWay.onTheWay) : onTheWay.label}
                   until={until("on_the_way")}
                   testId="my-vibe-on-the-way"
-                  onRemove={() => run(() => setRightNowVibe({ kind: null }))}
+                  onRemove={() => run(() => setRightNowVibe({ kind: null }), null, withSlot(null))}
                   busy={busy}
                 />
               ) : null}
@@ -251,7 +275,7 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
                   until={until(treat.kind)}
                   testId={`my-vibe-${treat.kind}`}
                   onChange={() => openVibe(treat.kind)}
-                  onRemove={() => run(() => setRightNowVibe({ kind: null }))}
+                  onRemove={() => run(() => setRightNowVibe({ kind: null }), null, withSlot(null))}
                   busy={busy}
                 />
               ) : null}
@@ -261,7 +285,7 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
                   until={until("custom")}
                   testId="my-vibe-custom"
                   onChange={() => openVibe("custom", custom.label)}
-                  onRemove={() => run(() => setRightNowVibe({ kind: null }))}
+                  onRemove={() => run(() => setRightNowVibe({ kind: null }), null, withSlot(null))}
                   busy={busy}
                 />
               ) : null}
@@ -273,7 +297,7 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
                   changeTestId={`my-vibe-upfor-change-${u.date}-${u.window}`}
                   // Only today's Happy Hour has something to change (where); the rest is Remove.
                   onChange={u.window === "happy_hour" && u.date === today ? () => (closePanel(), setPanel("hh")) : undefined}
-                  onRemove={() => run(() => clearUpFor(u.window, u.date === today ? null : u.date))}
+                  onRemove={() => run(() => clearUpFor(u.window, u.date === today ? null : u.date), null, withoutUpFor(u.date, [u.window]))}
                   busy={busy}
                 />
               ))}
@@ -298,8 +322,8 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
                 onOnTheWay={() => (closePanel(), setOtwOpen(true))}
               />
             ) : null}
-            {panel === "hungry" ? <HungryFor busy={busy} onSet={(food) => run(() => postHungryNow(food, hungryHours))} /> : null}
-            {otwOpen ? <OnTheWayModal onClose={() => setOtwOpen(false)} onChanged={() => run(async () => {})} /> : null}
+            {panel === "hungry" ? <HungryFor busy={busy} onSet={(food) => run(() => postHungryNow(food, hungryHours), null, withSlot("hungry", { hours: hungryHours, food }))} /> : null}
+            {otwOpen ? <OnTheWayModal onClose={() => setOtwOpen(false)} onChanged={(saved) => run(async () => saved)} /> : null}
             {!state.hungry ? (
               <Choice label="Hungry now" action="Set ›" busy={busy} onClick={() => openVibe("hungry")} testId="my-vibe-set-hungry" />
             ) : null}
@@ -310,10 +334,10 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
             {mealsAheadToday(now)
               .filter((m) => !upToday.has(m))
               .map((m) => (
-                <Choice key={m} label={`Up for ${MEAL_NAMES[m].toLowerCase()}`} action="Set ›" busy={busy} onClick={() => run(() => postUpFor(m, null))} testId={`my-vibe-quick-${m}`} />
+                <Choice key={m} label={`Up for ${MEAL_NAMES[m].toLowerCase()}`} action="Set ›" busy={busy} onClick={() => run(() => postUpFor(m, null), null, withUpFor(today, [m]))} testId={`my-vibe-quick-${m}`} />
               ))}
             {!upToday.has("coffee") && minutesNow < COFFEE_ENDS ? (
-              <Choice label="Up for coffee" action="Set ›" busy={busy} onClick={() => run(() => postUpFor("coffee", null))} testId="my-vibe-quick-coffee" />
+              <Choice label="Up for coffee" action="Set ›" busy={busy} onClick={() => run(() => postUpFor("coffee", null), null, withUpFor(today, ["coffee"]))} testId="my-vibe-quick-coffee" />
             ) : null}
             {!upToday.has("happy_hour") && minutesNow < HAPPY_HOUR_ENDS ? (
               <Choice
@@ -324,7 +348,7 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
                 testId="my-vibe-quick-happy_hour"
               />
             ) : null}
-            {panel === "hh" ? <HappyHourWhere place={hhToday?.place ?? null} busy={busy} onPick={(place) => run(() => postHappyHour(place))} /> : null}
+            {panel === "hh" ? <HappyHourWhere place={hhToday?.place ?? null} busy={busy} onPick={(place) => run(() => postHappyHour(place), null, withUpFor(today, ["happy_hour"], place))} /> : null}
             <Choice label="Eating at home" action={panel === "home" ? "Close" : "Pick ›"} busy={busy} onClick={() => (panel === "home" ? closePanel() : (closePanel(), setPanel("home")))} testId="my-vibe-set-home" />
             {panel === "home" ? (
               <div style={st.panel} data-testid="my-vibe-home-sheet">
