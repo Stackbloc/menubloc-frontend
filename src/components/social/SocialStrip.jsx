@@ -116,7 +116,7 @@ export default function SocialStrip({ restaurant, dish = null, source = "menu", 
               data-testid={`social-${a.key}`}
             >
               <span style={{ ...st.circle, ...(a.strong ? st.strong : null) }}>
-                <AppIcon name={a.icon} size={18} color={a.strong ? "#ffffff" : PLUM.fill} filled={fillable && active} />
+                <AppIcon name={a.icon} size={15} color={a.strong ? "#ffffff" : PLUM.fill} filled={fillable && active} />
               </span>
               <span style={{ ...st.label, fontWeight: a.strong || active ? 700 : 500 }}>{a.label}</span>
             </button>
@@ -167,8 +167,8 @@ export default function SocialStrip({ restaurant, dish = null, source = "menu", 
 
 const st = {
   // Its own light card, so it reads the same on light and dark menu designs. Six fit one row at 320px.
-  strip: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, padding: "8px 4px", borderRadius: 14, border: `1px solid ${PLUM.border}`, background: "#fff", maxWidth: 480, width: "100%", boxSizing: "border-box", margin: "0 auto" },
-  action: { display: "flex", flexDirection: "column", alignItems: "center", gap: 4, minWidth: 0, minHeight: 52, padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: "inherit" },
+  strip: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, padding: "6px 6px", borderRadius: 12, border: `1px solid ${PLUM.border}`, background: "#fff", maxWidth: 400, width: "100%", boxSizing: "border-box", margin: "0 auto" },
+  action: { display: "flex", flexDirection: "column", alignItems: "center", gap: 3, minWidth: 0, minHeight: 44, padding: 0, border: "none", background: "none", cursor: "pointer", fontFamily: "inherit" },
   circle: { ...STRIP_LOOK.circle, background: PLUM.soft },
   strong: { background: PLUM.fill },
   label: { ...STRIP_LOOK.label, color: PLUM.fill },

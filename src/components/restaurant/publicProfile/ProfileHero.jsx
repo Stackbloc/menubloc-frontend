@@ -21,6 +21,7 @@ import { STRIP_LOOK } from "../../../lib/socialStrip.js";
 import { canShowAddMenu } from "../../../lib/addMenuContribution.js";
 import { appendMenuHighlightQuery } from "../../share/shareUtils.js";
 import { formatWebsiteHostLabel } from "../../../lib/formatWebsiteHostLabel.js";
+import { formatPhoneDisplay } from "../../../lib/restaurantInformationSchema.js";
 import {
   normalizeBillboardImageFit,
   resolveBillboardDisplayImageUrl,
@@ -135,6 +136,9 @@ export default function ProfileHero({
       ? foodTruckLocation?.directionsUrl || directionsUrl || ""
       : directionsUrl || "";
   const websiteLabel = formatWebsiteHostLabel(websiteRaw || website);
+  // US numbers read (213) 555-0100; anything else stays as entered (the formatter keeps only 10 digits).
+  const phoneDigits = String(phone || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+  const phoneLabel = phoneDigits.length === 10 ? formatPhoneDisplay(phoneDigits) : phone;
   const isFoodTruck = profileType === "food_truck";
   const hoursTimezone =
     profile?.timezone || profile?.restaurant_timezone || null;
@@ -265,18 +269,26 @@ export default function ProfileHero({
       <span style={{ ...STRIP_LOOK.label, color: PLUM.fill, fontWeight: 500 }}>Add menu</span>
     </>
   ) : menuHref ? (
-    <Link to={menuHref} data-testid={viewMenuTestId} aria-label="View menu" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textDecoration: "none" }}>
+    <Link to={menuHref} data-testid={viewMenuTestId} aria-label="View menu" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, textDecoration: "none" }}>
       <span style={{ ...STRIP_LOOK.circle, background: PLUM.soft }}>
-        <AppIcon name="menu" size={18} color={PLUM.fill} />
+        <AppIcon name="menu" size={15} color={PLUM.fill} />
       </span>
       <span style={{ ...STRIP_LOOK.label, color: PLUM.fill, fontWeight: 500 }}>Menu</span>
     </Link>
   ) : null;
+  // 2026-12-04 (Andre): whatever contact a profile shows — a food truck's posted or home location
+  // included — sits above the icons.
+  const infoAbove =
+    (showRestaurantContact && (hasAddress || phone || website)) ||
+    (isFoodTruck && Boolean(phone || website)) ||
+    showFoodTruckHomeAddress ||
+    (isFoodTruck && Boolean(foodTruckLocation?.hasPostedLocation));
   const socialActions = restaurantId ? (
     <div
       data-testid="profile-hero-actions"
       // Without an address above them, extra room keeps the icons clear of the logo.
-      style={{ marginTop: isMobile && !(showRestaurantContact && hasAddress) ? 40 : 10, marginLeft: isMobile ? -(LOGO_SIZE + IDENTITY_GAP) : 0, maxWidth: 520 }}
+      // As wide as the strip itself, so its left edge lines up with the text above.
+      style={{ marginTop: isMobile && !infoAbove ? 40 : 14, marginLeft: isMobile ? -(LOGO_SIZE + IDENTITY_GAP) : 0, maxWidth: 400 }}
     >
       <SocialStrip
         restaurant={{ id: restaurantId, name, slug: profile?.slug || "", city: profile?.city || "", state: profile?.state || profile?.region || "", logoUrl }}
@@ -292,6 +304,23 @@ export default function ProfileHero({
         }
       />
     </div>
+  ) : null;
+
+  // 2026-12-04 (Andre): on phones this follows the icons, so nothing splits name, type and address.
+  const extraActions = showOrder || saveContactControl ? (
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+              {/* 2026-12-04: says "Order" in words; as a bare ≡ it read as a second Menu icon. */}
+              {showOrder ? (
+                <Link
+                  to={menuHref}
+                  data-testid="profile-action-order"
+                  style={{ display: "inline-flex", alignItems: "center", minHeight: 30, padding: "0 12px", borderRadius: 8, border: "1px solid rgba(250,250,249,0.5)", background: "rgba(0,0,0,0.32)", color: ink, fontSize: 13, fontWeight: 700, textDecoration: "none" }}
+                >
+                  Order
+                </Link>
+              ) : null}
+              {saveContactControl || null}
+            </div>
   ) : null;
 
   const identityLeft = (
@@ -338,21 +367,7 @@ export default function ProfileHero({
             {name}
           </h1>
           </div>
-          {showOrder || saveContactControl ? (
-            <div style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-              {/* 2026-12-04: says "Order" in words; as a bare ≡ it read as a second Menu icon. */}
-              {showOrder ? (
-                <Link
-                  to={menuHref}
-                  data-testid="profile-action-order"
-                  style={{ display: "inline-flex", alignItems: "center", minHeight: 30, padding: "0 12px", borderRadius: 8, border: "1px solid rgba(250,250,249,0.5)", background: "rgba(0,0,0,0.32)", color: ink, fontSize: 13, fontWeight: 700, textDecoration: "none" }}
-                >
-                  Order
-                </Link>
-              ) : null}
-              {saveContactControl || null}
-            </div>
-          ) : null}
+          {isMobile ? null : extraActions}
         </div>
 
         {businessTypeLabel ? (
@@ -513,47 +528,6 @@ export default function ProfileHero({
           )
         ) : null}
 
-        {/* 2026-12-04 (Andre): the social icons under the address, Menu first, in place of the old
-            hero icons. On phones they reach back under the logo to the full width. */}
-        {socialActions}
-
-        {showRestaurantContact && (phone || website) ? (
-          <div
-            data-testid="profile-hero-contact"
-            style={{
-              marginTop: 8,
-              display: "flex",
-              flexDirection: "column",
-              gap: 4,
-              fontSize: 14,
-              lineHeight: 1.4,
-              color: muted,
-              paddingLeft: hasAddress ? 24 : 0,
-            }}
-          >
-            {phone ? (
-              <a
-                href={callHref}
-                data-testid="profile-hero-phone"
-                style={{ color: linkColor, textDecoration: "none", fontWeight: 600 }}
-              >
-                {phone}
-              </a>
-            ) : null}
-            {website ? (
-              <a
-                href={website}
-                target="_blank"
-                rel="noreferrer"
-                data-testid="profile-hero-website"
-                style={{ color: linkColor, textDecoration: "none", fontWeight: 600 }}
-              >
-                {websiteLabel} ↗
-              </a>
-            ) : null}
-          </div>
-        ) : null}
-
         {profileType === "food_truck" && foodTruckLocation?.hasPostedLocation ? (
           <FoodTruckCurrentLocation
             locationText={foodTruckLocation.text || ""}
@@ -620,11 +594,49 @@ export default function ProfileHero({
           </div>
         ) : null}
 
+        {showRestaurantContact && (phone || website) ? (
+          <div
+            data-testid="profile-hero-contact"
+            style={{
+              marginTop: 4,
+              display: "flex",
+              flexDirection: "column",
+              gap: 4,
+              fontSize: 14,
+              lineHeight: 1.4,
+              color: muted,
+              paddingLeft: hasAddress ? 24 : 0,
+            }}
+          >
+            {phone ? (
+              <a
+                href={callHref}
+                data-testid="profile-hero-phone"
+                style={{ color: linkColor, textDecoration: "none", fontWeight: 600 }}
+              >
+                {phoneLabel}
+              </a>
+            ) : null}
+            {website ? (
+              <a
+                href={website}
+                target="_blank"
+                rel="noreferrer"
+                data-testid="profile-hero-website"
+                style={{ color: linkColor, textDecoration: "none", fontWeight: 600 }}
+              >
+                {websiteLabel} ↗
+              </a>
+            ) : null}
+          </div>
+        ) : null}
+
         {profileType === "food_truck" && (phone || website) ? (
           <div
             data-testid="food-truck-contact"
             style={{
-              marginTop: 8,
+              paddingLeft: showFoodTruckHomeAddress ? 24 : 0,
+              marginTop: 4,
               display: "flex",
               flexDirection: "column",
               gap: 4,
@@ -634,13 +646,17 @@ export default function ProfileHero({
             }}
           >
             {phone ? (
+              // Save contact sits by the number it saves.
+              <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <a
                 href={callHref}
                 data-testid="food-truck-hero-phone"
                 style={{ color: linkColor, textDecoration: "none", fontWeight: 600 }}
               >
-                {phone}
+                {phoneLabel}
               </a>
+              {isMobile ? saveContactControl : null}
+              </span>
             ) : null}
             {website ? (
               <a
@@ -655,6 +671,11 @@ export default function ProfileHero({
             ) : null}
           </div>
         ) : null}
+
+        {/* 2026-12-04 (Andre): address, phone and website stay together; the social icons follow them,
+            Menu first. On phones they reach back under the logo to the full width. */}
+        {socialActions}
+        {isMobile && !(isFoodTruck && phone) && extraActions ? <div style={{ marginTop: 10 }}>{extraActions}</div> : null}
 
         {isMobile ? hoursPanel : null}
         {commentedPanel}
@@ -677,8 +698,9 @@ export default function ProfileHero({
         justifyContent: "flex-end",
         minHeight: isMobile ? 260 : 340,
         // 2026-12-04: dark behind a fitted banner, so the white name stays readable above the photo.
+        // The shade runs to the top: busy photos (signs) were showing through the address.
         backgroundColor: "#292524",
-        backgroundImage: `linear-gradient(to top, rgba(28,25,23,0.78) 0%, rgba(28,25,23,0.28) 48%, transparent 72%), url(${JSON.stringify(
+        backgroundImage: `linear-gradient(to top, rgba(28,25,23,0.86) 0%, rgba(28,25,23,0.68) 62%, rgba(28,25,23,0.46) 100%), url(${JSON.stringify(
           String(resolvedBannerUrl)
         )})`,
         backgroundSize: bannerBackgroundSize,

@@ -286,7 +286,11 @@ test("Detail action rail order includes Invite after Share and Comment after Inv
 test("Restaurant profile hero is Menu, then the social icons, under the address", () => {
   const hero = read("src/components/restaurant/publicProfile/ProfileHero.jsx");
   assert.match(hero, /<SocialStrip[\s\S]*source="profile"[\s\S]*lead=\{menuLead\}/);
-  assert.ok(hero.indexOf("{socialActions}") > hero.indexOf('data-testid="profile-hero-maps-address"'));
+  // Andre 2026-12-04: every kind of address, phone and website stay together, above the icons.
+  const at = hero.indexOf("{socialActions}");
+  for (const above of ['data-testid="profile-hero-maps-address"', "<FoodTruckCurrentLocation", 'data-testid="food-truck-home-address"', 'data-testid="profile-hero-contact"', 'data-testid="food-truck-contact"']) {
+    assert.ok(hero.indexOf(above) > 0 && hero.indexOf(above) < at, above);
+  }
   for (const old of ["InviteToEatButton", "FollowRestaurantButton", "WishListRestaurantButton", "ShareButton"]) {
     assert.ok(!hero.includes(old), old);
   }

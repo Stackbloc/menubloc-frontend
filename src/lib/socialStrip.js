@@ -10,8 +10,8 @@ export const SOCIAL_ACTIONS = [
 
 /** The strip's circle and label, for a leading item (the profile's Menu) drawn to match. */
 export const STRIP_LOOK = {
-  circle: { width: "clamp(28px, 9.2vw, 36px)", aspectRatio: "1", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" },
-  label: { fontSize: "clamp(9px, 2.7vw, 10.5px)", lineHeight: "14px", whiteSpace: "nowrap", letterSpacing: 0, textTransform: "none" },
+  circle: { width: "clamp(24px, 7.8vw, 30px)", aspectRatio: "1", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" },
+  label: { fontSize: "clamp(9px, 2.6vw, 10px)", lineHeight: "13px", whiteSpace: "nowrap", letterSpacing: 0, textTransform: "none" },
 };
 
 /** Strips already counted: once per restaurant:dish:source per page load. */

@@ -91,6 +91,7 @@ export function MenuHeaderSocialSlot() {
   const share = useContext(MenuHeaderShareContext);
   const ref = useRef(null);
   const [reach, setReach] = useState(null);
+  const [centered, setCentered] = useState(false);
   // Beside a logo the address column is too narrow for six on a phone: below the logo, reach back
   // across the whole header row.
   useLayoutEffect(() => {
@@ -99,6 +100,8 @@ export function MenuHeaderSocialSlot() {
     const row = column?.parentElement;
     if (!row || typeof window === "undefined") return undefined;
     const read = () => {
+      const look = getComputedStyle(column);
+      setCentered(look.textAlign === "center" || (look.flexDirection === "column" && look.alignItems === "center"));
       const c = column.getBoundingClientRect();
       const r = row.getBoundingClientRect();
       const offset = Math.round(c.left - r.left);
@@ -121,7 +124,8 @@ export function MenuHeaderSocialSlot() {
       onClick={(e) => e.stopPropagation()}
       style={{ marginTop: 10, textAlign: "left", fontFamily: "system-ui, -apple-system, sans-serif", ...reach }}
     >
-      {share.socialTop}
+      {/* The strip lines up with the address above it. */}
+      <div style={{ maxWidth: 400, margin: centered ? "0 auto" : 0 }}>{share.socialTop}</div>
     </div>
   );
 }
