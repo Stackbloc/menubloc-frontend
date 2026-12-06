@@ -12,6 +12,8 @@ import {
   updateKnowledgeBotJob,
   uploadKnowledgeBotEvidence,
 } from "../../lib/ownerApi.js";
+import MenuAddChoices from "./MenuAddChoices.jsx";
+import MenuRestorePanel from "./MenuRestorePanel.jsx";
 
 /**
  * Menubot (formerly Knowledge Bot) — three steps:
@@ -399,6 +401,10 @@ export default function OwnerKnowledgeBot() {
   const [form, setForm] = useState(EMPTY_FORM);
   // Until the admin ticks/unticks "Update prices", notes like "update prices" decide it.
   const [updateModeTouched, setUpdateModeTouched] = useState(false);
+  // 2026-12-07 (Vistango): where added dishes go (saved on the job's scope when Publish is pressed).
+  const [addChoices, setAddChoices] = useState({ add_mode: "", tab_name: "", existing_tab_name: "", replace_confirmed: false });
+  const [placementInfo, setPlacementInfo] = useState(null);
+  const patchAddChoices = useCallback((patch) => setAddChoices((c) => ({ ...c, ...patch })), []);
 
   const setField = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const setNotes = (e) => {
@@ -434,6 +440,12 @@ export default function OwnerKnowledgeBot() {
         row.scope?.update_mode || (PRICE_NOTE_PATTERN.test(row.admin_notes || "") ? "prices" : "menu"),
       price_scope:
         row.scope?.price_scope || (LA_STORES_NOTE_PATTERN.test(row.admin_notes || "") ? "los-angeles" : "store"),
+    });
+    setAddChoices({
+      add_mode: row.scope?.add_mode || "",
+      tab_name: row.scope?.tab_name || "",
+      existing_tab_name: row.scope?.existing_tab_name || "",
+      replace_confirmed: row.scope?.replace_confirmed === true,
     });
   }, []);
 
@@ -610,6 +622,19 @@ export default function OwnerKnowledgeBot() {
   async function handlePublish() {
     await run("publish", async () => {
       try {
+        // Save where the dishes go before Menubot starts (the server follows the job's scope).
+        if (addChoicesActive) {
+          const saved = await updateKnowledgeBotJob(jobId, {
+            scope: {
+              ...(job?.job?.scope || {}),
+              add_mode: addChoices.add_mode || placementInfo?.default_mode || "add",
+              tab_name: String(addChoices.tab_name || "").trim(),
+              existing_tab_name: String(addChoices.existing_tab_name || "").trim(),
+              replace_confirmed: addChoices.add_mode === "replace" && addChoices.replace_confirmed === true,
+            },
+          });
+          if (saved?.job) setJob((prev) => ({ ...(prev || {}), job: saved.job }));
+        }
         await applyKnowledgeBotJob(jobId, { confirm_large: confirmLarge });
       } finally {
         // A failed publish also records its reason on the job — show it either way.
@@ -662,10 +687,19 @@ export default function OwnerKnowledgeBot() {
   const fanoutRunning = fanoutProgress?.status === "running";
   // Chain stores use the chain's menu and price updates have their own list; everything else can be corrected.
   const canEditMenu = !published && !pricePlan && !chainStore && !isFranchise && row?.status !== "applying";
+  // 2026-12-07 (Vistango): a restaurant that already shows a menu gets the "where should these dishes go?" choice.
+  const addChoicesEligible = !published && !pricePlan && !chainStore && !isFranchise && items.length > 0 && Boolean(row?.restaurant_id);
+  const addChoicesActive = addChoicesEligible && Boolean(placementInfo?.has_menu);
+  const effectiveAddMode = addChoices.add_mode || placementInfo?.default_mode || "add";
+  const addChoicesBlocked =
+    addChoicesActive &&
+    ((effectiveAddMode === "tab" && !String(addChoices.tab_name || "").trim()) ||
+      (effectiveAddMode === "replace" && addChoices.replace_confirmed !== true));
   const publishBlocked =
     applying ||
     (pricePlan ? !priceChangeCount : !items.length && !isFranchise) ||
     needsRestaurantChoice ||
+    addChoicesBlocked ||
     (preview.requires_confirmation && !confirmLarge);
   useEffect(() => {
     if (!jobId || !(applying || fanoutRunning)) return undefined;
@@ -911,6 +945,11 @@ export default function OwnerKnowledgeBot() {
                     ) : (
                       <>
                         <strong>Published.</strong> The menu is live.
+                        {(() => {
+                          const place = (applyResult.updated || []).find((u) => u.entity === "menu_placement" && u.menu_name);
+                          if (!place) return null;
+                          return ` Added to “${place.menu_name}”${place.tab?.sections?.length ? `, with its own tab “${place.tab.label}”` : ""}${place.mode === "replace" ? `; ${place.hidden || 0} earlier dishes were hidden` : "; the dishes already there were not touched"}${place.restore_point_id ? `. Restore point #${place.restore_point_id} was saved first.` : "."}`;
+                        })()}
                       </>
                     );
                   })()}
@@ -1019,6 +1058,17 @@ export default function OwnerKnowledgeBot() {
               </Notice>
             )}
 
+            {addChoicesEligible ? (
+              <MenuAddChoices
+                restaurantId={row.restaurant_id}
+                dishCount={items.length}
+                value={addChoices}
+                onChange={patchAddChoices}
+                onInfo={setPlacementInfo}
+                disabled={Boolean(busy) || applying}
+              />
+            ) : null}
+
             {preview.requires_confirmation && !published ? (
               <label style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 14, fontSize: 13 }}>
                 <input type="checkbox" checked={confirmLarge} onChange={(e) => setConfirmLarge(e.target.checked)} />
@@ -1049,9 +1099,17 @@ export default function OwnerKnowledgeBot() {
                         : `Update ${priceChangeCount} price${priceChangeCount === 1 ? "" : "s"}`
                       : chainStore?.ready
                         ? `Publish ${chainStore.chain_name} menu to this store (${items.length} items)`
-                        : items.length
-                          ? `Publish ${items.length} items`
-                          : "Publish"}
+                        : addChoicesActive && items.length
+                          ? effectiveAddMode === "replace"
+                            ? `Replace the menu with ${items.length} items`
+                            : effectiveAddMode === "tab"
+                              ? `Add ${items.length} items as a new tab`
+                              : effectiveAddMode === "add"
+                                ? `Add ${items.length} items to “${placementInfo.target_menu?.name || "the menu"}”`
+                                : `Publish ${items.length} items`
+                          : items.length
+                            ? `Publish ${items.length} items`
+                            : "Publish"}
                 </button>
               )}
               {canEditMenu && !editingMenu ? (
@@ -1065,6 +1123,8 @@ export default function OwnerKnowledgeBot() {
                 </button>
               ) : null}
             </div>
+
+            <MenuRestorePanel restaurantId={row?.restaurant_id || applyResult?.restaurant_id || null} refreshKey={published ? 1 : 0} />
 
             <details style={{ marginTop: 20 }}>
               <summary style={{ cursor: "pointer", fontSize: 12, color: OWNER_COLORS.muted }}>Technical details</summary>

@@ -1552,6 +1552,16 @@ export const applyKnowledgeBotJob = (jobId, body = {}) =>
 export const retryKnowledgeBotFailed = (jobId) =>
   post(`/api/owner/knowledge-bot/jobs/${encodeURIComponent(String(jobId))}/retry-failed`, {});
 
+// 2026-12-07 (Vistango): where added dishes go, and menu restore points. Restaurant ids are public restaurant ids.
+const kbRestaurant = (id) => `/api/owner/knowledge-bot/restaurants/${encodeURIComponent(String(id))}`;
+export const getMenuPlacement = (restaurantId) => get(`${kbRestaurant(restaurantId)}/menu-placement`);
+export const listMenuRestorePoints = (restaurantId) => get(`${kbRestaurant(restaurantId)}/restore-points`);
+export const saveMenuRestorePoint = (restaurantId, label) => post(`${kbRestaurant(restaurantId)}/restore-points`, { label });
+export const previewMenuRestore = (restaurantId, pointId) =>
+  get(`${kbRestaurant(restaurantId)}/restore-points/${encodeURIComponent(String(pointId))}/preview`);
+export const restoreMenuPoint = (restaurantId, pointId) =>
+  post(`${kbRestaurant(restaurantId)}/restore-points/${encodeURIComponent(String(pointId))}/restore`, { confirm: true });
+
 export const lookupKnowledgeBotRestaurant = (params = {}) => {
   const qs = new URLSearchParams();
   if (params.id) qs.set("id", String(params.id));
