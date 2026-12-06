@@ -980,6 +980,14 @@ export const removeRestaurantSource = (restaurantId, sourceId) =>
 
 /** Hours Bot: one run with per-restaurant results. */
 export const getHoursBotRun = (runId) => get(`/api/owner/bots/hours_bot/runs/${encodeURIComponent(runId)}`);
+/** Hours Bot: retry selected unresolved restaurants from an existing report. */
+export const retryHoursBotRun = (runId, restaurant_ids) =>
+  post(`/api/owner/bots/hours_bot/runs/${encodeURIComponent(runId)}/retry`, { restaurant_ids });
+/** Hours Bot: recurring failure reasons and approval-only remediation proposals. */
+export const getHoursBotFailureAnalysis = (params = {}) => {
+  const qs = new URLSearchParams(Object.entries(params).filter(([, value]) => value != null && value !== "").map(([key, value]) => [key, String(value)]));
+  return get(`/api/owner/bots/hours_bot/failure-analysis${qs.size ? `?${qs}` : ""}`);
+};
 
 /** Address Bot: find one restaurant's street address now. */
 export const runAddressBotForRestaurant = (restaurantId) =>

@@ -16,6 +16,7 @@ import {
 import {
   createAgentPlaceProfile,
   getAgentObjective,
+  getOwnerRestaurantCuisines,
   listAgentClusters,
   listAgentPublished,
   listAgentObjectives,
@@ -124,6 +125,8 @@ const AREA_CAPTURE_NOTE = {
 function WhereStep({ onStarted }) {
   const [mode, setMode] = useState("cluster");
   const [clusters, setClusters] = useState(null);
+  const [cuisines, setCuisines] = useState([]);
+  const [cuisine, setCuisine] = useState("");
   const [clusterId, setClusterId] = useState("");
   const [place, setPlace] = useState("");
   const [radius, setRadius] = useState(804);
@@ -150,6 +153,14 @@ function WhereStep({ onStarted }) {
     return () => { alive = false; };
   }, []);
 
+  useEffect(() => {
+    let alive = true;
+    getOwnerRestaurantCuisines()
+      .then((out) => { if (alive) setCuisines(out.cuisines || []); })
+      .catch(() => { if (alive) setCuisines([]); });
+    return () => { alive = false; };
+  }, []);
+
   function pickMode(next) {
     setMode(next);
     setProposal(null);
@@ -165,10 +176,10 @@ function WhereStep({ onStarted }) {
     setProposal(null);
     try {
       const out = mode === "cluster"
-        ? await proposeAgentCluster({ cluster_id: Number(clusterId) })
+        ? await proposeAgentCluster({ cluster_id: Number(clusterId), cuisine: cuisine || null })
         : mode === "area"
-          ? await proposeAgentCluster({ area_run: true, area, state: areaState, capture, daily_cap: Number(dailyCap) })
-          : await proposeAgentCluster({ place, radius_m: radius, name: name || null });
+          ? await proposeAgentCluster({ area_run: true, area, state: areaState, capture, daily_cap: Number(dailyCap), cuisine: cuisine || null })
+          : await proposeAgentCluster({ place, radius_m: radius, name: name || null, cuisine: cuisine || null });
       if (out.status === "proposed") setProposal(out.proposal);
       else setQuestion(out.question);
     } catch (err) {
@@ -187,6 +198,7 @@ function WhereStep({ onStarted }) {
       setPlace("");
       setName("");
       setClusterId("");
+      setCuisine("");
       setArea("");
       onStarted(out.objective);
     } catch (err) {
@@ -217,6 +229,22 @@ function WhereStep({ onStarted }) {
             {label}
           </button>
         ))}
+      </div>
+      <div style={{ marginBottom: 12 }}>
+        <label style={labelStyle} htmlFor="agent-cuisine">Cuisine (optional)</label>
+        <select
+          id="agent-cuisine"
+          style={{ ...inputStyle, width: "100%", maxWidth: 360 }}
+          value={cuisine}
+          onChange={(e) => { setCuisine(e.target.value); setProposal(null); setQuestion(""); }}
+        >
+          <option value="">Any cuisine</option>
+          <option value="asian">Asian (cuisine family)</option>
+          {cuisines.filter((item) => item.value !== "asian").map((item) => (
+            <option key={item.value} value={item.value}>{item.label}</option>
+          ))}
+        </select>
+        <div style={{ ...mutedStyle, marginTop: 4 }}>Combines with the selected cluster, county/state, or map radius.</div>
       </div>
       {mode === "cluster" ? (
         <form onSubmit={find} style={{ display: "grid", gap: 12 }}>
@@ -352,6 +380,7 @@ function WhereStep({ onStarted }) {
       {proposal ? (
         <div style={{ marginTop: 16, padding: 14, border: `1px solid ${OWNER_COLORS.line}`, borderRadius: 12, display: "grid", gap: 8 }}>
           <div style={{ fontWeight: 700 }}>{proposal.name}</div>
+          {proposal.cuisine ? <div style={mutedStyle}>Cuisine: {proposal.cuisine.replace(/[_-]/g, " ")}</div> : null}
           {proposal.city || proposal.state ? (
             <div style={{ fontSize: 20, fontWeight: 800 }}>{[proposal.city, proposal.state].filter(Boolean).join(", ")}</div>
           ) : null}

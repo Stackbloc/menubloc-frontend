@@ -56,6 +56,25 @@ test("Hours Bot page: restaurant lookup, market run, recent results, coverage", 
   assert.match(fmt, /path: "\/owner\/bots\/hours-bot"/);
 });
 
+test("ScoutBot accepts cuisine filters across clusters and geography", () => {
+  const page = read("src/pages/owner/OwnerAgent.jsx");
+  assert.match(page, /Cuisine \(optional\)/);
+  assert.match(page, /Asian \(cuisine family\)/);
+  assert.match(page, /cluster_id: Number\(clusterId\), cuisine:/);
+  assert.match(page, /area_run: true, area, state: areaState, capture, daily_cap: Number\(dailyCap\), cuisine:/);
+  assert.match(page, /place, radius_m: radius, name: name \|\| null, cuisine:/);
+});
+
+test("Hours Bot exposes per-run unresolved rows, selective retry and approval-only failure proposals", () => {
+  const page = read("src/pages/owner/OwnerScheduledBot.jsx");
+  const api = read("src/lib/ownerApi.js");
+  for (const text of ["Persistent run reports", "Still missing hours", "Retry selected", "Recurring failures", "For owner approval; no remediation is applied automatically."]) {
+    assert.ok(page.includes(text), `has "${text}"`);
+  }
+  assert.match(api, /retryHoursBotRun =/);
+  assert.match(api, /getHoursBotFailureAnalysis =/);
+});
+
 test("Nutribot page: unprocessed items, template picker, bulk assign, template list and create form", () => {
   const page = read("src/pages/owner/OwnerScheduledBot.jsx");
   assert.match(page, /import NutribotTemplatesPanel from "\.\/NutribotTemplatesPanel\.jsx"/);

@@ -8,11 +8,13 @@ import {
   keepAddressBotCurrent,
   getAddressBotRun,
   getHoursBotRun,
+  getHoursBotFailureAnalysis,
   getNutribotRun,
   getOwnerBot,
   hoursBotReviewAction,
   runAddressBotForRestaurant,
   runHoursBotForRestaurant,
+  retryHoursBotRun,
   runNutribotForRestaurant,
   runOwnerBotNow,
   searchMenuConsoleRestaurants,
@@ -1066,6 +1068,144 @@ function RecentChecks({ checks }) {
   );
 }
 
+function HoursBotRunReports({ runs = [], onChanged }) {
+  const [runId, setRunId] = useState(runs[0]?.id ? String(runs[0].id) : "");
+  const [report, setReport] = useState(null);
+  const [selected, setSelected] = useState([]);
+  const [analysis, setAnalysis] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    if (runs.length && !runs.some((run) => String(run.id) === runId)) setRunId(String(runs[0].id));
+  }, [runs, runId]);
+
+  useEffect(() => {
+    let alive = true;
+    let timer;
+    if (!runId) { setReport(null); return undefined; }
+    const loadReport = async () => {
+      try {
+        const out = await getHoursBotRun(runId);
+        if (!alive) return;
+        setReport(out.run);
+        setSelected([]);
+        if (out.run?.status === "running") timer = setTimeout(loadReport, 2000);
+      } catch (err) {
+        if (alive) setError(err?.message || "Could not load this run report");
+      }
+    };
+    loadReport();
+    return () => { alive = false; clearTimeout(timer); };
+  }, [runId]);
+
+  useEffect(() => {
+    let alive = true;
+    getHoursBotFailureAnalysis({ days: 30 })
+      .then((out) => { if (alive) setAnalysis(out); })
+      .catch(() => { if (alive) setAnalysis(null); });
+    return () => { alive = false; };
+  }, []);
+
+  const results = report?.results || [];
+  const retryable = results.filter((row) => row.outcome !== "pending" && (row.missing_hours || row.failure_code));
+  const summary = report?.summary || { successes: 0, failures: 0, missing_hours: 0, review_required: 0, pending: 0 };
+
+  async function retrySelected() {
+    if (!selected.length) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const out = await retryHoursBotRun(runId, selected);
+      setMessage(`Retry started for ${out.restaurant_ids.length} restaurant${out.restaurant_ids.length === 1 ? "" : "s"} (run #${out.log_id}).`);
+      setSelected([]);
+      onChanged?.();
+    } catch (err) {
+      setError(err?.message || "Could not start the selected retry");
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <div style={{ display: "grid", gap: 20 }}>
+      <div>
+        <SectionTitle title="Persistent run reports" subtitle="Per-restaurant outcomes, failure reasons, and restaurants that still need hours." />
+        {runs.length ? (
+          <label style={{ ...labelStyle, display: "block", marginBottom: 10 }} htmlFor="hours-run-report-select">
+            Select a run
+            <select id="hours-run-report-select" value={runId} onChange={(e) => { setRunId(e.target.value); setError(""); setMessage(""); }} style={{ ...inputStyle, display: "block", width: "100%", maxWidth: 560, marginTop: 4 }}>
+              {runs.map((run) => <option key={run.id} value={run.id}>#{run.id} · {formatDateTime(run.started_at)} · {run.scope_label || run.market || "All markets"}</option>)}
+            </select>
+          </label>
+        ) : <EmptyState>No Hours Bot runs yet.</EmptyState>}
+        {report && !report.report_available ? <div style={mutedStyle}>Detailed reports are unavailable until the Hours Bot report migration is applied.</div> : null}
+        {report?.report_available ? (
+          <>
+            <div style={{ display: "flex", gap: 18, flexWrap: "wrap", margin: "8px 0 12px" }}>
+              <Stat label="Successes">{summary.successes}</Stat>
+              <Stat label="Failures">{summary.failures}</Stat>
+              <Stat label="Still missing hours">{summary.missing_hours}</Stat>
+              <Stat label="Review needed">{summary.review_required}</Stat>
+              {summary.pending ? <Stat label="Pending">{summary.pending}</Stat> : null}
+            </div>
+            {retryable.length ? (
+              <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
+                <button type="button" style={secondaryButtonStyle} onClick={() => setSelected(selected.length === retryable.length ? [] : retryable.map((row) => Number(row.restaurant_id)))}>
+                  {selected.length === retryable.length ? "Clear selection" : "Select all unresolved"}
+                </button>
+                <button type="button" disabled={!selected.length || busy} style={primaryButtonStyle({ busy, disabled: !selected.length })} onClick={retrySelected}>
+                  {busy ? "Starting retry…" : `Retry selected (${selected.length})`}
+                </button>
+                <span style={mutedStyle}>Only unresolved restaurants from this report can be retried.</span>
+              </div>
+            ) : null}
+            {results.length ? (
+              <div style={{ overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+                  <thead><tr style={{ textAlign: "left", color: OWNER_COLORS.muted }}>
+                    <th style={{ padding: 8 }}>Retry</th><th style={{ padding: 8 }}>Restaurant</th><th style={{ padding: 8 }}>Outcome</th><th style={{ padding: 8 }}>Reason / source</th><th style={{ padding: 8 }}>Checked</th>
+                  </tr></thead>
+                  <tbody>{results.map((row) => {
+                    const id = Number(row.restaurant_id);
+                    const canRetry = row.outcome !== "pending" && (row.missing_hours || row.failure_code);
+                    return <tr key={id} style={{ borderTop: `1px solid ${OWNER_COLORS.line}`, verticalAlign: "top" }}>
+                      <td style={{ padding: 8 }}>{canRetry ? <input aria-label={`Select ${row.restaurant_name} for retry`} type="checkbox" checked={selected.includes(id)} onChange={(e) => setSelected((prev) => e.target.checked ? [...new Set([...prev, id])] : prev.filter((value) => value !== id))} /> : "—"}</td>
+                      <td style={{ padding: 8 }}><a href={`/restaurants/${id}`} target="_blank" rel="noreferrer" style={{ color: OWNER_COLORS.ink, fontWeight: 700 }}>{row.restaurant_name}</a><div style={mutedStyle}>#{id}{row.city ? ` · ${row.city}${row.state ? `, ${row.state}` : ""}` : ""}</div></td>
+                      <td style={{ padding: 8 }}><StatusPill status={row.outcome === "saved" || row.outcome === "updated" || row.outcome === "same" ? "success" : row.outcome === "error" || row.outcome === "not_found" || row.outcome === "suspicious" ? "error" : row.outcome} label={row.outcome.replace(/_/g, " ")} />{row.missing_hours ? <div style={{ color: "#b91c1c", fontWeight: 700, marginTop: 4 }}>Hours missing</div> : null}</td>
+                      <td style={{ padding: 8 }}>{row.failure_reason || row.source || (row.outcome === "pending" ? "Waiting to be checked." : "Hours are present.")}{row.source_url ? <div><a href={row.source_url} target="_blank" rel="noreferrer">Source</a></div> : null}</td>
+                      <td style={{ padding: 8, whiteSpace: "nowrap" }}>{row.checked_at ? formatDateTime(row.checked_at) : "Pending"}</td>
+                    </tr>;
+                  })}</tbody>
+                </table>
+              </div>
+            ) : <EmptyState>No restaurant-level results were recorded for this run.</EmptyState>}
+          </>
+        ) : null}
+        {message ? <div role="status" style={{ color: "#047857", marginTop: 8 }}>{message}</div> : null}
+        {error ? <div role="alert" style={{ color: "#b91c1c", marginTop: 8 }}>{error}</div> : null}
+      </div>
+      <div>
+        <SectionTitle title="Recurring failures" subtitle="Grouped over the last 30 days, with suggested next steps." />
+        {!analysis?.available ? <div style={mutedStyle}>Failure analysis is unavailable until run reports are installed.</div> : !analysis.failures?.length ? <EmptyState>No recurring failures recorded in this period.</EmptyState> : (
+          <div style={{ display: "grid", gap: 10 }}>{analysis.failures.map((failure) => (
+            <div key={failure.failure_code} style={{ border: `1px solid ${OWNER_COLORS.line}`, borderRadius: 10, padding: 12 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                <strong>{failure.failure_code.replace(/_/g, " ")}</strong>
+                <span style={mutedStyle}>{failure.occurrences} occurrences · {failure.runs} runs · {failure.restaurants} restaurants</span>
+              </div>
+              <div style={{ marginTop: 6 }}>{failure.likely_cause}</div>
+              <div style={{ marginTop: 6 }}><strong>Proposed action:</strong> {failure.proposed_action}</div>
+              <div style={{ ...mutedStyle, marginTop: 6 }}>For owner approval; no remediation is applied automatically.</div>
+              {failure.examples?.length ? <ul style={{ margin: "8px 0 0", paddingLeft: 20 }}>{failure.examples.slice(0, 3).map((example) => <li key={`${example.run_id}:${example.restaurant_id}`}>{example.restaurant_name} (run #{example.run_id}): {example.reason}</li>)}</ul> : null}
+            </div>
+          ))}</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function OwnerScheduledBot({ botKey }) {
   const meta = SCHEDULED_BOTS[botKey];
   const [bot, setBot] = useState(null);
@@ -1325,6 +1465,12 @@ export default function OwnerScheduledBot({ botKey }) {
               <SectionTitle title="Run history" subtitle="The 10 most recent full runs." />
               <RunHistory botKey={botKey} runs={bot.runs} showScope={botKey === "hours_bot" || botKey === "address_bot"} emptyText="No runs yet." />
             </PageCard>
+
+            {botKey === "hours_bot" ? (
+              <PageCard style={{ padding: 24 }}>
+                <HoursBotRunReports runs={bot.runs || []} onChanged={load} />
+              </PageCard>
+            ) : null}
 
             {botKey === "hours_bot" ? (
               <PageCard style={{ padding: 24 }}>
