@@ -21,8 +21,9 @@ One build per commit, one way to go live.
 ## Commands
 
 ```bash
-bash scripts/cpd-fe.sh "note"                       # Mac: release origin/main
-bash scripts/cpd-fe.sh --dry-run "note"             # every check, no promotion
+bash /Users/andrebarber/Desktop/menubloc/scripts/cpd-fe.sh "note"            # Mac: THE entry point; releases origin/main from a clean throwaway worktree
+bash /Users/andrebarber/Desktop/menubloc/scripts/cpd-fe.sh --dry-run "note"  # every check, no promotion
+bash /Users/andrebarber/Desktop/menubloc/scripts/cpd-fe.sh --sha <commit> "note"
 gh workflow run release-frontend.yml --ref main -f sha=<commit> -f note="note"
 gh workflow run release-frontend.yml --ref main -f dry_run=true
 vercel rollback <deployment id> --scope menuply     # manual rollback (Hobby: previous production deployment only)
@@ -50,3 +51,7 @@ The GitHub Action needs the `VERCEL_TOKEN` secret. Add required reviewers to the
 | Release `b12feb7b` again | PASS in 2 min 53 s |
 | Refusals | unpushed commit, branch-only commit, unknown SHA all refused, production untouched |
 | GitHub Action dry run without `VERCEL_TOKEN` | stops at the token check with a clear error |
+
+## Single entry point (2026-12-05)
+
+The root door `~/Desktop/menubloc/scripts/cpd-fe.sh` is the only Mac entry point. It creates a throwaway detached worktree at `origin/main` under `_worktrees/`, copies `.vercel/project.json` into it, takes a one-release-at-a-time lock, runs this repo's `scripts/cpd-fe.sh` there (which runs `scripts/release/release-fe.sh`, all guarantees above unchanged), then removes the worktree. A dirty or behind `menubloc-frontend-main` is irrelevant to it. The previous root script (`vercel --prod` + `vercel alias set`) is retired to `scripts/retired/`. Why: 2026-12-05 handoff, `docs/deployments/2026-12-05_fe-deploy-instructions-reconciliation.md` (workspace root).

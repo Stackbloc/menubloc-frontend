@@ -35,6 +35,7 @@ is_allowed() {
     .github/*) return 0 ;;                                 # CI config, not part of the site
     scripts/assert-menuply-production-tip.sh) return 0 ;;  # release lock (tip-gate)
     scripts/release/*) return 0 ;;                         # release tooling itself
+    scripts/cpd-fe.sh) return 0 ;;                         # release entry wrapper (not part of the build)
     */*) return 1 ;;                                       # any other nested path builds
     *.md) return 0 ;;                                      # top-level README/CLAUDE/AGENTS…
     *) return 1 ;;

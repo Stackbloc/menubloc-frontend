@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# ONE DOOR — FE CPD entrypoint (Mac). Since 2026-11-09 this no longer builds:
+# FE CPD implementation (Mac). THE ENTRY POINT agents run is the root door, which isolates the
+# release in a clean throwaway worktree at origin/main so a dirty/stale checkout never blocks it:
+#   bash /Users/andrebarber/Desktop/menubloc/scripts/cpd-fe.sh "short note"
+# (this file is what that door runs; it also works directly from any clean checkout.)
+# Since 2026-11-09 this no longer builds:
 # GitHub builds every push to main once as a STAGED production deployment
 # (Vercel auto-assign of production domains is OFF), and this script promotes the
 # build of the exact pushed commit via scripts/release/release-fe.sh, which runs
@@ -36,7 +40,16 @@ NOTE="${1:-cpd}"
 echo "=== CPD FE START (one door: staged promote) ==="
 cd "$FE"
 BRANCH=$(git branch --show-current)
-[[ "$BRANCH" == "main" ]] || { echo "FAIL: branch must be main (got $BRANCH)" >&2; exit 2; }
+if [[ -z "$BRANCH" ]]; then
+  # Detached HEAD is allowed (the root door's throwaway worktree), but only at a commit that is
+  # already on origin/main or a docs/lock-only descendant of it (same rule as the push check below).
+  git fetch --quiet origin main
+  if ! git merge-base --is-ancestor HEAD origin/main && ! bash scripts/release/docs-only-diff.sh origin/main HEAD >/dev/null; then
+    echo "FAIL: detached HEAD is not on origin/main (push first)" >&2; exit 2
+  fi
+else
+  [[ "$BRANCH" == "main" ]] || { echo "FAIL: branch must be main (got $BRANCH)" >&2; exit 2; }
+fi
 
 if [[ "$MODE" == "lock" ]]; then
   [[ -n "${INTENDED_DEPLOY:-}" ]] || { echo "CPD=INCOMPLETE — lock-only requires INTENDED_DEPLOY=menubloc-frontend-…-menuply.vercel.app" >&2; exit 3; }
@@ -50,6 +63,8 @@ fi
 if [[ -n "$(git status --porcelain)" ]]; then
   echo "FAIL: working tree must be clean before release" >&2
   git status --porcelain >&2
+  echo "HINT: run the root door instead; it releases from a clean throwaway worktree and never touches this checkout:" >&2
+  echo "      bash /Users/andrebarber/Desktop/menubloc/scripts/cpd-fe.sh \"note\"" >&2
   exit 2
 fi
 git fetch --quiet origin main

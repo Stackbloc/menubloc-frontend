@@ -264,10 +264,12 @@ Menuply is English only: no language box, no translated content, no Language Bot
 Release (promotes the GitHub build of one exact commit, after checks; rolls back automatically on failure; locks the tip):
 ```bash
 git push origin main                         # GitHub builds the staged deployment
-bash scripts/cpd-fe.sh "short note"          # on the Mac (menubloc-frontend-main)
-gh workflow run release-frontend.yml --ref main -f sha=<commit> -f note="short note"   # anywhere, incl. cloud sessions
+bash /Users/andrebarber/Desktop/menubloc/scripts/cpd-fe.sh "short note"   # THE ENTRY POINT on the Mac
+gh workflow run release-frontend.yml --ref main -f sha=<commit> -f note="short note"   # anywhere, incl. cloud sessions (needs the VERCEL_TOKEN secret)
 ```
-Add `--dry-run` (or `-f dry_run=true`) to run every check without promoting.
+Add `--dry-run` (or `-f dry_run=true`) to run every check without promoting; `--sha <commit>` releases a specific commit.
+
+**The root door is the only entry point (2026-12-05).** `~/Desktop/menubloc/scripts/cpd-fe.sh` releases from a clean throwaway worktree at `origin/main` (under `_worktrees/`, removed afterwards), so a dirty, stale or mid-work `menubloc-frontend-main` checkout never blocks a release and is never touched. It runs this repo's `scripts/cpd-fe.sh`, which runs `scripts/release/release-fe.sh`. Do not copy or clone checkouts to work around a gate, and do not run `vercel --prod`, `vercel alias set` or `vercel deploy` for a release. The old `vercel --prod` script is retired (`~/Desktop/menubloc/scripts/retired/`).
 
 - Commits that only touch `docs/`, `.github/`, top-level `*.md`, `scripts/release/` or the tip-gate lock file are not built (`scripts/release/vercel-ignore-build.sh`). Anything else builds. Branch previews always build.
 - Rollback: `vercel rollback <previous deployment id> --scope menuply` (Hobby can roll back to the previous production deployment only). The release script prints the id and does this itself when live checks fail.
@@ -293,7 +295,7 @@ Only two modules have an explicit Railway fallback: `src/lib/api.js` and `src/li
 
 ### Required verification after every deploy
 
-After `vercel alias set`, run this bundle check:
+After the release prints `RESULT=PASS` (the release script already checks the live bundle; this is the manual API-URL check), run:
 
 ```bash
 BUNDLE=$(curl -s "https://menuply.com/" | grep -o 'index-[A-Za-z0-9_]*.js' | head -1)
@@ -305,7 +307,7 @@ Expected result: `menubloc-backend-production` count >> `localhost:3001` count (
 If `localhost:3001` count is high (e.g. 50+), `VITE_API_BASE_URL` is missing. Fix:
 ```bash
 echo "https://menubloc-backend-production.up.railway.app" | npx vercel env add VITE_API_BASE_URL production
-# then redeploy + alias set
+# then push, wait for the staged build, and release it with the root door (cpd-fe.sh)
 ```
 
 ### No task is complete if consumer login fails
@@ -601,7 +603,7 @@ The public menu page (`/public/restaurants/:id/menu`, `/restaurants/:slugOrId/me
 3. **Live test from discovery:** navigate from the home/discovery page → click a restaurant menu card → confirm the menu page loads with items visible
 4. **Live test via direct URL:** navigate directly to `/public/restaurants/{id}/menu` → confirm the same page loads
 5. **Error states verified:** confirm the error message shown to users contains no developer text (no file paths, no endpoint URLs, no schema names)
-6. **Deploy and confirm:** run `npx vercel --prod` → confirm the production URL returns a working menu (not a blank screen, not a build error)
+6. **Deploy and confirm:** release with the root door (`bash /Users/andrebarber/Desktop/menubloc/scripts/cpd-fe.sh "note"`) → confirm the production URL returns a working menu (not a blank screen, not a build error)
 
 ### What a "blank screen" means on the menu page
 
