@@ -1,5 +1,7 @@
 # Production Tip Lock Atomic Contract
 
+> ⚠️ **SUPERSEDED IN PART 2026-12-05 — deploy mechanism.** Any step below that uses `vercel --prod`, `vercel alias set` or `vercel deploy` to release the frontend is **OBSOLETE** (it cannot reach menuply.com since the staged release of 2026-11-09, and skips the checks and rollback). The ONLY frontend release entry point is `bash /Users/andrebarber/Desktop/menubloc/scripts/cpd-fe.sh "note"` (clean throwaway worktree → `release-fe.sh`). See the playbook `docs/guardrails/2026-08-20_cpd-agent-playbook.md` and `menubloc-frontend-main/docs/guardrails/2026-11-09_staged-release.md`. The path, quarantine, tip-lock and verification rules below still apply.
+
 **Established:** 2026-08-24  
 **Updated:** 2026-08-25 — `RESULT=STALE_LOCK` vs `UNHEALTHY`; lock syncs existing LKG; one-door `cpd-fe.sh`  
 **Type:** Contract (hard stop) — tip thrash prevention  
