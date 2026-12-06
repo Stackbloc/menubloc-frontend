@@ -189,6 +189,7 @@ import OwnerErrors from "./pages/owner/OwnerErrors.jsx";
 import FoodIntelligence from "./pages/owner/foodIntelligence/FoodIntelligence.jsx";
 import OwnerContentReports from "./pages/owner/OwnerContentReports.jsx";
 import OwnerMenuDesigns from "./pages/owner/OwnerMenuDesigns.jsx";
+import OwnerMenuCleanup from "./pages/owner/OwnerMenuCleanup.jsx"; // 2026-12-06 Menu Cleanup
 import AccountDeletePage from "./pages/consumer/safety/AccountDeletePage.jsx";
 import BlockedDinersPage from "./pages/consumer/safety/BlockedDinersPage.jsx";
 import OwnerTicketDetail from "./pages/owner/OwnerTicketDetail.jsx";
@@ -1228,6 +1229,7 @@ function AppShell({ easyMenu, crmHost, venuesHost }) {
         <Route path="/owner/food-intelligence/*" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><FoodIntelligence /></OwnerRoute>} />
         <Route path="/owner/reports" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerContentReports /></OwnerRoute>} />
         <Route path="/owner/menu-designs" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerMenuDesigns /></OwnerRoute>} />
+        <Route path="/owner/menu-cleanup" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerMenuCleanup /></OwnerRoute>} />
         <Route path="/owner/support" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerSupportTickets /></OwnerRoute>} />
         <Route path="/owner/support/:ticketId" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerTicketDetail /></OwnerRoute>} />
         <Route path="/owner/help" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerHelpCenter /></OwnerRoute>} />
