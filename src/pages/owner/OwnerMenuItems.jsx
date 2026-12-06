@@ -1146,6 +1146,11 @@ export default function OwnerMenuItems() {
   const restaurantsView = params.list === "restaurants";
   const total = state.total || 0;
   const pages = Math.max(1, Math.ceil(total / (state.limit || 50)));
+  const listTop = useRef(null);
+  const goToPage = (n) => {
+    setParam("page", String(n));
+    listTop.current?.scrollIntoView({ block: "start" });
+  };
   const switchView = (v) => {
     const next = new URLSearchParams(search);
     if (v === "restaurants") {
@@ -1177,7 +1182,7 @@ export default function OwnerMenuItems() {
 
         <div style={{ display: "grid", gridTemplateColumns: openId ? "minmax(0, 1.6fr) minmax(320px, 1fr)" : "minmax(0, 1fr)", gap: 16, alignItems: "start" }} className="mims-layout">
           <PageCard style={{ padding: 0, overflow: "hidden" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 14px", borderBottom: `1px solid ${C.line}`, gap: 12, flexWrap: "wrap" }}>
+            <div ref={listTop} style={{ scrollMarginTop: 80, display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 14px", borderBottom: `1px solid ${C.line}`, gap: 12, flexWrap: "wrap" }}>
               <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                 <div style={{ display: "flex", gap: 4 }} role="group" aria-label="List">
                   <button type="button" style={seg(!restaurantsView)} aria-pressed={!restaurantsView} onClick={() => switchView("dishes")}>Dishes</button>
@@ -1216,15 +1221,6 @@ export default function OwnerMenuItems() {
                   </div>
                 ) : null}
               </div>
-              <div style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, color: C.muted }}>
-                <button type="button" style={buttonStyle} disabled={page <= 1 || state.loading} onClick={() => setParam("page", String(page - 1))}>
-                  Previous
-                </button>
-                Page {page} of {pages.toLocaleString()}{state.total_capped ? "+" : ""}
-                <button type="button" style={buttonStyle} disabled={page >= pages || state.loading} onClick={() => setParam("page", String(page + 1))}>
-                  Next
-                </button>
-              </div>
             </div>
             {state.error ? (
               <div style={{ padding: 16, color: "#b42318", fontSize: 13 }}>{state.error}</div>
@@ -1243,6 +1239,16 @@ export default function OwnerMenuItems() {
             ) : (
               <Grid items={state.items || []} selectedId={openId} onOpen={open} />
             )}
+            {/* 2026-12-05 (Andre): Previous / Next sit under the list. A page change goes back to the top of the list. */}
+            <div style={{ display: "flex", justifyContent: "center", gap: 12, alignItems: "center", padding: "12px 14px", fontSize: 13, color: C.muted }}>
+              <button type="button" style={buttonStyle} disabled={page <= 1 || state.loading} onClick={() => goToPage(page - 1)}>
+                Previous
+              </button>
+              Page {page} of {pages.toLocaleString()}{state.total_capped ? "+" : ""}
+              <button type="button" style={buttonStyle} disabled={page >= pages || state.loading} onClick={() => goToPage(page + 1)}>
+                Next
+              </button>
+            </div>
           </PageCard>
 
           {openId ? <Inspector key={openId} id={openId} onClose={() => open(null)} onOpen={open} onChanged={() => setRefresh((n) => n + 1)} /> : null}
