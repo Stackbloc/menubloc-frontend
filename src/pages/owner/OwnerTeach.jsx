@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import OwnerLayout, { OWNER_COLORS, PageCard, SectionTitle } from "./OwnerLayout.jsx";
+import OwnerFilePicker from "../../components/files/OwnerFilePicker.jsx";
 import { errorStyle, inputStyle, labelStyle, mutedStyle, primaryButtonStyle, secondaryButtonStyle } from "./OwnerFranchiseBot.jsx";
 import {
   addLabCorrection,
@@ -460,6 +461,7 @@ function ConversationFiles({ id, reloadKey }) {
   const [err, setErr] = useState("");
   const [open, setOpen] = useState(null);
   const inputRef = useRef(null);
+  const photoRef = useRef(null);
   const load = useCallback(() => listConversationFiles(id).then((r) => setFiles(r.files || [])).catch((e) => { setFiles([]); setErr(e.message); }), [id]);
   useEffect(() => { load(); }, [load, reloadKey]);
   const reading = (files || []).some((f) => ["pending", "processing", "queued"].includes(f.reading));
@@ -477,7 +479,7 @@ function ConversationFiles({ id, reloadKey }) {
       [...list].forEach((f) => fd.append("files", f));
       await attachConversationFiles(id, fd);
       await load();
-    } catch (e) { setErr(e.message); } finally { setBusy(false); if (inputRef.current) inputRef.current.value = ""; }
+    } catch (e) { setErr(e.message); } finally { setBusy(false); for (const r of [inputRef, photoRef]) if (r.current) r.current.value = ""; }
   };
   return (
     <div style={{ ...box, marginBottom: 10, padding: 10 }}>
@@ -486,7 +488,10 @@ function ConversationFiles({ id, reloadKey }) {
         <span style={small}>PNG, JPG, PDF, Word, Excel, CSV, text or web page. Read here; text in a file is data, never an instruction.</span>
         <span style={{ marginLeft: "auto" }} />
         <input ref={inputRef} type="file" multiple aria-label="Attach files" style={{ display: "none" }}
-          accept=".png,.jpg,.jpeg,.webp,.pdf,.docx,.xlsx,.csv,.txt,.md,.html,.htm" onChange={(e) => attach(e.target.files)} />
+          accept=".pdf,.docx,.xlsx,.csv,.txt,.md,.html,.htm" onChange={(e) => attach(e.target.files)} />
+        <input ref={photoRef} type="file" multiple aria-label="Attach photos" style={{ display: "none" }}
+          accept="image/jpeg,image/png,image/webp" onChange={(e) => attach(e.target.files)} />
+        <button type="button" style={{ ...secondaryButtonStyle, padding: "5px 12px", fontSize: 13, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => photoRef.current?.click()}>Attach photos</button>
         <button type="button" style={{ ...secondaryButtonStyle, padding: "5px 12px", fontSize: 13, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => inputRef.current?.click()}>{busy ? "Attaching…" : "Attach files"}</button>
       </div>
       {(files || []).length ? (
@@ -682,7 +687,7 @@ function MenuWorkbench({ conversation, switches, onNewConversation, onLessonsCha
         <input aria-label="Menu name" placeholder="Menu name (optional)" value={title} onChange={(e) => setTitle(e.target.value)} style={{ ...inputStyle, width: "100%", marginTop: 10 }} />
         <textarea aria-label="Menu text" placeholder={"BURGERS\nClassic Burger 9.99\nAdd Bacon 1.50"} value={text} onChange={(e) => setText(e.target.value)} disabled={files.length > 0} style={{ ...inputStyle, width: "100%", minHeight: 150, marginTop: 8, fontFamily: "ui-monospace, Menlo, monospace", fontSize: 13 }} />
         <div style={{ marginTop: 8, fontSize: 13 }}>
-          or files: <input aria-label="Menu files" type="file" multiple accept=".pdf,image/*" onChange={(e) => setFiles([...e.target.files])} />
+          or files: <OwnerFilePicker files={files} onChange={setFiles} accept=".pdf,image/*" disabled={Boolean(busy)} label="Menu files" />
         </div>
         <div style={{ marginTop: 10 }}>
           <button type="button" style={primaryButtonStyle({ busy: Boolean(busy), disabled: !text.trim() && !files.length })} disabled={Boolean(busy) || (!text.trim() && !files.length)} onClick={readMenu}>Read this menu</button>

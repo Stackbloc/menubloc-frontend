@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import OwnerLayout, { EmptyState, OWNER_COLORS, PageCard, SectionTitle } from "./OwnerLayout.jsx";
+import OwnerFilePicker from "../../components/files/OwnerFilePicker.jsx";
 import { errorStyle, inputStyle, labelStyle, mutedStyle, primaryButtonStyle, secondaryButtonStyle, tdStyle, thStyle } from "./OwnerFranchiseBot.jsx";
 import {
   addKnowledgeVersion,
@@ -76,9 +77,8 @@ function AddSources({ onDone }) {
       )}
       {mode === "files" && (
         <div>
-          <input type="file" multiple accept=".pdf,.docx,.txt,.md,.html,.htm,.csv,image/*" onChange={(e) => setFiles([...e.target.files])} />
+          <OwnerFilePicker files={files} onChange={setFiles} accept=".pdf,.docx,.txt,.md,.html,.htm,.csv,image/*" maxFiles={50} disabled={busy} label="Knowledge files" />
           <div style={mutedStyle}>PDF, DOCX, TXT, MD, HTML, CSV or photos. Up to 50 files, 20 MB each. Each file becomes its own document.</div>
-          {files.length > 0 && <div style={{ ...mutedStyle, marginTop: 6 }}>{files.length} selected: {files.map((f) => f.name).join(", ")}</div>}
         </div>
       )}
       {mode === "urls" && (

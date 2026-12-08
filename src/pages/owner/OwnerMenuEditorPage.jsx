@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import OwnerLayout, { EmptyState, OWNER_COLORS, PageCard, SectionTitle } from "./OwnerLayout.jsx";
+import OwnerFilePicker from "../../components/files/OwnerFilePicker.jsx";
 import OwnerRestaurantContextBar from "./OwnerRestaurantContextBar.jsx";
 import { MenuEditor, StatusChip, inputStyle } from "./ownerMenuEditorComponents.jsx";
 import {
@@ -104,10 +105,9 @@ function MenuUploadPanel({ restaurantId, onUploaded, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
   const [mode, setMode] = useState("file");
   const [menuText, setMenuText] = useState("");
-  const [file, setFile] = useState(null);
+  const [files, setFiles] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
-  const fileRef = useRef(null);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -123,26 +123,42 @@ function MenuUploadPanel({ restaurantId, onUploaded, defaultOpen = false }) {
         });
         setMenuText("");
       } else {
-        if (!file) throw new Error("Please choose a PDF or image file.");
-        const json = await submitOwnerMenuFilePdf(restaurantId, file);
-        const inserted = (json.inserted_items || json.inserted || 0) + (json.updated_items || json.updated || 0);
-        const reviewCount = Number(json.review_count || json.human_review_items || 0);
+        if (!files.length) throw new Error("Please choose a PDF or image file.");
+        // One request per file in one batch; a failed file stays selected and the rest continue.
+        const batchId = typeof crypto?.randomUUID === "function" ? crypto.randomUUID() : `batch-${Date.now()}`;
+        let menuId = null;
+        let inserted = 0;
+        let reviewCount = 0;
+        const failed = [];
+        for (const file of files) {
+          try {
+            const json = await submitOwnerMenuFilePdf(restaurantId, file, { batchId, menuId });
+            menuId = Number(json.public_menu_id) || menuId;
+            inserted += (json.inserted_items || json.inserted || 0) + (json.updated_items || json.updated || 0);
+            reviewCount += Number(json.review_count || json.human_review_items || 0);
+          } catch (err) {
+            failed.push({ file, reason: err?.payload?.error || err?.message || "Upload failed." });
+          }
+        }
+        setFiles(failed.map((f) => f.file));
+        const failedText = failed.length ? ` Not uploaded: ${failed.map((f) => `${f.file.name} (${f.reason})`).join("; ")}.` : "";
+        const sent = files.length - failed.length;
         if (inserted === 0) {
           setResult({
             ok: false,
             message:
-              reviewCount > 0
-                ? `Upload finished but no dishes were added. OCR could not read this file clearly (${reviewCount} held for review). Try a sharper upright photo or PDF.`
-                : `Upload finished but no dishes were added. Try a sharper upright photo or PDF of the full menu.`,
+              (!sent
+                ? ""
+                : reviewCount > 0
+                  ? `Upload finished but no dishes were added. OCR could not read this file clearly (${reviewCount} held for review). Try a sharper upright photo or PDF.`
+                  : `Upload finished but no dishes were added. Try a sharper upright photo or PDF of the full menu.`) + failedText,
           });
         } else {
           setResult({
-            ok: true,
-            message: `Processed file — ${inserted} item${inserted !== 1 ? "s" : ""} added${reviewCount ? `, ${reviewCount} need review below` : ""}.`,
+            ok: !failed.length,
+            message: `Processed ${sent} file${sent !== 1 ? "s" : ""} — ${inserted} item${inserted !== 1 ? "s" : ""} added${reviewCount ? `, ${reviewCount} need review below` : ""}.${failedText}`,
           });
         }
-        setFile(null);
-        if (fileRef.current) fileRef.current.value = "";
       }
       onUploaded?.();
     } catch (err) {
@@ -194,15 +210,8 @@ function MenuUploadPanel({ restaurantId, onUploaded, defaultOpen = false }) {
           </div>
           {mode === "file" ? (
             <div style={{ marginBottom: 14 }}>
-              <div style={{ fontSize: 12, color: OWNER_COLORS.muted, marginBottom: 6 }}>PDF, JPEG, PNG, or WebP — max 100 MB.</div>
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
-                onChange={(e) => setFile(e.target.files?.[0] || null)}
-                style={{ ...inputStyle, padding: "10px 12px" }}
-              />
-              {file && <div style={{ marginTop: 6, fontSize: 12, color: OWNER_COLORS.muted }}>Selected: {file.name}</div>}
+              <div style={{ fontSize: 12, color: OWNER_COLORS.muted, marginBottom: 6 }}>PDF, JPEG, PNG, or WebP — max 100 MB each.</div>
+              <OwnerFilePicker files={files} onChange={setFiles} accept=".pdf,application/pdf,image/jpeg,image/png,image/webp" disabled={submitting} label="Menu files" />
             </div>
           ) : (
             <textarea

@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import OwnerLayout, { EmptyState, OWNER_COLORS, PageCard, SectionTitle } from "./OwnerLayout.jsx";
+import { SelectedFileList } from "../../components/files/OwnerFilePicker.jsx";
+import { addFiles } from "../../lib/ownerFileSelection.js";
 import {
   applyPhotoBotHelper,
   applyPhotoBotImport,
@@ -116,6 +118,7 @@ export default function OwnerPhotoBot() {
   const [helperList, setHelperList] = useState(null); // { page_url, page_title, items } from the bookmark
   const bookmarkRef = useRef(null);
   const [files, setFiles] = useState([]); // File[] picked for upload
+  const [fileNotice, setFileNotice] = useState("");
 
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -198,6 +201,8 @@ export default function OwnerPhotoBot() {
   function chooseRestaurant(r) {
     setRestaurant(r);
     setSearchResults(null);
+    setFiles([]);
+    setFileNotice("");
     setPreview(null);
     setResult(null);
   }
@@ -223,19 +228,31 @@ export default function OwnerPhotoBot() {
     setFilter("selected");
   }
 
+  function previewFiles(next) {
+    setFiles(next);
+    setResult(null);
+    setFileNotice("");
+    if (!next.length) {
+      setPreview(null);
+      return;
+    }
+    run("preview", async () => {
+      const data = await previewPhotoBotUpload(restaurant.id, { filenames: next.map((f) => f.name) });
+      const previous = choices;
+      showPreview(data);
+      // Keep the matches already chosen for photos that are still selected.
+      setChoices((fresh) => Object.fromEntries(Object.entries(fresh).map(([id, c]) => [id, previous[id] || c])));
+    });
+  }
+
   function handleFiles(e) {
     const picked = [...(e.target.files || [])];
     e.target.value = "";
     if (!picked.length || !restaurant) return;
-    // Same file name twice: keep the first.
-    const byName = new Map();
-    for (const f of picked) if (!byName.has(f.name)) byName.set(f.name, f);
-    const unique = [...byName.values()];
-    setFiles(unique);
-    run("preview", async () => {
-      setResult(null);
-      showPreview(await previewPhotoBotUpload(restaurant.id, { filenames: unique.map((f) => f.name) }));
-    });
+    // Photos are matched to dishes by file name, so a repeated name cannot be sent twice.
+    const { files: next, duplicates } = addFiles(files, picked, { keyOf: (f) => f.name });
+    if (next.length > files.length) previewFiles(next);
+    setFileNotice(duplicates.length ? `Not added, a photo with this name is already selected: ${duplicates.join(", ")}. Rename it to include it.` : "");
   }
 
   function handleHelperPreview() {
@@ -375,6 +392,8 @@ export default function OwnerPhotoBot() {
                 style={secondaryButtonStyle}
                 onClick={() => {
                   setRestaurant(null);
+                  setFiles([]);
+                  setFileNotice("");
                   setPreview(null);
                   setResult(null);
                 }}
@@ -492,7 +511,7 @@ export default function OwnerPhotoBot() {
                   pointerEvents: !restaurant || busy ? "none" : "auto",
                 }}
               >
-                {busy === "preview" ? "Matching photos…" : files.length ? "Choose different photos" : "Choose photos"}
+                {busy === "preview" ? "Matching photos…" : files.length ? "Add more photos" : "Choose photos"}
               </label>
               <input
                 id="photo-bot-files"
@@ -503,7 +522,8 @@ export default function OwnerPhotoBot() {
                 disabled={!restaurant || Boolean(busy)}
                 style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }}
               />
-              {files.length ? <span style={{ ...mutedStyle, marginLeft: 10 }}>{files.length} photo{files.length === 1 ? "" : "s"} chosen</span> : null}
+              <SelectedFileList files={files} disabled={Boolean(busy)} onRemove={(i) => previewFiles(files.filter((_, j) => j !== i))} />
+              {fileNotice ? <div role="status" style={{ ...mutedStyle, marginTop: 6, color: "#9a6700" }}>{fileNotice}</div> : null}
               <div style={{ ...mutedStyle, marginTop: 8 }}>
                 Name each photo after its dish, like "Asada Taco.jpg". JPEG, PNG or WebP, up to 10 MB each. Only use photos the restaurant owns or has permission to use.
               </div>

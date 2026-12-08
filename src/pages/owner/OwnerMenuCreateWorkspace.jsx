@@ -1961,7 +1961,7 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
         title={selectedMenuNeedsContent ? "Upload menu" : "Update OCR"}
         subtitle={
           selectedMenuNeedsContent
-            ? "Fastest path: select one PDF or multiple photos, then Upload & Parse. The system builds this tab’s menu for you."
+            ? "Fastest path: select PDFs or multiple photos, then Upload & Parse. The system builds this tab’s menu for you."
             : "Update OCR: add PDF or photos to the selected menu tab. New dishes are added; same-named dishes replace prior versions. To wipe everything first, use Clear dishes on the menu below."
         }
       />
@@ -2004,6 +2004,7 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
               id="owner-menu-upload-pdf"
               ref={pdfFileRef}
               type="file"
+              multiple
               accept=".pdf,application/pdf"
               onChange={(e) => applyOwnerUploadPick(e, { setFiles, setUploadMsg })}
               style={{ ...inputStyle, padding: "10px 12px" }}

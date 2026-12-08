@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import OwnerLayout, { OWNER_COLORS, PageCard, SectionTitle } from "./OwnerLayout.jsx";
+import OwnerFilePicker from "../../components/files/OwnerFilePicker.jsx";
 import {
   applyKnowledgeBotJob,
   createKnowledgeBotJob,
@@ -585,7 +586,7 @@ export default function OwnerKnowledgeBot() {
         if (total) {
           setUploadProgress(`Reading files… 0 of ${total} done. Each photo takes about half a minute.`);
           await Promise.all(Array.from({ length: Math.min(PARALLEL_UPLOADS, total) }, worker));
-          setFiles(files.filter((f) => !saved.has(f)));
+          setFiles((prev) => prev.filter((f) => !saved.has(f)));
           if (failure) {
             const reason = failure?.payload?.error || failure?.message || "upload failed";
             throw new Error(
@@ -842,12 +843,7 @@ export default function OwnerKnowledgeBot() {
               label="Menu photos, screenshots, or PDFs (optional)"
               hint={`The most reliable source — photos and PDFs are read with OCR. Any number of files, ${MAX_FILE_MB} MB each.`}
             >
-              <input type="file" multiple accept="image/*,.pdf,.txt,.md" onChange={(e) => setFiles(Array.from(e.target.files || []))} />
-              {files.length ? (
-                <div style={{ marginTop: 8, fontSize: 12, color: OWNER_COLORS.muted }}>
-                  {files.length} file{files.length === 1 ? "" : "s"} ready to upload
-                </div>
-              ) : null}
+              <OwnerFilePicker files={files} onChange={setFiles} accept="image/*,.pdf,.txt,.md" disabled={Boolean(uploadProgress)} label="Menu files" />
               {evidenceFiles.length ? (
                 <div style={{ marginTop: 8, fontSize: 12, color: OWNER_COLORS.muted }}>
                   Already uploaded: {evidenceFiles.map((e) => e.file_name).join(", ")}

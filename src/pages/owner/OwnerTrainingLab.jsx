@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import OwnerLayout, { EmptyState, OWNER_COLORS, PageCard, SectionTitle } from "./OwnerLayout.jsx";
+import OwnerFilePicker from "../../components/files/OwnerFilePicker.jsx";
 import { errorStyle, inputStyle, labelStyle, mutedStyle, primaryButtonStyle, secondaryButtonStyle, tdStyle, thStyle } from "./OwnerFranchiseBot.jsx";
 import {
   OWNER_API_BASE,
@@ -40,7 +41,11 @@ function BatchUpload({ onDone }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
 
-  const pick = (list) => setFiles([...list].map((file, i) => ({ file, group: i + 1, split: "" })));
+  // Adding files keeps the rows already set up; each new file starts as its own menu.
+  const setPicked = (next) => setFiles((prev) => {
+    let group = prev.reduce((max, r) => Math.max(max, Number(r.group) || 0), 0);
+    return next.map((file) => prev.find((r) => r.file === file) || { file, group: ++group, split: "" });
+  });
   const setRow = (i, patch) => setFiles(files.map((f, j) => (j === i ? { ...f, ...patch } : f)));
   const pastedMenus = texts.split(/\n-{3,}\n/).map((t) => t.trim()).filter(Boolean);
   const urlList = urls.split(/\s+/).map((u) => u.trim()).filter(Boolean);
@@ -80,11 +85,11 @@ function BatchUpload({ onDone }) {
       <div style={{ display: "grid", gap: 12 }}>
         <div>
           <span style={labelStyle}>Menu PDFs, photos or screenshots</span>
-          <input type="file" multiple accept=".pdf,image/*" onChange={(e) => pick(e.target.files)} />
+          <OwnerFilePicker files={files.map((r) => r.file)} onChange={setPicked} accept=".pdf,image/*" maxFiles={50} disabled={busy} showList={false} label="Test menu files" />
         </div>
         {files.length > 0 && (
           <table style={{ borderCollapse: "collapse", maxWidth: 640 }}>
-            <thead><tr><th style={thStyle}>File</th><th style={thStyle}>Menu #</th><th style={thStyle}>Use for</th></tr></thead>
+            <thead><tr><th style={thStyle}>File</th><th style={thStyle}>Menu #</th><th style={thStyle}>Use for</th><th style={thStyle} /></tr></thead>
             <tbody>
               {files.map((f, i) => (
                 <tr key={`${f.file.name}-${i}`}>
@@ -95,6 +100,7 @@ function BatchUpload({ onDone }) {
                       <option value="">Batch default</option><option value="dev">Teaching</option><option value="heldout">Unseen test</option>
                     </select>
                   </td>
+                  <td style={tdStyle}><button type="button" aria-label={`Remove ${f.file.name}`} disabled={busy} style={{ border: "none", background: "transparent", color: "#b42318", fontWeight: 700, cursor: "pointer" }} onClick={() => setFiles(files.filter((_, j) => j !== i))}>Remove</button></td>
                 </tr>
               ))}
             </tbody>
