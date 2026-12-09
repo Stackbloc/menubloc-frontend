@@ -790,6 +790,10 @@ export const deleteLocation        = (id)       => del(`/api/consumer/profile/lo
 export const getFoodsToAvoid     = ()     => get("/api/consumer/foods-to-avoid");
 export const updateFoodsToAvoid  = (keys) => put("/api/consumer/foods-to-avoid", { foods_to_avoid: keys });
 
+// ── Mealtime Preferences (R-020) ──────────────────────────────────────────
+export const getMealPreferences    = ()      => get("/api/consumer/meal-preferences");
+export const updateMealPreferences = (prefs) => put("/api/consumer/meal-preferences", { preferences: prefs });
+
 // ── Restaurant Follows ─────────────────────────────────────────────────────
 export const getRestaurantFollowStatus = (restaurantId) =>
   get(`/api/restaurants/${encodeURIComponent(String(restaurantId))}/follow-status`);

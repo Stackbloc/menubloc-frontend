@@ -13,6 +13,7 @@ import { accountStyles as styles } from "./accountDashboardStyles.js";
 import AccountActionLink from "./AccountActionLink.jsx";
 import PreferenceChips from "./PreferenceChips.jsx";
 import SummaryEditSection from "./SummaryEditSection.jsx";
+import MealPreferencesSection from "./MealPreferencesSection.jsx";
 import { summarizePersonalContext, FIELD_MAX, HOBBIES_MAX } from "../../../lib/dinerPersonalContext.js";
 import {
   DISCOVERABILITY_UI_OPTIONS,
@@ -728,6 +729,8 @@ export default function ProfileTab({
           onToggle={onToggleFoodToAvoid}
         />
       </SummaryEditSection>
+
+      <MealPreferencesSection />
 
       <section style={styles.section}>
         <h2 style={styles.sectionTitle}>What I Ate Today</h2>
