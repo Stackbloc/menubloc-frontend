@@ -11,7 +11,8 @@ import { TONES, countOf, normalizeMeal, setNumber, toPayload, toggleChoice } fro
 
 const cols = { display: "grid", gridTemplateColumns: "minmax(104px,1.65fr) repeat(4,minmax(0,1fr))", alignItems: "center", textAlign: "center" };
 const g = {
-  head: { ...cols, padding: "8px 0", fontWeight: 650, fontSize: 12, color: "#334155" },
+  // Sticky like the approved design: the four mealtimes stay in view while the rows scroll under them.
+  head: { ...cols, padding: "8px 0", fontWeight: 650, fontSize: 12, color: "#334155", position: "sticky", top: 0, zIndex: 2, background: "#fff" },
   section: { border: "1px solid #dce0e4", borderRadius: 12, overflow: "hidden", margin: "12px 0", background: "#fff" },
   h2: { fontSize: 16, margin: 0, padding: "10px 12px" },
   line: { ...cols, minHeight: 48, borderTop: "1px solid #edf0f2" },
