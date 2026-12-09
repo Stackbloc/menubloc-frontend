@@ -14,6 +14,15 @@ const KIND_ROWS = [
   ["nutrition", "Nutrition", "nutrition"],
 ];
 
+// Shown rows (Andre 2026-12-09). Food categories and Beverages only are built but hidden until approved-key
+// coverage can support them (R-020 open requirement). Nutrition shows only when the server says nutrition
+// checks are active (MEAL_PREFS_NUTRITION, held for R-007). Flip a value to show the row again.
+export const MEAL_PREF_ROWS_SHOWN = { cuisine: true, category: false, diet: true, nutrition: "server", beverages_only: false };
+const rowShown = (kind, options) => {
+  const v = MEAL_PREF_ROWS_SHOWN[kind];
+  return v === "server" ? options?.nutrition_active === true : v === true;
+};
+
 const emptyMeal = () => ({ cuisine: [], category: [], diet: [], nutrition: [], beverages_only: false });
 
 function countOf(m) {
@@ -174,7 +183,7 @@ export default function MealPreferencesSection() {
               <tbody>
                 {KIND_ROWS.map(([kind, title, optKey]) => {
                   const rows = options[optKey] || [];
-                  if (!rows.length) return null;
+                  if (!rows.length || !rowShown(kind, options)) return null;
                   return (
                     <React.Fragment key={kind}>
                       <tr>
@@ -200,17 +209,21 @@ export default function MealPreferencesSection() {
                     </React.Fragment>
                   );
                 })}
-                <tr>
-                  <th colSpan={meals.length + 1} style={grid.group} scope="colgroup">
-                    Restriction
-                  </th>
-                </tr>
-                <tr>
-                  <th scope="row" style={{ ...grid.label, fontWeight: 600 }}>
-                    Beverages only
-                  </th>
-                  {meals.map((m) => checkCell(m, "beverages_only", "on", "Beverages only"))}
-                </tr>
+                {rowShown("beverages_only", options) ? (
+                  <>
+                    <tr>
+                      <th colSpan={meals.length + 1} style={grid.group} scope="colgroup">
+                        Restriction
+                      </th>
+                    </tr>
+                    <tr>
+                      <th scope="row" style={{ ...grid.label, fontWeight: 600 }}>
+                        Beverages only
+                      </th>
+                      {meals.map((m) => checkCell(m, "beverages_only", "on", "Beverages only"))}
+                    </tr>
+                  </>
+                ) : null}
               </tbody>
             </table>
           </div>

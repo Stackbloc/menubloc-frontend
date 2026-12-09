@@ -11,7 +11,7 @@ const mockGet = vi.fn(async () => ({
   options: {
     meals: [{ key: "breakfast", label: "Breakfast" }, { key: "lunch", label: "Lunch" }, { key: "dinner", label: "Dinner" }, { key: "late", label: "Late night" }],
     cuisines: [{ key: "chinese", label: "Chinese" }],
-    categories: [],
+    categories: [{ key: "200000", label: "Burgers" }],
     diets: [{ key: "vegan", label: "Vegan" }],
     nutrition: [{ key: "low_sugar", label: "Low sugar" }],
     nutrition_active: false,
@@ -36,7 +36,11 @@ describe("MealPreferencesSection", () => {
     await waitFor(() => expect(screen.getByText("Not set")).toBeTruthy());
     fireEvent.click(screen.getByText("Edit"));
     for (const h of ["Breakfast", "Lunch", "Dinner", "Late night"]) expect(screen.getByRole("columnheader", { name: h })).toBeTruthy();
-    expect(screen.getByText(/once nutrition checks are complete/)).toBeTruthy();
+    // Andre 2026-12-09: categories, Beverages only and (while nutrition checks are off) nutrition are hidden.
+    expect(screen.getByRole("checkbox", { name: "Vegan for Dinner" })).toBeTruthy();
+    expect(screen.queryByText("Burgers")).toBeNull();
+    expect(screen.queryByText("Low sugar")).toBeNull();
+    expect(screen.queryByText("Beverages only")).toBeNull();
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Chinese for Lunch" }));
     await waitFor(() => expect(mockPut).toHaveBeenCalledTimes(1));
@@ -45,9 +49,9 @@ describe("MealPreferencesSection", () => {
     expect(sent.breakfast.cuisine).toEqual([]);
     await waitFor(() => expect(screen.getByRole("checkbox", { name: "Chinese for Lunch" }).getAttribute("aria-checked")).toBe("true"));
 
-    fireEvent.click(screen.getByRole("checkbox", { name: "Beverages only for Breakfast" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Vegan for Breakfast" }));
     await waitFor(() => expect(mockPut).toHaveBeenCalledTimes(2));
-    expect(mockPut.mock.calls[1][0].breakfast.beverages_only).toBe(true);
+    expect(mockPut.mock.calls[1][0].breakfast.diet).toEqual(["vegan"]);
     expect(mockPut.mock.calls[1][0].lunch.cuisine).toEqual(["chinese"]);
 
     fireEvent.click(screen.getByText("Clear preferences"));
