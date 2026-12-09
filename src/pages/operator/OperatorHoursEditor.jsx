@@ -332,14 +332,12 @@ export default function OperatorHoursEditor() {
               <>
                 <div>
                   <label style={{ fontSize: 11, fontWeight: 700, color: "#5b6675", display: "block", marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.5px" }}>Opens</label>
-                  <input type="time" aria-label="Special day opens" style={{ ...INPUT, width: "100%" }} value={shiftsOf(excForm)[0].opens_at} onChange={e => setExcForm(p => setShift(p, 0, "opens_at", e.target.value))} />
+                  <input type="time" aria-label="Special day opens" style={{ ...INPUT, width: "100%" }} value={excForm.opens_at} onChange={e => setExcForm(p => ({ ...p, opens_at: e.target.value }))} />
                 </div>
                 <div>
                   <label style={{ fontSize: 11, fontWeight: 700, color: "#5b6675", display: "block", marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.5px" }}>Closes</label>
-                  <input type="time" aria-label="Special day closes" style={{ ...INPUT, width: "100%" }} value={shiftsOf(excForm)[0].closes_at} onChange={e => setExcForm(p => setShift(p, 0, "closes_at", e.target.value))} />
+                  <input type="time" aria-label="Special day closes" style={{ ...INPUT, width: "100%" }} value={excForm.closes_at} onChange={e => setExcForm(p => ({ ...p, closes_at: e.target.value }))} />
                 </div>
-                {/* Second shift on a special / holiday day; shown only when the server can save split hours. */}
-                <ShiftFields row={excForm} onChange={(row) => setExcForm(p => ({ ...p, ...row }))} dayName="Special day" inputStyle={{ ...INPUT, width: "100%" }} />
               </>
             )}
             <div className="operator-responsive-card-actions" style={{ gridColumn: "1 / -1", display: "flex", gap: 8, justifyContent: "flex-end" }}>

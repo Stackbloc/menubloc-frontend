@@ -42,9 +42,9 @@ test("split-hours controls are hidden until the server says it can save them", (
   }
 });
 
-test("special / holiday days offer the second shift and show every shift in the list", () => {
+test("special / holiday days do NOT offer a second shift (not enabled on the server); the list still prints every stored shift", () => {
   const src = fs.readFileSync(new URL("../src/pages/operator/OperatorHoursEditor.jsx", import.meta.url), "utf8");
-  assert.match(src, /<ShiftFields row=\{excForm\}/);
+  assert.doesNotMatch(src, /<ShiftFields row=\{excForm\}/);
   assert.match(src, /shiftsOf\(exc\)/);
   assert.match(fs.readFileSync(new URL("../src/lib/operatorApi.js", import.meta.url), "utf8"), /getExceptions[^\n]*noteSplitHoursSupport/);
 });
