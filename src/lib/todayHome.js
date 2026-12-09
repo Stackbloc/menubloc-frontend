@@ -291,8 +291,34 @@ export function todayQuery(windowKey, where, chip, day = null) {
   return q.toString();
 }
 
-export async function fetchToday(windowKey, where, chip, day = null) {
-  return parseToday(await getTodayHome(todayQuery(windowKey, where, chip, day)));
+/** Today Responsiveness Contract: no Today request may wait longer than this (the app gives up at 15 s). */
+export const TODAY_TIMEOUT_MS = 15_000;
+
+/**
+ * One Today read. It always ends: answered, failed, cancelled by `signal` (the diner moved to another
+ * meal) or timed out. Never left pending, so the page can never be stuck on "Loading…".
+ */
+export async function fetchToday(windowKey, where, chip, day = null, { signal = null, timeoutMs = TODAY_TIMEOUT_MS } = {}) {
+  const controller = new AbortController();
+  const onOuter = () => controller.abort();
+  if (signal) {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener("abort", onOuter);
+  }
+  let timer;
+  const gaveUp = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(Object.assign(new Error("Today is taking too long. Try again."), { code: "TODAY_TIMEOUT" }));
+    }, timeoutMs);
+  });
+  try {
+    const body = await Promise.race([getTodayHome(todayQuery(windowKey, where, chip, day), { signal: controller.signal }), gaveUp]);
+    return parseToday(body);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onOuter);
+  }
 }
 
 /** One row per Today tap (plan 36) — fire-and-forget, never blocks the tap. */

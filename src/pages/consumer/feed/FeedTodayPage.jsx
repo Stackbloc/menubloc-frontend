@@ -385,7 +385,10 @@ export default function FeedTodayPage() {
   useEffect(() => {
     if (!on) return undefined;
     let alive = true;
-    fetchToday(windowKey, where, chip, day)
+    const controller = new AbortController();
+    // A new request starts clean: the last meal's error is not this meal's (Today Responsiveness Contract).
+    setError(null);
+    fetchToday(windowKey, where, chip, day, { signal: controller.signal })
       .then((d) => {
         if (!alive) return;
         // A dotted later day opens on the meal with something on (Andre 2026-11-14), once per day tap.
@@ -402,6 +405,7 @@ export default function FeedTodayPage() {
       .catch((err) => alive && setError(todayErrorMessage(err)));
     return () => {
       alive = false;
+      controller.abort();
     };
   }, [on, windowKey, day, chip?.key, chip?.kind, where?.lat, where?.lng, reload]);
 

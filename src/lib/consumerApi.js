@@ -865,7 +865,7 @@ export const getPlanCalendarLinks = (source, ref) => get(`${socialPlanPath(sourc
 
 // Today (web follows the app, Andre 2026-11-13): server flags (mig 0411) and the Today home.
 export const getConsumerFeatureFlags = () => get("/api/consumer/feature-flags");
-export const getTodayHome = (query) => get(`/api/consumer/today?${query}`);
+export const getTodayHome = (query, opts = {}) => get(`/api/consumer/today?${query}`, opts);
 export const postTodayYes = (body) => post("/api/consumer/today/yes", body);
 export const postTodaySkip = (body) => post("/api/consumer/today/skip", body);
 export const postTodayEvent = (body) => post("/api/consumer/today/events", body);
