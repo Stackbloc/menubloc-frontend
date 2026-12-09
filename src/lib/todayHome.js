@@ -144,6 +144,7 @@ function parsePick(r) {
     kind: r.kind === "dish" || r.kind === "discovery" ? r.kind : "place",
     dish: parseDish(r.dish),
     hoursKnown: r.hours_known !== false,
+    closesAt: text(r.closes_at),
     style: text(r.style),
     foodTruck: r.food_truck === true,
     restaurant: { id, name: text(rest?.name) ?? "Restaurant", slug: text(rest?.slug), cuisine: text(rest?.cuisine), logoUrl: text(rest?.logo_url) },
@@ -223,6 +224,12 @@ export function parseOpen(r) {
   };
 }
 
+/** Today dynamic availability: false once a place that was open when listed has closed. */
+export function stillOpen(pick, now) {
+  const closes = Date.parse(pick?.closesAt ?? "");
+  return !Number.isFinite(closes) || closes > now.getTime();
+}
+
 export function parseToday(b) {
   const body = b ?? {};
   const key = text(body.window?.key);
@@ -257,6 +264,7 @@ export function parseToday(b) {
     cravings: chips(body.cravings),
     picks: picks(body.picks),
     more: picks(body.more),
+    refreshAt: text(body.refresh_at),
     myPlan: parsePlan(body.my_plan),
     social,
   };

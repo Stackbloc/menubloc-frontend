@@ -34,6 +34,7 @@ import {
   dayNumber,
   dayShort,
   fetchToday,
+  stillOpen,
   lateCarry,
   logTodayEvent,
   mealTabs,
@@ -404,6 +405,17 @@ export default function FeedTodayPage() {
     };
   }, [on, windowKey, day, chip?.key, chip?.kind, where?.lat, where?.lng, reload]);
 
+  // Ask again when the server says hours change this list, so closed places are replaced.
+  useEffect(() => {
+    const wait = Date.parse(data?.refreshAt ?? "") - Date.now();
+    if (!(wait > 0)) return undefined;
+    const t = setTimeout(() => {
+      setNow(new Date());
+      setReload((n) => n + 1);
+    }, wait);
+    return () => clearTimeout(t);
+  }, [data]);
+
   const resetPicks = () => {
     setDeclined(new Set());
     setShowMore(false);
@@ -438,7 +450,10 @@ export default function FeedTodayPage() {
     resetPicks();
   };
 
-  const all = useMemo(() => (data && data.window === windowKey ? [...data.picks, ...data.more] : []), [data, windowKey]);
+  const all = useMemo(
+    () => (data && data.window === windowKey ? [...data.picks, ...data.more].filter((p) => stillOpen(p, now)) : []),
+    [data, windowKey, now],
+  );
   const left = all.filter((p) => !declined.has(p.restaurant.id));
   // Up to 8 ideas per meal (Andre 2026-11-13): 3 first, the rest behind Show more.
   const shown = left.slice(0, showMore ? 8 : 3);
