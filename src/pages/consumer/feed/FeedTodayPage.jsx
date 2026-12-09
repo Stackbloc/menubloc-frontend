@@ -792,7 +792,7 @@ export default function FeedTodayPage() {
               <>
                 <span style={{ ...s.meta, flex: 1, minWidth: 0 }}>Going here makes it your plan. Your Connects see it and can ask to join.</span>
                 {/* Easy way to tune Today: Mealtime preferences (R-020). */}
-                <Link to="/account#meal-preferences" style={{ ...s.statusLink, color: meal.color }} data-testid="today-customize">Customize ›</Link>
+                <Link to="/account#meal-preferences" style={{ ...s.statusLink, color: meal.color }} data-testid="today-customize">Customize Mealtime ›</Link>
               </>
             )}
           </div>
