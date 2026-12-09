@@ -2,78 +2,52 @@ import React, { useEffect, useMemo, useState } from "react";
 import { getMealPreferences, updateMealPreferences } from "../../../lib/consumerApi.js";
 import { accountStyles as styles } from "./accountDashboardStyles.js";
 import SummaryEditSection from "./SummaryEditSection.jsx";
+import { TONES, countOf, normalizeMeal, setNumber, toPayload, toggleChoice } from "./mealPreferencesModel.js";
 
-// Mealtime Preferences (R-020, Andre 2026-12-09): one grid, a column per meal. Every choice comes from the
-// server's options (Today's cuisines, Menuply's food categories, diet and nutrition goals). Optional: nothing
-// checked = Today as it is. Saves on every tap (one store shared with the app).
+// Mealtime Preferences (R-020), the approved colour-coded design. Cuisines and Nutrition are the basic sections;
+// the rest sit under a collapsed "Advanced Preferences". A section appears only when the server says it works
+// (options.operational), so nothing the diner can tap is a dead control. Changes are held until Save (one request,
+// so quick taps on a phone can never overwrite each other).
 
-const KIND_ROWS = [
-  ["cuisine", "Cuisines", "cuisines"],
-  ["category", "Food categories", "categories"],
-  ["diet", "Diet", "diets"],
-  ["nutrition", "Nutrition", "nutrition"],
-];
-
-// Shown rows (Andre 2026-12-09). Food categories and Beverages only are built but hidden until approved-key
-// coverage can support them (R-020 open requirement). Nutrition shows only when the server says nutrition
-// checks are active (MEAL_PREFS_NUTRITION, held for R-007). Flip a value to show the row again.
-export const MEAL_PREF_ROWS_SHOWN = { cuisine: true, category: false, diet: true, nutrition: "server", beverages_only: false };
-const rowShown = (kind, options) => {
-  const v = MEAL_PREF_ROWS_SHOWN[kind];
-  return v === "server" ? options?.nutrition_active === true : v === true;
+const cols = { display: "grid", gridTemplateColumns: "minmax(104px,1.65fr) repeat(4,minmax(0,1fr))", alignItems: "center", textAlign: "center" };
+const g = {
+  head: { ...cols, padding: "8px 0", fontWeight: 650, fontSize: 12, color: "#334155" },
+  section: { border: "1px solid #dce0e4", borderRadius: 12, overflow: "hidden", margin: "12px 0", background: "#fff" },
+  h2: { fontSize: 16, margin: 0, padding: "10px 12px" },
+  line: { ...cols, minHeight: 48, borderTop: "1px solid #edf0f2" },
+  label: { textAlign: "left", padding: "6px 10px", fontSize: 14, color: "#18212b" },
+  // 44 px tap area around a 24 px box; manipulation stops double-tap zoom from eating a tap on phones.
+  hit: { appearance: "none", background: "transparent", border: 0, padding: 0, margin: "0 auto", width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" },
+  num: { width: "92%", maxWidth: 84, padding: "9px 4px", border: "1px solid #cdd3d8", borderRadius: 6, textAlign: "center", fontSize: 16 },
+  summary: { cursor: "pointer", padding: 14, background: "#fff", border: "1px solid #dce0e4", borderRadius: 10, fontWeight: 700, margin: "12px 0" },
+  save: { appearance: "none", background: "#a90028", color: "#fff", border: 0, borderRadius: 9, padding: "12px 20px", fontWeight: 700, cursor: "pointer", fontSize: 15, fontFamily: "inherit" },
+  clear: { appearance: "none", background: "#fff", color: "#334155", border: "1.5px solid #d1d5db", borderRadius: 9, padding: "12px 16px", fontWeight: 700, cursor: "pointer", fontSize: 14, fontFamily: "inherit" },
 };
 
-const emptyMeal = () => ({ cuisine: [], category: [], diet: [], nutrition: [], beverages_only: false });
-
-function countOf(m) {
-  if (!m) return 0;
-  return m.cuisine.length + m.category.length + m.diet.length + m.nutrition.length + (m.beverages_only ? 1 : 0);
+function Box({ on, ink, label, onClick }) {
+  return (
+    <button type="button" role="checkbox" aria-checked={on} aria-label={label} onClick={onClick} style={g.hit}>
+      <span style={{ width: 24, height: 24, borderRadius: 5, border: `1.5px solid ${ink}`, background: on ? ink : "#fff", color: "#fff", fontWeight: 700, fontSize: 16, lineHeight: "21px" }}>{on ? "✓" : ""}</span>
+    </button>
+  );
 }
 
-const grid = {
-  wrap: { overflowX: "auto", WebkitOverflowScrolling: "touch" },
-  table: { borderCollapse: "collapse", width: "100%", minWidth: 480, fontSize: 14 },
-  th: { textAlign: "center", fontSize: 12, fontWeight: 700, color: "#64748b", padding: "8px 6px", borderBottom: "1px solid #e5e7eb" },
-  thFirst: { textAlign: "left" },
-  group: { textAlign: "left", fontSize: 12, fontWeight: 800, color: "#0f172a", padding: "14px 6px 6px", letterSpacing: "0.02em" },
-  label: { textAlign: "left", padding: "8px 6px", color: "#0f172a", borderBottom: "1px solid #f1f5f9" },
-  cell: { textAlign: "center", padding: "4px 6px", borderBottom: "1px solid #f1f5f9" },
-  check: {
-    appearance: "none",
-    width: 26,
-    height: 26,
-    borderRadius: 999,
-    border: "1.5px solid #cbd5e1",
-    background: "#ffffff",
-    color: "#ffffff",
-    fontSize: 14,
-    fontWeight: 800,
-    lineHeight: "22px",
-    cursor: "pointer",
-    padding: 0,
-  },
-  checkOn: { border: "1.5px solid #16A34A", background: "#16A34A" },
-  note: { fontSize: 12, color: "#64748b", margin: "4px 6px 0" },
-  clear: {
-    appearance: "none",
-    width: "100%",
-    minHeight: 40,
-    marginTop: 14,
-    borderRadius: 999,
-    border: "1.5px solid #d1d5db",
-    background: "#ffffff",
-    color: "#334155",
-    fontSize: 14,
-    fontWeight: 700,
-    cursor: "pointer",
-    fontFamily: "inherit",
-  },
-};
+function Section({ title, tone, children }) {
+  const [tint, ink] = TONES[tone];
+  return (
+    <section style={g.section}>
+      <h3 style={{ ...g.h2, background: tint, color: ink }}>{title}</h3>
+      {children}
+    </section>
+  );
+}
 
 export default function MealPreferencesSection() {
-  const [prefs, setPrefs] = useState(null);
+  const [saved, setSaved] = useState(null);
+  const [draft, setDraft] = useState(null);
   const [options, setOptions] = useState(null);
   const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
 
@@ -82,7 +56,8 @@ export default function MealPreferencesSection() {
     getMealPreferences()
       .then((res) => {
         if (!alive) return;
-        setPrefs(res?.preferences || null);
+        setSaved(res?.preferences || {});
+        setDraft(res?.preferences || {});
         setOptions(res?.options || null);
       })
       .catch(() => alive && setError("Mealtime preferences could not load. Please try again."));
@@ -92,64 +67,94 @@ export default function MealPreferencesSection() {
   }, []);
 
   const meals = options?.meals || [];
+  const op = options?.operational || {};
+  const dirty = useMemo(() => JSON.stringify(toPayload(draft, meals)) !== JSON.stringify(toPayload(saved, meals)), [draft, saved, meals]);
 
   const summary = useMemo(() => {
-    if (!prefs || !meals.length) return "Not set";
-    const parts = meals.filter((m) => countOf(prefs[m.key]) > 0).map((m) => `${m.label} ${countOf(prefs[m.key])}`);
+    if (!saved || !meals.length) return "Not set";
+    const parts = meals.filter((m) => countOf(normalizeMeal(saved[m.key])) > 0).map((m) => `${m.label} ${countOf(normalizeMeal(saved[m.key]))}`);
     return parts.length ? parts.join(" · ") : "Not set";
-  }, [prefs, meals]);
+  }, [saved, meals]);
 
-  async function save(next) {
-    const previous = prefs;
-    setPrefs(next);
+  const update = (meal, next) => {
+    setStatus("");
+    setDraft((d) => ({ ...(d || {}), [meal]: next }));
+  };
+  const mealOf = (meal) => normalizeMeal(draft?.[meal]);
+
+  async function save() {
+    setBusy(true);
     setError("");
     setStatus("Saving…");
     try {
-      const res = await updateMealPreferences(next);
-      if (res?.preferences) setPrefs(res.preferences);
+      const res = await updateMealPreferences(toPayload(draft, meals));
+      const next = res?.preferences || toPayload(draft, meals);
+      setSaved(next);
+      setDraft(next);
       setStatus("Saved");
     } catch {
-      setPrefs(previous);
       setStatus("");
-      setError("That change could not be saved. Please try again.");
+      setError("That could not be saved. Please try again.");
+    } finally {
+      setBusy(false);
     }
   }
 
-  function toggle(meal, kind, key) {
-    const base = prefs || {};
-    const m = { ...emptyMeal(), ...(base[meal] || {}) };
-    if (kind === "beverages_only") m.beverages_only = !m.beverages_only;
-    else m[kind] = m[kind].includes(key) ? m[kind].filter((k) => k !== key) : [...m[kind], key];
-    save({ ...base, [meal]: m });
-  }
+  const header = (
+    <div style={g.head} aria-hidden="true">
+      <span />
+      {meals.map((m) => (
+        <span key={m.key}>{m.label}</span>
+      ))}
+    </div>
+  );
 
-  function clearAll() {
-    save(Object.fromEntries(meals.map((m) => [m.key, emptyMeal()])));
-  }
-
-  const isOn = (meal, kind, key) => {
-    const m = prefs?.[meal];
-    if (!m) return false;
-    return kind === "beverages_only" ? m.beverages_only === true : (m[kind] || []).includes(key);
-  };
-
-  const checkCell = (meal, kind, key, label) => {
-    const on = isOn(meal.key, kind, key);
+  // A list section: an "All …" row (checked when nothing specific is chosen) plus one row per choice.
+  const listSection = (kind, title, tone, rows, allLabel) => {
+    const ink = TONES[tone][1];
     return (
-      <td key={meal.key} style={grid.cell}>
-        <button
-          type="button"
-          role="checkbox"
-          aria-checked={on}
-          aria-label={`${label} for ${meal.label}`}
-          onClick={() => toggle(meal.key, kind, key)}
-          style={{ ...grid.check, ...(on ? grid.checkOn : null) }}
-        >
-          {on ? "✓" : ""}
-        </button>
-      </td>
+      <Section title={title} tone={tone}>
+        {allLabel ? (
+          <div style={g.line}>
+            <span style={g.label}>{allLabel}</span>
+            {meals.map((m) => (
+              <Box key={m.key} ink={ink} on={mealOf(m.key)[kind].length === 0} label={`${allLabel}, ${m.label}`} onClick={() => update(m.key, toggleChoice(mealOf(m.key), kind, null))} />
+            ))}
+          </div>
+        ) : null}
+        {rows.map((r) => (
+          <div style={g.line} key={r.key}>
+            <span style={g.label}>{r.label}</span>
+            {meals.map((m) => (
+              <Box key={m.key} ink={ink} on={mealOf(m.key)[kind].includes(r.key)} label={`${r.label}, ${m.label}`} onClick={() => update(m.key, toggleChoice(mealOf(m.key), kind, r.key))} />
+            ))}
+          </div>
+        ))}
+      </Section>
     );
   };
+
+  const numberRow = (kind, label, placeholder) => (
+    <div style={g.line}>
+      <span style={g.label}>{label}</span>
+      {meals.map((m) => (
+        <input
+          key={m.key}
+          type="number"
+          inputMode="decimal"
+          min={options?.[kind]?.min}
+          step="any"
+          placeholder={placeholder}
+          aria-label={`${label}, ${m.label}`}
+          style={g.num}
+          value={mealOf(m.key)[kind] ?? ""}
+          onChange={(e) => update(m.key, setNumber(mealOf(m.key), kind, e.target.value))}
+        />
+      ))}
+    </div>
+  );
+
+  const showAdvanced = op.budget || op.distance || op.restaurant_type || op.diet;
 
   return (
     <SummaryEditSection
@@ -159,77 +164,43 @@ export default function MealPreferencesSection() {
       description="Choose what you prefer at different times of the day. Today puts matching ideas first."
       editing={editing}
       onEdit={() => setEditing(true)}
-      onDone={() => setEditing(false)}
+      onDone={() => {
+        setDraft(saved);
+        setEditing(false);
+      }}
       status={error || status}
       statusError={Boolean(error)}
     >
-      {!options || !prefs ? (
+      {!options || !draft ? (
         <p style={styles.sectionDesc}>{error || "Loading…"}</p>
       ) : (
         <>
-          <p style={styles.sectionDesc}>Choose what you prefer at different times of the day. Each meal is separate.</p>
-          <div style={grid.wrap}>
-            <table style={grid.table}>
-              <thead>
-                <tr>
-                  <th style={{ ...grid.th, ...grid.thFirst }}>Preference</th>
-                  {meals.map((m) => (
-                    <th key={m.key} style={grid.th} scope="col">
-                      {m.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {KIND_ROWS.map(([kind, title, optKey]) => {
-                  const rows = options[optKey] || [];
-                  if (!rows.length || !rowShown(kind, options)) return null;
-                  return (
-                    <React.Fragment key={kind}>
-                      <tr>
-                        <th colSpan={meals.length + 1} style={grid.group} scope="colgroup">
-                          {title}
-                        </th>
-                      </tr>
-                      {kind === "nutrition" && options.nutrition_active === false ? (
-                        <tr>
-                          <td colSpan={meals.length + 1}>
-                            <p style={grid.note}>Saved now. Today will use these once nutrition checks are complete.</p>
-                          </td>
-                        </tr>
-                      ) : null}
-                      {rows.map((o) => (
-                        <tr key={`${kind}:${o.key}`}>
-                          <th scope="row" style={{ ...grid.label, fontWeight: 600 }}>
-                            {o.label}
-                          </th>
-                          {meals.map((m) => checkCell(m, kind, o.key, o.label))}
-                        </tr>
-                      ))}
-                    </React.Fragment>
-                  );
-                })}
-                {rowShown("beverages_only", options) ? (
-                  <>
-                    <tr>
-                      <th colSpan={meals.length + 1} style={grid.group} scope="colgroup">
-                        Restriction
-                      </th>
-                    </tr>
-                    <tr>
-                      <th scope="row" style={{ ...grid.label, fontWeight: 600 }}>
-                        Beverages only
-                      </th>
-                      {meals.map((m) => checkCell(m, "beverages_only", "on", "Beverages only"))}
-                    </tr>
-                  </>
-                ) : null}
-              </tbody>
-            </table>
+          {header}
+          {op.cuisine ? listSection("cuisine", "Cuisines", "cuisine", options.cuisines || [], "All cuisines") : null}
+          {op.nutrition ? listSection("nutrition", "Nutrition", "nutrition", options.nutrition || [], null) : null}
+          {showAdvanced ? (
+            <details style={{ margin: "16px 0" }}>
+              <summary style={g.summary}>
+                Advanced Preferences <small style={{ color: "#66717b", fontWeight: 400 }}> · Optional settings</small>
+              </summary>
+              {op.budget || op.distance ? (
+                <Section title="Budget & Distance" tone="limits">
+                  {op.budget ? numberRow("budget", "Preferred budget", "$ Any") : null}
+                  {op.distance ? numberRow("distance", "Max. distance", "mi Any") : null}
+                </Section>
+              ) : null}
+              {op.restaurant_type ? listSection("restaurant_type", "Restaurant Type", "restaurant_type", options.restaurant_types || [], "All types") : null}
+              {op.diet ? listSection("diet", "Diet", "diet", options.diets || [], null) : null}
+            </details>
+          ) : null}
+          <div style={{ display: "flex", gap: 10, justifyContent: "space-between", marginTop: 8 }}>
+            <button type="button" style={g.clear} onClick={() => setDraft(Object.fromEntries(meals.map((m) => [m.key, normalizeMeal(null)])))}>
+              Clear preferences
+            </button>
+            <button type="button" style={{ ...g.save, opacity: dirty && !busy ? 1 : 0.5 }} disabled={!dirty || busy} onClick={save}>
+              {busy ? "Saving…" : "Save"}
+            </button>
           </div>
-          <button type="button" onClick={clearAll} style={grid.clear}>
-            Clear preferences
-          </button>
         </>
       )}
     </SummaryEditSection>
