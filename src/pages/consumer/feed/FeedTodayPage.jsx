@@ -789,7 +789,11 @@ export default function FeedTodayPage() {
               </>
             ) : (
               // No friend banner here (Andre 2026-11-14): their plan is already on screen once.
-              <span style={s.meta}>Going here makes it your plan. Your Connects see it and can ask to join.</span>
+              <>
+                <span style={{ ...s.meta, flex: 1, minWidth: 0 }}>Going here makes it your plan. Your Connects see it and can ask to join.</span>
+                {/* Easy way to tune Today: Mealtime preferences (R-020). */}
+                <Link to="/account#meal-preferences" style={{ ...s.statusLink, color: meal.color }} data-testid="today-customize">Customize ›</Link>
+              </>
             )}
           </div>
         </div>

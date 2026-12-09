@@ -47,7 +47,12 @@ export default function MealPreferencesSection() {
   const [saved, setSaved] = useState(null);
   const [draft, setDraft] = useState(null);
   const [options, setOptions] = useState(null);
-  const [editing, setEditing] = useState(false);
+  // Today's "Customize" link lands here (/account#meal-preferences): open the grid and bring it into view.
+  const fromLink = typeof window !== "undefined" && window.location.hash === "#meal-preferences";
+  const [editing, setEditing] = useState(fromLink);
+  useEffect(() => {
+    if (fromLink) document.getElementById("meal-preferences")?.scrollIntoView?.({ block: "start" });
+  }, [fromLink, options]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
