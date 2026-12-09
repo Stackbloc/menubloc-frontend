@@ -14,7 +14,8 @@ import { useLanguage } from "../../context/LanguageContext.jsx";
 import { useOperator } from "../../context/OperatorContext.jsx";
 import * as api from "../../lib/operatorApi.js";
 import HoursBulkSet from "../../components/hours/HoursBulkSet.jsx";
-import { applyHoursToDays, isOpen24, setOpen24 } from "../../lib/weeklyHours.js";
+import ShiftFields from "../../components/hours/ShiftFields.jsx";
+import { applyHoursToDays, isOpen24, noSplit, setOpen24, setShift, shiftsOf } from "../../lib/weeklyHours.js";
 
 const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 
@@ -96,8 +97,9 @@ export default function OperatorHoursEditor() {
   function updateRow(idx, key, val) {
     setSchedule(prev => {
       const next = [...prev];
-      next[idx] = { ...next[idx], [key]: val };
+      next[idx] = key === "is_closed" ? { ...next[idx], [key]: val } : setShift(next[idx], 0, key, val);
       if (key === "is_closed" && val) {
+        Object.assign(next[idx], noSplit(next[idx]));
         next[idx].opens_at = "";
         next[idx].closes_at = "";
       }
@@ -254,7 +256,7 @@ export default function OperatorHoursEditor() {
                   <input
                     className="operator-hours-time-input"
                     type="time"
-                    value={row.opens_at || ""}
+                    value={shiftsOf(row)[0].opens_at}
                     onChange={e => updateRow(idx, "opens_at", e.target.value)}
                     disabled={row.is_closed || isOpen24(row)}
                     style={{ ...INPUT, width: 110, opacity: row.is_closed || isOpen24(row) ? 0.35 : 1 }}
@@ -267,12 +269,23 @@ export default function OperatorHoursEditor() {
                   <input
                     className="operator-hours-time-input"
                     type="time"
-                    value={row.closes_at || ""}
+                    value={shiftsOf(row)[0].closes_at}
                     onChange={e => updateRow(idx, "closes_at", e.target.value)}
                     disabled={row.is_closed || isOpen24(row)}
                     style={{ ...INPUT, width: 110, opacity: row.is_closed || isOpen24(row) ? 0.35 : 1 }}
                   />
                 </div>
+                {row.is_closed || isOpen24(row) ? null : (
+                  <ShiftFields
+                    row={row}
+                    dayName={DAYS[row.day_of_week]}
+                    inputStyle={INPUT}
+                    onChange={(next) => {
+                      setSchedule(prev => prev.map((r, i) => (i === idx ? next : r)));
+                      setSaved(false);
+                    }}
+                  />
+                )}
               </div>
             ))
           )}
@@ -319,12 +332,14 @@ export default function OperatorHoursEditor() {
               <>
                 <div>
                   <label style={{ fontSize: 11, fontWeight: 700, color: "#5b6675", display: "block", marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.5px" }}>Opens</label>
-                  <input type="time" style={{ ...INPUT, width: "100%" }} value={excForm.opens_at} onChange={e => setExcForm(p => ({ ...p, opens_at: e.target.value }))} />
+                  <input type="time" aria-label="Special day opens" style={{ ...INPUT, width: "100%" }} value={shiftsOf(excForm)[0].opens_at} onChange={e => setExcForm(p => setShift(p, 0, "opens_at", e.target.value))} />
                 </div>
                 <div>
                   <label style={{ fontSize: 11, fontWeight: 700, color: "#5b6675", display: "block", marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.5px" }}>Closes</label>
-                  <input type="time" style={{ ...INPUT, width: "100%" }} value={excForm.closes_at} onChange={e => setExcForm(p => ({ ...p, closes_at: e.target.value }))} />
+                  <input type="time" aria-label="Special day closes" style={{ ...INPUT, width: "100%" }} value={shiftsOf(excForm)[0].closes_at} onChange={e => setExcForm(p => setShift(p, 0, "closes_at", e.target.value))} />
                 </div>
+                {/* Second shift on a special / holiday day; shown only when the server can save split hours. */}
+                <ShiftFields row={excForm} onChange={(row) => setExcForm(p => ({ ...p, ...row }))} dayName="Special day" inputStyle={{ ...INPUT, width: "100%" }} />
               </>
             )}
             <div className="operator-responsive-card-actions" style={{ gridColumn: "1 / -1", display: "flex", gap: 8, justifyContent: "flex-end" }}>
@@ -352,7 +367,7 @@ export default function OperatorHoursEditor() {
                   {exc.label || ""}
                   {exc.is_closed
                     ? <span style={{ marginLeft: 8, fontSize: 11, background: "#fee2e2", color: "#b91c1c", borderRadius: 999, padding: "2px 7px", fontWeight: 700 }}>Closed</span>
-                    : <span style={{ marginLeft: 8, fontSize: 12, color: "#8a9ab0" }}>{exc.opens_at?.slice(0,5)} – {exc.closes_at?.slice(0,5)}</span>
+                    : <span style={{ marginLeft: 8, fontSize: 12, color: "#8a9ab0" }}>{shiftsOf(exc).map(s => `${s.opens_at} – ${s.closes_at}`).join(", ")}</span>
                   }
                 </div>
                 <button style={{ ...BTN("danger"), fontSize: 12, padding: "4px 10px" }} onClick={() => handleDeleteException(exc.id)}>✕</button>

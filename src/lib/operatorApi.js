@@ -1,3 +1,4 @@
+import { noteSplitHoursSupport } from "./weeklyHours.js";
 /**
  * ============================================================
  * Path: menubloc-frontend/src/lib/operatorApi.js
@@ -579,9 +580,9 @@ export const createStripeConnectDashboardLink = (restaurantId) =>
   post("/api/stripe/connect/dashboard-link", { restaurantId });
 
 // ── Restaurant: Hours ─────────────────────────────────────────────────────
-export const getHours = (rid) => get(`/operator/restaurants/${rid}/hours`);
+export const getHours = (rid) => get(`/operator/restaurants/${rid}/hours`).then(noteSplitHoursSupport);
 export const updateHours = (rid, schedule) => put(`/operator/restaurants/${rid}/hours`, { schedule });
-export const getExceptions = (rid) => get(`/operator/restaurants/${rid}/hours/exceptions`);
+export const getExceptions = (rid) => get(`/operator/restaurants/${rid}/hours/exceptions`).then(noteSplitHoursSupport);
 export const upsertException = (rid, body) => post(`/operator/restaurants/${rid}/hours/exceptions`, body);
 export const deleteException = (rid, eid) => del(`/operator/restaurants/${rid}/hours/exceptions/${eid}`);
 

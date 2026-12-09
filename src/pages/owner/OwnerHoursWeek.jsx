@@ -1,6 +1,7 @@
 import React from "react";
 import { OWNER_COLORS } from "./OwnerLayout.jsx";
-import { WEEK_ORDER, isOpen24, setOpen24 } from "../../lib/weeklyHours.js";
+import ShiftFields from "../../components/hours/ShiftFields.jsx";
+import { WEEK_ORDER, isOpen24, noSplit, setOpen24, setShift, shiftsOf } from "../../lib/weeklyHours.js";
 
 /** Weekly hours editor for Restaurant Management (single and bulk edits). One row per day. */
 
@@ -17,12 +18,13 @@ export function fullWeek(rows) {
       closes_at: r.closes_at ? String(r.closes_at).slice(0, 5) : "21:00",
       is_closed: r.is_closed === true,
       label: r.label || null,
+      ...(r.periods ? { periods: r.periods } : {}),
     };
   });
 }
 
 export const hoursKey = (rows) =>
-  rows.map((r) => (r.is_closed ? `${r.day_of_week}:closed` : `${r.day_of_week}:${r.opens_at}-${r.closes_at}:${r.label || ""}`)).join("|");
+  rows.map((r) => (r.is_closed ? `${r.day_of_week}:closed` : `${r.day_of_week}:${shiftsOf(r).map((s) => `${s.opens_at}-${s.closes_at}`).join(",")}:${r.label || ""}`)).join("|");
 
 /** What the server stores: closed days carry no times. */
 export const hoursForSave = (rows) =>
@@ -36,7 +38,7 @@ export function hoursSummary(rows) {
     const name = DAY_NAMES[d].slice(0, 3);
     if (!r || r.is_closed) return `${name} closed`;
     if (isOpen24(r)) return `${name} 24 hrs`;
-    return `${name} ${String(r.opens_at).slice(0, 5)}–${String(r.closes_at).slice(0, 5)}`;
+    return `${name} ${shiftsOf(r).map((s) => `${s.opens_at}–${s.closes_at}`).join(" + ")}`;
   }).join(", ");
 }
 
@@ -44,7 +46,7 @@ export default function OwnerHoursWeek({ hours, onChange }) {
   const setDay = (d, row) => onChange(hours.map((x) => (x.day_of_week === d ? row : x)));
   function copyMondayToWeekdays() {
     const mon = hours.find((x) => x.day_of_week === 1);
-    onChange(hours.map((x) => ([2, 3, 4, 5].includes(x.day_of_week) ? { ...mon, day_of_week: x.day_of_week } : x)));
+    onChange(hours.map((x) => ([2, 3, 4, 5].includes(x.day_of_week) ? { ...noSplit(x), ...mon, day_of_week: x.day_of_week } : x)));
   }
   return (
     <div style={{ display: "grid", gap: 6 }}>
@@ -62,8 +64,9 @@ export default function OwnerHoursWeek({ hours, onChange }) {
               <input type="checkbox" disabled={day.is_closed} checked={allDay} onChange={(e) => setDay(d, setOpen24(day, e.target.checked))} />
               24 hrs
             </label>
-            <input type="time" style={input} disabled={day.is_closed || allDay} value={day.opens_at} onChange={(e) => setDay(d, { ...day, opens_at: e.target.value })} />
-            <input type="time" style={input} disabled={day.is_closed || allDay} value={day.closes_at} onChange={(e) => setDay(d, { ...day, closes_at: e.target.value })} />
+            <input type="time" style={input} disabled={day.is_closed || allDay} value={shiftsOf(day)[0].opens_at} onChange={(e) => setDay(d, setShift(day, 0, "opens_at", e.target.value))} />
+            <input type="time" style={input} disabled={day.is_closed || allDay} value={shiftsOf(day)[0].closes_at} onChange={(e) => setDay(d, setShift(day, 0, "closes_at", e.target.value))} />
+            {day.is_closed || allDay ? null : <ShiftFields row={day} onChange={(row) => setDay(d, row)} dayName={DAY_NAMES[d]} inputStyle={input} />}
           </div>
         );
       })}

@@ -1,3 +1,4 @@
+import { noteSplitHoursSupport } from "./weeklyHours.js";
 import {
   clipManagerUploadTimeoutMs,
   putBlobWithProgress,
@@ -623,7 +624,7 @@ export const updateOwnerRestaurantStatusBanners = (restaurantId, statusBanners) 
     status_banners: statusBanners,
   });
 export const getOwnerRestaurantHours = (restaurantId) =>
-  get(`/api/owner/restaurants/${encodeURIComponent(restaurantId)}/hours`);
+  get(`/api/owner/restaurants/${encodeURIComponent(restaurantId)}/hours`).then(noteSplitHoursSupport);
 export const updateOwnerRestaurantHours = (restaurantId, schedule) =>
   put(`/api/owner/restaurants/${encodeURIComponent(restaurantId)}/hours`, { schedule });
 // Hours for each location (2026-11-16): franchise stores ("r:<id>") and MLE kitchens ("l:<uuid>").

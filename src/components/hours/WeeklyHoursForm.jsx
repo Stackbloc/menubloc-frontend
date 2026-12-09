@@ -6,7 +6,8 @@
  * hours: [{ day_of_week 0=Sun..6, day_name, opens_at 'HH:MM', closes_at, is_closed, label }]
  */
 import HoursBulkSet from "./HoursBulkSet.jsx";
-import { applyHoursToDays, isOpen24, setOpen24 } from "../../lib/weeklyHours.js";
+import ShiftFields from "./ShiftFields.jsx";
+import { applyHoursToDays, isOpen24, setOpen24, setShift, shiftsOf } from "../../lib/weeklyHours.js";
 
 export const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -35,6 +36,7 @@ export function weekFromRows(rows) {
       closes_at: row.closes_at ? String(row.closes_at).slice(0, 5) : "21:00",
       is_closed: row.is_closed === true || (!row.opens_at && row.is_closed !== false),
       label: row.label || null,
+      ...(row.periods ? { periods: row.periods } : {}),
     };
   });
 }
@@ -47,6 +49,7 @@ export function scheduleForSave(hours) {
     closes_at: d.is_closed ? null : d.closes_at,
     is_closed: Boolean(d.is_closed),
     label: d.label || null,
+    ...(d.periods !== undefined ? { periods: d.is_closed ? null : d.periods } : {}),
   }));
 }
 
@@ -99,17 +102,18 @@ export default function WeeklyHoursForm({ hours, setHours, accent, inputStyle })
             <input
               type="time"
               disabled={day.is_closed || allDay}
-              value={day.opens_at || "09:00"}
-              onChange={(e) => setRow({ ...day, opens_at: e.target.value })}
+              value={shiftsOf(day)[0].opens_at || "09:00"}
+              onChange={(e) => setRow(setShift(day, 0, "opens_at", e.target.value))}
               style={inputStyle}
             />
             <input
               type="time"
               disabled={day.is_closed || allDay}
-              value={day.closes_at || "21:00"}
-              onChange={(e) => setRow({ ...day, closes_at: e.target.value })}
+              value={shiftsOf(day)[0].closes_at || "21:00"}
+              onChange={(e) => setRow(setShift(day, 0, "closes_at", e.target.value))}
               style={inputStyle}
             />
+            {day.is_closed || allDay ? null : <ShiftFields row={day} onChange={setRow} dayName={day.day_name} inputStyle={inputStyle} />}
           </div>
           );
         })}
