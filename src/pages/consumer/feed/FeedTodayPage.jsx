@@ -339,8 +339,6 @@ export default function FeedTodayPage() {
   const [day, setDay] = useState(null);
   const jumpRef = useRef(false);
   const [days, setDays] = useState([]);
-  const [chip, setChip] = useState(null);
-  // The Connects chip (Andre 2026-11-14): left of All; Connects' plans and people, no food.
   const [joining, setJoining] = useState(null);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -388,7 +386,7 @@ export default function FeedTodayPage() {
     const controller = new AbortController();
     // A new request starts clean: the last meal's error is not this meal's (Today Responsiveness Contract).
     setError(null);
-    fetchToday(windowKey, where, chip, day, { signal: controller.signal })
+    fetchToday(windowKey, where, null, day, { signal: controller.signal })
       .then((d) => {
         if (!alive) return;
         // A dotted later day opens on the meal with something on (Andre 2026-11-14), once per day tap.
@@ -407,7 +405,7 @@ export default function FeedTodayPage() {
       alive = false;
       controller.abort();
     };
-  }, [on, windowKey, day, chip?.key, chip?.kind, where?.lat, where?.lng, reload]);
+  }, [on, windowKey, day, where?.lat, where?.lng, reload]);
 
   // Ask again when the server says hours change this list, so closed places are replaced.
   useEffect(() => {
@@ -427,12 +425,10 @@ export default function FeedTodayPage() {
   const pickWindow = (k) => {
     // Re-tapping the meal that's on: keep its list (clearing data with no new fetch left "Loading…").
     if (k === windowKey) {
-      setChip(null);
       resetPicks();
       return;
     }
     setChosen(k);
-    setChip(null);
     resetPicks();
     setMade(null);
     setData(null);
@@ -443,15 +439,9 @@ export default function FeedTodayPage() {
     setDay(next);
     jumpRef.current = index !== 0;
     if (index === 0) setChosen(null);
-    setChip(null);
     resetPicks();
     setMade(null);
     setData(null);
-  };
-  const pickChip = (c) => {
-    
-    setChip((cur) => (cur?.key === c.key && cur.kind === c.kind ? null : { key: c.key, kind: c.kind }));
-    resetPicks();
   };
 
   const all = useMemo(
@@ -571,12 +561,11 @@ export default function FeedTodayPage() {
     );
   }
 
-  const cuisineLabel = chip ? data?.cravings.find((c) => c.key === chip.key && c.kind === chip.kind)?.label ?? null : null;
   const mealWord = meal.key === "late" ? "late night" : meal.label.toLowerCase();
   const carry = !day && meal.key === "late" && lateCarry(now) ? " · until 4 AM" : "";
   const heading = plan
-    ? `Your ${cuisineLabel ? `${cuisineLabel} ` : ""}${mealWord} plan${carry}`
-    : `${cuisineLabel ? `${cuisineLabel} ideas` : "Ideas"} for ${mealWord}${carry}`;
+    ? `Your ${mealWord} plan${carry}`
+    : `Ideas for ${mealWord}${carry}`;
   const top = shown[0] ?? null;
   // Each plan faces you once (Andre 2026-11-14): a Connect's plan already shown as an idea card stays out of the box.
   // With a plan the other meal options stay on screen, so I can change it (Andre 2026-12-09, as in the app).
@@ -672,28 +661,14 @@ export default function FeedTodayPage() {
 
         <h1 style={s.heading} data-testid="today-ideas-title">{heading}</h1>
 
-        {data?.cravings.length ? (
-          <div style={s.chips}>
-            <button type="button" aria-pressed={chip == null} onClick={() => { setChip(null); resetPicks(); }} style={{ ...s.chip, ...(chip == null ? s.chipOn : null) }} data-testid="today-craving-all">
-              All
-            </button>
-            {(data?.cravings ?? []).map((c) => {
-              const sel = chip?.key === c.key && chip.kind === c.kind;
-              return (
-                <button key={`${c.kind}-${c.key}`} type="button" aria-pressed={sel} onClick={() => pickChip(c)} style={{ ...s.chip, ...(sel ? s.chipOn : null) }} data-testid={`today-craving-${c.key}`}>
-                  {c.label}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
+        {/* No type tabs (Andre 2026-12-09): with at most 8 ideas there is nothing to narrow. */}
 
         {!data && !error ? <p style={s.meta}>Loading…</p> : null}
         {data && !shown.length ? (
           <div style={s.empty} data-testid="today-empty">
             <p style={{ ...s.body, margin: 0 }}>
               {data.hasSaves
-                ? `Nothing open for ${meal.label.toLowerCase()} from your saves${cuisineLabel ? ` in ${cuisineLabel}` : ""}.`
+                ? `Nothing open for ${meal.label.toLowerCase()} from your saves.`
                 : "Tap the heart on places you love and Wishlist on dishes you want to try. Today plans your meals from them."}
             </p>
             {/* No location ask here (Andre 2026-11-13): the list ends in Search. */}
@@ -713,6 +688,8 @@ export default function FeedTodayPage() {
           const tone = reasonTone(p.reason.tag);
           const meta = [
             friends || dishLeads ? `${dishLeads ? "at " : ""}${p.restaurant.name}` : null,
+            // The recommended dish's price, in whole dollars rounded up (Andre 2026-12-09).
+            dishLeads && p.dish.price != null && p.dish.price > 0 ? `$${Math.ceil(p.dish.price)}` : null,
             known ? null : p.foodTruck ? p.restaurant.cuisine : p.style ?? p.restaurant.cuisine,
             p.miles != null ? `${p.miles} mi` : null,
             friends ? timeLabel(friends.time) : isPlan && data?.planTime ? timeLabel(data.planTime) : null,
@@ -911,11 +888,7 @@ const s = {
   leftBtn: { alignSelf: "flex-start", padding: 0, textAlign: "left" },
   quiet: { fontSize: 13, fontWeight: 500, color: C.muted },
   heading: { margin: "4px 0 0", fontSize: 20, lineHeight: "26px", fontWeight: 700, color: C.ink },
-  chips: { display: "flex", gap: 4, overflowX: "auto", paddingBottom: 2, scrollbarWidth: "none" },
   // Neutral chips; selected = dark (no green pills, Andre 2026-11-06).
-  chip: { flexShrink: 0, minHeight: 36, padding: "0 12px", borderRadius: 999, border: `1px solid ${C.border}`, background: C.surface, color: C.ink, fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" },
-  // Same shorthand as chip: React leaves a black border behind when a borderColor longhand comes off.
-  chipOn: { background: C.ink, border: `1px solid ${C.ink}`, color: "#fff" },
   empty: { display: "flex", flexDirection: "column", gap: 8, padding: 16, borderRadius: 12, background: C.surface },
   actionLink: { color: C.accent, fontWeight: 600, fontSize: 15, textDecoration: "none", minHeight: 32, display: "inline-flex", alignItems: "center" },
   card: { borderRadius: 12, border: `1px solid ${C.border}`, background: C.white, padding: 16, display: "flex", flexDirection: "column", gap: 4 },
