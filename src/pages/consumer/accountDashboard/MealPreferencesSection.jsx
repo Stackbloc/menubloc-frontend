@@ -2,12 +2,12 @@ import React, { useEffect, useMemo, useState } from "react";
 import { getMealPreferences, updateMealPreferences } from "../../../lib/consumerApi.js";
 import { accountStyles as styles } from "./accountDashboardStyles.js";
 import SummaryEditSection from "./SummaryEditSection.jsx";
-import { TONES, countOf, normalizeMeal, setNumber, toPayload, toggleChoice } from "./mealPreferencesModel.js";
+import { TONES, countOf, normalizeMeal, setNumber, toPayload, toggleBeveragesOnly, toggleChoice } from "./mealPreferencesModel.js";
 
-// Mealtime Preferences (R-020), the approved colour-coded design. Cuisines and Nutrition are the basic sections;
-// the rest sit under a collapsed "Advanced Preferences". A section appears only when the server says it works
-// (options.operational), so nothing the diner can tap is a dead control. Changes are held until Save (one request,
-// so quick taps on a phone can never overwrite each other).
+// Mealtime Preferences (R-020), the approved colour-coded design. One matrix, every group open (Andre 2026-12-09: no
+// Advanced section). A group appears only when the server says it works (options.operational), so nothing the diner can
+// tap is a dead control. Beverages only pauses a meal's food choices without deleting them. Changes are held until Save
+// (one request, so quick taps on a phone can never overwrite each other).
 
 const cols = { display: "grid", gridTemplateColumns: "minmax(104px,1.65fr) repeat(4,minmax(0,1fr))", alignItems: "center", textAlign: "center" };
 const g = {
@@ -20,14 +20,14 @@ const g = {
   // 44 px tap area around a 24 px box; manipulation stops double-tap zoom from eating a tap on phones.
   hit: { appearance: "none", background: "transparent", border: 0, padding: 0, margin: "0 auto", width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" },
   num: { width: "92%", maxWidth: 84, padding: "9px 4px", border: "1px solid #cdd3d8", borderRadius: 6, textAlign: "center", fontSize: 16 },
-  summary: { cursor: "pointer", padding: 14, background: "#fff", border: "1px solid #dce0e4", borderRadius: 10, fontWeight: 700, margin: "12px 0" },
+  note: { fontSize: 13, color: "#66717b", margin: "8px 0" },
   save: { appearance: "none", background: "#a90028", color: "#fff", border: 0, borderRadius: 9, padding: "12px 20px", fontWeight: 700, cursor: "pointer", fontSize: 15, fontFamily: "inherit" },
   clear: { appearance: "none", background: "#fff", color: "#334155", border: "1.5px solid #d1d5db", borderRadius: 9, padding: "12px 16px", fontWeight: 700, cursor: "pointer", fontSize: 14, fontFamily: "inherit" },
 };
 
-function Box({ on, ink, label, onClick }) {
+function Box({ on, ink, label, onClick, disabled = false, paused = false }) {
   return (
-    <button type="button" role="checkbox" aria-checked={on} aria-label={label} onClick={onClick} style={g.hit}>
+    <button type="button" role="checkbox" aria-checked={on} aria-label={label} onClick={onClick} disabled={disabled} style={disabled || paused ? { ...g.hit, opacity: 0.35, cursor: disabled ? "default" : "pointer" } : g.hit}>
       <span style={{ width: 24, height: 24, borderRadius: 5, border: `1.5px solid ${ink}`, background: on ? ink : "#fff", color: "#fff", fontWeight: 700, fontSize: 16, lineHeight: "21px" }}>{on ? "✓" : ""}</span>
     </button>
   );
@@ -66,7 +66,7 @@ export default function MealPreferencesSection() {
         setDraft(res?.preferences || {});
         setOptions(res?.options || null);
       })
-      .catch(() => alive && setError("Mealtime preferences could not load. Please try again."));
+      .catch(() => alive && setError("Customize Today could not load. Please try again."));
     return () => {
       alive = false;
     };
@@ -116,24 +116,31 @@ export default function MealPreferencesSection() {
   );
 
   // A list section: an "All …" row (checked when nothing specific is chosen) plus one row per choice.
-  const listSection = (kind, title, tone, rows, allLabel) => {
+  const drinks = (meal) => Boolean(op.beverages_only && mealOf(meal).beverages_only);
+
+  const listSection = (kind, title, tone, rows, allLabel, lead = null) => {
     const ink = TONES[tone][1];
+    // Beverage rows work only for a meal set to Beverages only; food rows are paused (kept) for that meal.
+    const bev = kind === "beverage_types";
+    const box = (m, label, key) => {
+      const disabled = bev && !drinks(m.key);
+      const have = mealOf(m.key)[kind];
+      const on = !disabled && (key === null ? have.length === 0 : have.includes(key));
+      return <Box key={m.key} ink={ink} on={on} disabled={disabled} paused={!bev && drinks(m.key)} label={`${label}, ${m.label}`} onClick={() => update(m.key, toggleChoice(mealOf(m.key), kind, key))} />;
+    };
     return (
       <Section title={title} tone={tone}>
+        {lead}
         {allLabel ? (
           <div style={g.line}>
             <span style={g.label}>{allLabel}</span>
-            {meals.map((m) => (
-              <Box key={m.key} ink={ink} on={mealOf(m.key)[kind].length === 0} label={`${allLabel}, ${m.label}`} onClick={() => update(m.key, toggleChoice(mealOf(m.key), kind, null))} />
-            ))}
+            {meals.map((m) => box(m, allLabel, null))}
           </div>
         ) : null}
         {rows.map((r) => (
           <div style={g.line} key={r.key}>
             <span style={g.label}>{r.label}</span>
-            {meals.map((m) => (
-              <Box key={m.key} ink={ink} on={mealOf(m.key)[kind].includes(r.key)} label={`${r.label}, ${m.label}`} onClick={() => update(m.key, toggleChoice(mealOf(m.key), kind, r.key))} />
-            ))}
+            {meals.map((m) => box(m, r.label, r.key))}
           </div>
         ))}
       </Section>
@@ -160,12 +167,19 @@ export default function MealPreferencesSection() {
     </div>
   );
 
-  const showAdvanced = op.budget || op.distance || op.restaurant_type || op.diet;
+  const beveragesRow = (
+    <div style={g.line}>
+      <span style={g.label}>Beverages only</span>
+      {meals.map((m) => (
+        <Box key={m.key} ink={TONES.beverages[1]} on={mealOf(m.key).beverages_only === true} label={`Beverages only, ${m.label}`} onClick={() => update(m.key, toggleBeveragesOnly(mealOf(m.key)))} />
+      ))}
+    </div>
+  );
 
   return (
     <SummaryEditSection
       id="meal-preferences"
-      title="Mealtime preferences"
+      title="Customize Today"
       summary={summary}
       description="Choose what you prefer at different times of the day. Today puts matching ideas first."
       editing={editing}
@@ -184,21 +198,16 @@ export default function MealPreferencesSection() {
           {header}
           {op.cuisine ? listSection("cuisine", "Cuisines", "cuisine", options.cuisines || [], "All cuisines") : null}
           {op.nutrition ? listSection("nutrition", "Nutrition", "nutrition", options.nutrition || [], null) : null}
-          {showAdvanced ? (
-            <details style={{ margin: "16px 0" }}>
-              <summary style={g.summary}>
-                Advanced Preferences <small style={{ color: "#66717b", fontWeight: 400 }}> · Optional settings</small>
-              </summary>
-              {op.budget || op.distance ? (
-                <Section title="Budget & Distance" tone="limits">
-                  {op.budget ? numberRow("budget", "Preferred budget", "$ Any") : null}
-                  {op.distance ? numberRow("distance", "Max. distance", "mi Any") : null}
-                </Section>
-              ) : null}
-              {op.restaurant_type ? listSection("restaurant_type", "Restaurant Type", "restaurant_type", options.restaurant_types || [], "All types") : null}
-              {op.diet ? listSection("diet", "Diet", "diet", options.diets || [], null) : null}
-            </details>
+          {op.budget || op.distance ? (
+            <Section title="Budget & Distance" tone="limits">
+              {op.budget ? numberRow("budget", "Preferred budget", "$ Any") : null}
+              {op.distance ? numberRow("distance", "Max. distance", "mi Any") : null}
+            </Section>
           ) : null}
+          {op.restaurant_type ? listSection("restaurant_type", "Restaurant Type", "restaurant_type", options.restaurant_types || [], "All types") : null}
+          {op.diet ? listSection("diet", "Diet", "diet", options.diets || [], null) : null}
+          {op.beverages_only ? listSection("beverage_types", "Beverages", "beverages", options.beverage_types || [], "All beverages", beveragesRow) : null}
+          {meals.some((m) => drinks(m.key)) ? <p style={g.note}>Food choices are paused for meals set to Beverages only. They stay saved.</p> : null}
           <div style={{ display: "flex", gap: 10, justifyContent: "space-between", marginTop: 8 }}>
             <button type="button" style={g.clear} onClick={() => setDraft(Object.fromEntries(meals.map((m) => [m.key, normalizeMeal(null)])))}>
               Clear preferences

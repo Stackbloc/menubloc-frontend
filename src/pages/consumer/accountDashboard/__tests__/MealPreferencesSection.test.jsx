@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { setNumber, toPayload, toggleChoice } from "../mealPreferencesModel.js";
 
-const empty = () => ({ cuisine: [], category: [], diet: [], nutrition: [], restaurant_type: [], budget: null, distance: null, beverages_only: false });
+const empty = () => ({ cuisine: [], category: [], diet: [], nutrition: [], restaurant_type: [], budget: null, distance: null, beverages_only: false, beverage_types: [] });
 const meals = [{ key: "breakfast", label: "Breakfast" }, { key: "lunch", label: "Lunch" }, { key: "dinner", label: "Dinner" }, { key: "late", label: "Late night" }];
 const mockGet = vi.fn(async () => ({
   ok: true,
@@ -16,6 +16,7 @@ const mockGet = vi.fn(async () => ({
     restaurant_types: [{ key: "fast_food", label: "Fast food" }, { key: "cafe", label: "Coffee / Café" }],
     diets: [{ key: "vegan", label: "Vegan" }],
     nutrition: [{ key: "keto", label: "Keto" }],
+    beverage_types: [{ key: "coffee", label: "Coffee & espresso" }],
     budget: { min: 1, max: 500 },
     distance: { min: 0.5, max: 100 },
     operational: { cuisine: true, diet: true, nutrition: false, budget: true, distance: true, restaurant_type: true, beverages_only: false, meal_style: false },
@@ -35,12 +36,13 @@ afterEach(() => {
 });
 
 describe("model", () => {
-  it("All row clears; restaurant type is one choice; numbers are optional", () => {
+  it("All row clears; restaurant types combine; numbers are optional", () => {
     let m = toggleChoice(empty(), "cuisine", "asian");
     m = toggleChoice(m, "cuisine", "other");
     expect(m.cuisine).toEqual(["asian", "other"]);
     expect(toggleChoice(m, "cuisine", null).cuisine).toEqual([]);
-    expect(toggleChoice(toggleChoice(empty(), "restaurant_type", "fast_food"), "restaurant_type", "cafe").restaurant_type).toEqual(["cafe"]);
+    expect(toggleChoice(toggleChoice(empty(), "restaurant_type", "fast_food"), "restaurant_type", "cafe").restaurant_type).toEqual(["fast_food", "cafe"]);
+    expect(toggleChoice(toggleChoice(empty(), "beverage_types", "coffee"), "beverage_types", "boba").beverage_types).toEqual(["coffee", "boba"]);
     expect(setNumber(empty(), "budget", "12.5").budget).toBe(12.5);
     expect(setNumber(empty(), "budget", "").budget).toBeNull();
     expect(setNumber(empty(), "distance", "-3").distance).toBeNull();
@@ -58,8 +60,9 @@ describe("MealPreferencesSection", () => {
     render(<MealPreferencesSection />);
     await waitFor(() => expect(screen.getByText("Not set")).toBeTruthy());
     fireEvent.click(screen.getByText("Edit"));
+    expect(screen.getByText("Customize Today")).toBeTruthy();
     expect(screen.getByText("Cuisines")).toBeTruthy();
-    expect(screen.getByText(/Advanced Preferences/)).toBeTruthy();
+    expect(screen.queryByText(/Advanced/)).toBeNull(); // one matrix, everything open
     expect(screen.queryByText("Nutrition")).toBeNull(); // not operational yet
     expect(screen.queryByText("Meal Style")).toBeNull();
     expect(screen.queryByText("Beverages Only")).toBeNull();
@@ -78,5 +81,26 @@ describe("MealPreferencesSection", () => {
     expect(sent.dinner.restaurant_type).toEqual(["fast_food"]);
     expect(sent.breakfast.cuisine).toEqual([]);
     await waitFor(() => expect(screen.getByText("Saved")).toBeTruthy());
+  });
+
+  it("Beverages only is per meal: it pauses food choices without deleting them", async () => {
+    const base = await mockGet();
+    mockGet.mockResolvedValueOnce({ ...base, options: { ...base.options, operational: { ...base.options.operational, beverages_only: true } } });
+    render(<MealPreferencesSection />);
+    await waitFor(() => expect(screen.getByText("Not set")).toBeTruthy());
+    fireEvent.click(screen.getByText("Edit"));
+    const box = (name) => screen.getByRole("checkbox", { name });
+    fireEvent.click(box("Asian, Lunch"));
+    expect(box("Coffee & espresso, Lunch").disabled).toBe(true);
+    fireEvent.click(box("Beverages only, Lunch"));
+    expect(box("All beverages, Lunch").getAttribute("aria-checked")).toBe("true");
+    expect(box("Coffee & espresso, Dinner").disabled).toBe(true);
+    expect(screen.getByText(/Food choices are paused/)).toBeTruthy();
+    fireEvent.click(box("Coffee & espresso, Lunch"));
+    fireEvent.click(screen.getByText("Save"));
+    await waitFor(() => expect(mockPut).toHaveBeenCalledTimes(1));
+    const sent = mockPut.mock.calls[0][0];
+    expect([sent.lunch.beverages_only, sent.lunch.beverage_types, sent.lunch.cuisine]).toEqual([true, ["coffee"], ["asian"]]);
+    expect(sent.dinner.beverages_only).toBe(false);
   });
 });

@@ -1,19 +1,21 @@
 // Mealtime Preferences (R-020) — the screen's choices as plain data, so the rules are testable without React.
 // "All …" rows are not stored: they are checked when nothing specific is chosen, and checking one clears the others.
 
-export const emptyMeal = () => ({ cuisine: [], diet: [], nutrition: [], restaurant_type: [], budget: null, distance: null, beverages_only: false });
+export const emptyMeal = () => ({ cuisine: [], diet: [], nutrition: [], restaurant_type: [], budget: null, distance: null, beverages_only: false, beverage_types: [] });
 
-export const normalizeMeal = (m) => ({ ...emptyMeal(), ...(m || {}), cuisine: [...(m?.cuisine || [])], diet: [...(m?.diet || [])], nutrition: [...(m?.nutrition || [])], restaurant_type: [...(m?.restaurant_type || [])] });
+export const normalizeMeal = (m) => ({ ...emptyMeal(), ...(m || {}), cuisine: [...(m?.cuisine || [])], diet: [...(m?.diet || [])], nutrition: [...(m?.nutrition || [])], restaurant_type: [...(m?.restaurant_type || [])], beverage_types: [...(m?.beverage_types || [])] });
 
-/** Restaurant type is one choice per meal (the approved design); everything else is a multi-choice list. */
-const SINGLE = new Set(["restaurant_type"]);
-
+/** Every list is multi-choice (Andre 2026-12-09: e.g. Café and Table service together). */
 export function toggleChoice(meal, kind, key) {
   const m = normalizeMeal(meal);
   if (key === null) m[kind] = []; // the "All …" row
-  else if (SINGLE.has(kind)) m[kind] = m[kind].includes(key) ? [] : [key];
   else m[kind] = m[kind].includes(key) ? m[kind].filter((k) => k !== key) : [...m[kind], key];
   return m;
+}
+
+export function toggleBeveragesOnly(meal) {
+  const m = normalizeMeal(meal);
+  return { ...m, beverages_only: m.beverages_only !== true };
 }
 
 export function setNumber(meal, kind, raw) {
@@ -30,14 +32,17 @@ export function toPayload(prefs, meals) {
   for (const { key } of meals) {
     const m = normalizeMeal(prefs?.[key]);
     out[key] = { cuisine: m.cuisine, category: [], diet: m.diet, nutrition: m.nutrition, restaurant_type: m.restaurant_type, budget: m.budget, distance: m.distance, beverages_only: m.beverages_only === true };
+    // Sent only when chosen, so a server without beverage rows never refuses the save.
+    if (m.beverage_types.length) out[key].beverage_types = m.beverage_types;
   }
   return out;
 }
 
-export const countOf = (m) => (m ? m.cuisine.length + m.diet.length + m.nutrition.length + m.restaurant_type.length + (m.budget != null ? 1 : 0) + (m.distance != null ? 1 : 0) : 0);
+export const countOf = (m) => (m ? m.cuisine.length + m.diet.length + m.nutrition.length + m.restaurant_type.length + (m.budget != null ? 1 : 0) + (m.distance != null ? 1 : 0) + (m.beverages_only ? 1 : 0) : 0);
 
 // Approved colours (design file menuply-preferences.html).
 export const TONES = {
+  beverages: ["#E7DDF5", "#52358C"],
   cuisine: ["#DCEBFA", "#174B83"],
   nutrition: ["#CDEEF0", "#176C75"],
   limits: ["#FCEAC4", "#875600"],
