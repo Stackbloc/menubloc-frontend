@@ -4,7 +4,7 @@
 Andre: make the single Menuply banner on the cluster page longer horizontally; delete the small ad that stacks on the large one.
 
 # Current Status
-Done on `fix/cluster-banner-ad-size` (from origin/main 446cdc66). Not committed, pushed or released.
+Released 2026-12-10: commit 8e018cd5, bundle index-DJOaRj3g.js, cpd-fe RESULT=PASS.
 
 # Files Changed
 - `src/components/cluster/ClusterAdSlot.jsx`: new `banner` size (full width, 1200x280 art).
@@ -18,7 +18,7 @@ None.
 Website only. `cluster_events_top` stays sellable.
 
 # Remaining Work
-Commit, push to main, release with scripts/cpd-fe.sh, once Andre approves.
+None.
 
 # Risks / Known Issues
 The wide art swap matches the file name `ad-menuply-eating-is-social-small-v3.jpg`; a new version of the house art needs the line updated.
@@ -27,7 +27,7 @@ The wide art swap matches the file name `ad-menuply-eating-is-social-small-v3.jp
 Local preview against production API, desktop and phone width. Build passes. Cluster + ad contract tests: 163/168; the 5 failures also fail on origin/main.
 
 # Resume Instructions
-Review the diff in `_worktrees/cluster-banner-ads`.
+Nothing to resume. Rollback: vercel rollback dpl_9FQ6hBrUmboQPq8UAbNnsqqLKg75 --scope menuply
 
 # Git Status
-3 files modified/added, uncommitted.
+On main.
