@@ -1,5 +1,6 @@
 import { Component } from "react";
 import { serverErrorReference } from "../lib/apiErrorDisplay.js";
+import { reportRenderCrash } from "../lib/uxCrash.js";
 
 export default class ErrorBoundary extends Component {
   constructor(props) {
@@ -13,6 +14,7 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(error, info) {
     console.error("[ErrorBoundary]", error, info?.componentStack);
+    reportRenderCrash(error);
   }
 
   render() {

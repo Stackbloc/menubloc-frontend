@@ -73,6 +73,7 @@ const NAV_SECTIONS_STATIC = [
       { to: "/owner/phms", label: "Platform Health" },
       { to: "/owner/menu-pipeline", label: "Menu Pipeline" },
       { to: "/owner/menu-cleanup", label: "Menu cleanup" },
+      { to: "/owner/health", label: "User Experience & Technical Health" },
       { to: "/owner/errors", label: "Errors" },
       { to: "/owner/feedback", label: "Feedback" },
       { to: "/owner/reports", label: "Reports" },

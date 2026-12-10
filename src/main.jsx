@@ -5,12 +5,16 @@ import App from "./App.jsx";
 import { syncDemoOrderingFromUrl } from "./lib/demoOrdering.js";
 import { captureInviteCodeFromUrl } from "./lib/pendingInviteCode.js";
 import { registerServiceWorker } from "./registerServiceWorker.js";
+import { installUxMonitor } from "./lib/uxMonitorInstall.js";
 import "./index.css";
 
 const ProfiledApp = Sentry.withProfiler(App, { name: "Menuply App" });
 
 // Release marker. Changing it gives the entry bundle a new filename, which gets past a stale CDN entry.
 document.documentElement.dataset.release = "2026-11-09-b";
+
+// R-024: watch API outcomes and page crashes (the server decides whether anything is kept).
+installUxMonitor();
 
 syncDemoOrderingFromUrl();
 // A friend's Invite friends link (?r=code): remembered for crediting after sign-up (Owner analytics only).

@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import OwnerLayout, { OWNER_COLORS, PageCard } from "./OwnerLayout.jsx";
 import { getOwnerDinerDetail } from "../../lib/ownerApi.js";
 import DinerIntelligencePanel from "./diners/DinerIntelligencePanel.jsx";
+import DinerTechnicalHistory from "../../components/owner/DinerTechnicalHistory.jsx";
 import { DEFAULT_PROFILE_RANGE, rangeFromParams } from "./diners/profileDisplay.js";
 
 /**
@@ -205,6 +206,8 @@ export default function OwnerDinerProfile() {
               </section>
             </>
           ) : null}
+
+          {dinerId && !error ? <DinerTechnicalHistory dinerId={dinerId} /> : null}
         </PageCard>
       </div>
     </OwnerLayout>
