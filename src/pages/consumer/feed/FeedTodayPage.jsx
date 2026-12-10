@@ -498,8 +498,13 @@ export default function FeedTodayPage() {
         return;
       }
       logTodayEvent("going", windowKey, day, { pick });
+      // Changing plans (Andre 2026-12-09): make the new one first, then take the old one off.
+      const old = plan && plan.restaurantId !== pick.restaurant.id ? plan : null;
       setMade(await sayYes(pick, windowKey, swapped, day));
-      if (social) setReload((n) => n + 1);
+      if (old) {
+        await dropPlan(old);
+        refresh();
+      } else if (social) setReload((n) => n + 1);
     } catch (err) {
       setError(todayErrorMessage(err));
     } finally {
@@ -528,17 +533,27 @@ export default function FeedTodayPage() {
     }
   }
 
+  // Off my calendar: leave a Connect's plan, or delete my own (everyone on it is told).
+  async function dropPlan(p) {
+    try {
+      await leaveSocialPlan(p.source, p.ref);
+    } catch (err) {
+      if (err?.payload?.code !== "own_plan") throw err;
+      await deleteSocialPlan(p.source, p.ref);
+    }
+  }
+
+  // Another pick while I have a plan: ask first, because the old plan is cancelled.
+  function pickPlace(pick, swapped) {
+    if (!plan || plan.restaurantId === pick.restaurant.id) return void yes(pick, swapped);
+    if (window.confirm(`Change your plan? ${plan.placeName ?? plan.title} comes off your calendar and anyone on it is told.`)) void yes(pick, true);
+  }
+
   async function cantMakeIt(p) {
     setLeaving(true);
     setError(null);
     try {
-      try {
-        await leaveSocialPlan(p.source, p.ref);
-      } catch (err) {
-        // My own plan: take it off the calendar (everyone on it is told).
-        if (err?.payload?.code !== "own_plan") throw err;
-        await deleteSocialPlan(p.source, p.ref);
-      }
+      await dropPlan(p);
       refresh();
     } catch (err) {
       setError(todayErrorMessage(err));
@@ -564,7 +579,10 @@ export default function FeedTodayPage() {
     : `${cuisineLabel ? `${cuisineLabel} ideas` : "Ideas"} for ${mealWord}${carry}`;
   const top = shown[0] ?? null;
   // Each plan faces you once (Andre 2026-11-14): a Connect's plan already shown as an idea card stays out of the box.
-  const ideaPlans = new Set((social && plan ? [] : shown).flatMap((p) => (p.plan ? [`${p.plan.source}:${p.plan.ref}`] : [])));
+  // With a plan the other meal options stay on screen, so I can change it (Andre 2026-12-09, as in the app).
+  // The planned place itself is already the plan card.
+  const options = social && plan ? shown.filter((p) => p.restaurant.id !== plan.restaurantId) : shown;
+  const ideaPlans = new Set(options.flatMap((p) => (p.plan ? [`${p.plan.source}:${p.plan.ref}`] : [])));
   const boxOpen = social?.open ? { ...social.open, plans: social.open.plans.filter((p) => !ideaPlans.has(`${p.source}:${p.ref}`)) } : null;
   const inviteConnect = (p) => {
     logTodayEvent("invite", windowKey, day, { targetUserId: p.userId });
@@ -685,7 +703,7 @@ export default function FeedTodayPage() {
 
         {social && plan ? <PlanCard plan={plan} meal={meal} busy={leaving} onCantMakeIt={() => void cantMakeIt(plan)} /> : null}
 
-        {(social && plan ? [] : shown).map((p, i) => {
+        {options.map((p, i) => {
           const isPlan = i === 0 && !plan;
           const chosenHere = plan?.restaurantId === p.restaurant.id;
           const friends = social && isPlan && p.plan ? p.plan : null;
@@ -758,7 +776,7 @@ export default function FeedTodayPage() {
                     )}
                   </>
                 ) : !chosenHere ? (
-                  <button type="button" style={{ ...s.textBtn, color: meal.color }} onClick={() => void yes(p, i > 0)} disabled={busy != null} data-testid={`today-swap-${p.restaurant.id}`}>
+                  <button type="button" style={{ ...s.textBtn, color: meal.color }} onClick={() => pickPlace(p, i > 0 || !!plan)} disabled={busy != null} data-testid={`today-swap-${p.restaurant.id}`}>
                     {plan ? "Go here instead" : "Going here"}
                   </button>
                 ) : null}
@@ -776,28 +794,25 @@ export default function FeedTodayPage() {
         {error ? <p role="alert" style={{ ...s.meta, color: C.danger }} data-testid="today-error">{error}</p> : null}
       </div>
 
-      {plan || (top && !(social && top.plan)) ? (
-        <div style={{ ...s.status, bottom: `calc(${bottomGap}px + env(safe-area-inset-bottom, 0px))`, ...(plan ? { background: meal.soft } : null) }} data-testid={plan ? "today-status-planned" : "today-status-ask"}>
-          <div style={s.statusInner}>
-            {plan ? (
-              <>
-                <span style={{ ...s.statusText, color: meal.color }}>
-                  {plan.placeName ? `${meal.label} at ${plan.placeName}` : plan.title}
-                  {plan.time ? ` · ${timeLabel(plan.time)}` : ""}
-                </span>
-                <Link to={SOCIAL_PLANS_PATH} style={{ ...s.statusLink, color: meal.color }} data-testid="today-view-plan">View plan ›</Link>
-              </>
-            ) : (
-              // No friend banner here (Andre 2026-11-14): their plan is already on screen once.
-              <>
-                <span style={{ ...s.meta, flex: 1, minWidth: 0 }}>Going here makes it your plan. Your Connects see it and can ask to join.</span>
-                {/* Easy way to tune Today: Mealtime preferences (R-020). */}
-                <Link to="/account#meal-preferences" style={{ ...s.statusLink, color: meal.color }} data-testid="today-customize">Customize Today ›</Link>
-              </>
-            )}
-          </div>
+      {/* Customize Today is reachable in every state (Andre 2026-12-09). */}
+      <div style={{ ...s.status, bottom: `calc(${bottomGap}px + env(safe-area-inset-bottom, 0px))`, ...(plan ? { background: meal.soft } : null) }} data-testid={plan ? "today-status-planned" : top && !(social && top.plan) ? "today-status-ask" : "today-status-customize"}>
+        <div style={{ ...s.statusInner, justifyContent: "flex-end" }}>
+          {plan ? (
+            <>
+              <span style={{ ...s.statusText, color: meal.color }}>
+                {plan.placeName ? `${meal.label} at ${plan.placeName}` : plan.title}
+                {plan.time ? ` · ${timeLabel(plan.time)}` : ""}
+              </span>
+              <Link to={SOCIAL_PLANS_PATH} style={{ ...s.statusLink, color: meal.color }} data-testid="today-view-plan">View plan ›</Link>
+            </>
+          ) : top && !(social && top.plan) ? (
+            // No friend banner here (Andre 2026-11-14): their plan is already on screen once.
+            <span style={{ ...s.meta, flex: 1, minWidth: 0 }}>Going here makes it your plan. Your Connects see it and can ask to join.</span>
+          ) : null}
+          {/* Easy way to tune Today: Mealtime preferences (R-020). */}
+          <Link to="/account#meal-preferences" style={{ ...s.statusLink, color: meal.color }} data-testid="today-customize">Customize Today ›</Link>
         </div>
-      ) : null}
+      </div>
 
       <FriendPlanSheet
         plan={friendPlan}

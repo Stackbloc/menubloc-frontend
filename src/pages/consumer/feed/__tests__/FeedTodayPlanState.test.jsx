@@ -1,0 +1,72 @@
+// R-020 (Andre 2026-12-09): Customize Today in every state; meal options stay with a plan; changing replaces it.
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const getTodayHome = vi.fn();
+const calls = [];
+const leaveSocialPlan = vi.fn();
+const deleteSocialPlan = vi.fn();
+
+vi.mock("../../../../lib/consumerApi.js", async (orig) => ({
+  ...(await orig()),
+  getTodayHome: (...a) => getTodayHome(...a),
+  postTodayEvent: () => Promise.resolve({}),
+  postTodaySkip: () => Promise.resolve({}),
+  postTodayYes: () => { calls.push("yes"); return Promise.resolve({ plan: { source: "eating_plan", ref: "9", restaurant_id: 2, title: "Lunch at New Place" } }); },
+  leaveSocialPlan: (...a) => leaveSocialPlan(...a),
+  deleteSocialPlan: (...a) => deleteSocialPlan(...a),
+}));
+vi.mock("../../../../context/ConsumerContext.jsx", () => ({ useConsumer: () => ({ isAuthenticated: true, loading: false }) }));
+vi.mock("../../../../hooks/useConsumerFeatureFlags.js", () => ({ default: () => ({ todayHome: true, socialPlans: true }) }));
+vi.mock("../../../../lib/useFeedShellDesktop.js", () => ({ useFeedShellDesktop: () => false }));
+
+import FeedTodayPage from "../FeedTodayPage.jsx";
+
+const pick = (id, name) => ({ restaurant_id: id, restaurant: { id, name, slug: `r-${id}` }, dish: null, rank: id, kind: "place", reason: { tag: "fave", text: "A favorite" } });
+const body = (w, { plan = true, picks = [pick(1, "Old Place"), pick(2, "New Place")] } = {}) => ({
+  window: { key: w }, date: "2026-12-09", days: [], has_saves: true, picks, more: [], cravings: [],
+  social: {}, my_plan: plan ? { source: "eating_plan", ref: "5", restaurant_id: 1, title: "Lunch at Old Place", place_name: "Old Place" } : null,
+});
+const open = (opts) => {
+  getTodayHome.mockImplementation((q) => Promise.resolve(body(new URLSearchParams(String(q).split("?").pop()).get("window") || "lunch", opts)));
+  return render(<MemoryRouter><FeedTodayPage /></MemoryRouter>);
+};
+
+beforeEach(() => {
+  calls.length = 0;
+  window.localStorage.clear();
+  leaveSocialPlan.mockReset().mockImplementation(() => { calls.push("leave"); return Promise.reject(Object.assign(new Error("own"), { payload: { code: "own_plan" } })); });
+  deleteSocialPlan.mockReset().mockImplementation(() => { calls.push("delete"); return Promise.resolve({}); });
+});
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+describe("Today with a plan", () => {
+  it("keeps the other options and Customize Today", async () => {
+    open();
+    expect(await screen.findByTestId("today-swap-2")).toBeTruthy();
+    expect(screen.getByTestId("today-customize")).toBeTruthy();
+    expect(screen.queryByTestId("today-swap-1")).toBeNull();
+  });
+
+  it("changing asks first; Cancel changes nothing", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    open();
+    fireEvent.click(await screen.findByTestId("today-swap-2"));
+    expect(confirm).toHaveBeenCalled();
+    expect(calls).toEqual([]);
+  });
+
+  it("confirming makes the new plan first, then removes the old one", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    open();
+    fireEvent.click(await screen.findByTestId("today-swap-2"));
+    await waitFor(() => expect(calls).toEqual(["yes", "leave", "delete"]));
+  });
+
+  it("Customize Today shows with no plan and no suggestions", async () => {
+    open({ plan: false, picks: [] });
+    expect(await screen.findByTestId("today-empty")).toBeTruthy();
+    expect(screen.getByTestId("today-customize")).toBeTruthy();
+  });
+});
