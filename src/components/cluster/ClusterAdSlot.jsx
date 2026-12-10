@@ -108,7 +108,7 @@ export function ClusterAdCreative({
     >
       <div style={{ position: "relative" }}>
         {media}
-        {resolvedSize === "slim" || resolvedSize === "small" || resolvedSize === "result" ? (
+        {resolvedSize === "slim" || resolvedSize === "small" || resolvedSize === "result" || resolvedSize === "banner" ? (
           <div
             style={{
               position: "absolute",
@@ -193,6 +193,10 @@ function resolveMediaStyle(size) {
       objectPosition: "top center",
     };
   }
+  if (size === "banner") {
+    // 1200×280 art shows whole; on narrow screens it keeps the logo side readable.
+    return { ...base, height: "auto", minHeight: 110, objectFit: "cover", objectPosition: "left center" };
+  }
   if (size === "result") {
     return {
       ...base,
@@ -248,7 +252,7 @@ function resolveFrameStyle(type, size, style = {}) {
     };
   }
 
-  if (size === "slim") {
+  if (size === "slim" || size === "banner") {
     return {
       margin: "0.35rem 0",
       width: "100%",

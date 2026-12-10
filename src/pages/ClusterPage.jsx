@@ -382,7 +382,7 @@ function ClusterRestaurantsTab({ clusterSlug, cluster, enabled, placeReturnPath,
             </button>
           ) : null}
           {/* Sellable slot (ad marketplace); it sat between cuisine groups before the A–Z list. */}
-          <SpacedClusterAdSlot compact clusterSlug={clusterSlug} pageRegion="cluster_events_top" />
+          <SoldOnlyClusterAd clusterSlug={clusterSlug} pageRegion="cluster_events_top" />
         </>
       ) : null}
       {placeholders.length > 0 ? (
@@ -481,6 +481,33 @@ function SpacedClusterAdSlot({ compact = false, slim = false, ...props }) {
       }
     >
       <ClusterAdSlot size={slim ? "slim" : compact ? "small" : undefined} {...props} />
+    </div>
+  );
+}
+
+/** Menuply's own filler stays out of this slot (it stacked on the restaurant footer ad); a booked ad shows. */
+function SoldOnlyClusterAd({ clusterSlug, pageRegion }) {
+  const slot = useClusterAd({ clusterSlug, pageRegion });
+  const source = slot.delivery?.adSource;
+  if (!slot.ad || source === "default_banner" || source === "built_in") return null;
+  return (
+    <div data-testid="cluster-ad-space" data-ad-compact="true" data-ad-slim="false" style={{ padding: "1.35rem 0 1.6rem", display: "flex", justifyContent: "center" }}>
+      <ClusterAdCreative {...slot} pageRegion={pageRegion} size="small" />
+    </div>
+  );
+}
+
+/** Below the food types: Menuply's own banner runs full width; advertiser art (16:9) keeps the small card. */
+function LandingFooterAd({ clusterSlug, pageRegion }) {
+  const slot = useClusterAd({ clusterSlug, pageRegion });
+  const url = slot.ad?.image_url || "";
+  const wide = url.replace("ad-menuply-eating-is-social-small-v3.jpg", "ad-menuply-eating-is-social-slim-v3.jpg");
+  if (wide === url) {
+    return <SpacedClusterAdSlot compact clusterSlug={clusterSlug} pageRegion={pageRegion} />;
+  }
+  return (
+    <div data-testid="cluster-ad-space" data-ad-compact="false" data-ad-slim="true" style={{ padding: "1.35rem 0 1.6rem" }}>
+      <ClusterAdCreative {...slot} ad={{ ...slot.ad, image_url: wide }} pageRegion={pageRegion} size="banner" />
     </div>
   );
 }
@@ -1535,7 +1562,7 @@ function ClusterMenuExplorerTab({
             counts={chipsOn ? foodChips.counts : null}
             refreshing={foodChips.refreshing}
           />
-          <SpacedClusterAdSlot compact clusterSlug={clusterSlug} pageRegion="cluster_landing_footer" />
+          <LandingFooterAd clusterSlug={clusterSlug} pageRegion="cluster_landing_footer" />
         </div>
       )}
     </div>

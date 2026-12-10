@@ -1,5 +1,6 @@
 # Handoff Files Index
 
+- [2026-12-10_cluster-banner-ad-size_handoff.md](./2026-12-10_cluster-banner-ad-size_handoff.md) — Cluster page banner ads: wide footer banner, duplicate small ad removed. **Not released**
 - [2026-10-01_campus-cluster-live-phase1_handoff.md](./2026-10-01_campus-cluster-live-phase1_handoff.md) — Campus cluster live Phase 1 (Line/Food glance + Update). **CPD in progress**
 - [2026-09-11_unified-multi-item-meals_handoff.md](./2026-09-11_unified-multi-item-meals_handoff.md) — Parent diner_meals + multi-item compose/Multiplier + MiF occasion counts; mig 0328; **CPD COMPLETE** — tip `9r6ukumw1` / `index-DMRlbt9y.js`; FE `d7929078`; BE `a09498b2`
 
