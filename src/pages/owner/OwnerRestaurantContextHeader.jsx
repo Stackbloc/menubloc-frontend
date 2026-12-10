@@ -74,13 +74,13 @@ export default function OwnerRestaurantContextHeader() {
 
   // Name and address are always read from the server by id.
   useEffect(() => {
-    if (!active?.id || active.complete) return undefined;
+    if (!active?.id || active.full) return undefined;
     const id = active.id;
     let cancelled = false;
     getMenuConsoleRestaurant(id)
       .then((res) => {
         if (cancelled || !res?.restaurant || readActiveRestaurant(owner?.id)?.id !== id) return;
-        setActiveRestaurant({ address_line1: "", ...res.restaurant, id }, owner?.id);
+        setActiveRestaurant({ address_line1: "", menuply_public_id: "", ...res.restaurant, id }, owner?.id);
         setProblem("");
       })
       .catch((err) => {
@@ -91,7 +91,7 @@ export default function OwnerRestaurantContextHeader() {
     return () => {
       cancelled = true;
     };
-  }, [active?.id, active?.complete, owner?.id]);
+  }, [active?.id, active?.full, owner?.id]);
 
   // A restaurant screen opened without one (a sidebar link) picks up the active restaurant.
   useEffect(() => {
@@ -131,7 +131,7 @@ export default function OwnerRestaurantContextHeader() {
           name={active.name || `Restaurant #${active.id}`}
           id={active.id}
           menuplyPublicId={active.menuply_public_id}
-          addressLine1={active.is_brand || !active.complete ? undefined : active.address_line1}
+          addressLine1={active.is_brand || (!active.full && !active.address_line1) ? undefined : active.address_line1}
           city={active.is_brand ? "" : active.city}
           state={active.is_brand ? "" : active.state}
           postalCode={active.is_brand ? "" : active.postal_code}

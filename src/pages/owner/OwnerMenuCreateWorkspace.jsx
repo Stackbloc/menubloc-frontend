@@ -2021,7 +2021,8 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
       </PageCard>
   ) : null;
 
-  const finderCard = (
+  // R-026: once a restaurant is picked, the header above shows it and offers Change and Clear.
+  const finderCard = restaurant ? null : (
       <OwnerMenuRestaurantFinder
         key={restaurant?.id || "finder"}
         selectedRestaurant={restaurant}

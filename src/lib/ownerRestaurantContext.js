@@ -51,8 +51,8 @@ export function toActiveRestaurant(row) {
     postal_code: row.postal_code || "",
     menuply_public_id: row.menuply_public_id || "",
     is_brand: row.business_type?.is_brand_record === true || row.is_canonical_parent === true || row.is_brand_record === true,
-    // False for a bare id or a short search row: the header then reads the record.
-    complete: Boolean(row.restaurant_name || row.name) && ("address_line1" in row || "address" in row),
+    // False for a bare id or a search row (no Menuply ID): the header then reads the record.
+    full: Boolean(row.restaurant_name || row.name) && "address_line1" in row && "menuply_public_id" in row,
   };
 }
 
@@ -71,7 +71,7 @@ export function setActiveRestaurant(row, ownerId) {
   if (!restaurant) return;
   const previous = readActiveRestaurant(ownerId);
   // A bare id or short row must not wipe the name and address already known for that restaurant.
-  const next = !restaurant.complete && previous?.id === restaurant.id && previous.complete ? previous : restaurant;
+  const next = !restaurant.full && previous?.id === restaurant.id && previous.full ? previous : restaurant;
   if (previous && JSON.stringify(previous) === JSON.stringify(next)) return;
   try {
     window.sessionStorage.setItem(ACTIVE_RESTAURANT_KEY, JSON.stringify({ owner: ownerId ?? "", restaurant: next }));

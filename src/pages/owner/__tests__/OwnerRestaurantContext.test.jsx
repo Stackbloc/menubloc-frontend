@@ -103,8 +103,20 @@ describe("the active restaurant", () => {
     expect(ctx.readActiveRestaurant(1)).toBeNull();
   });
 
+  it("reads the record after a search pick, so the header keeps the Menuply ID", async () => {
+    // A search result has no Menuply ID.
+    ctx.setActiveRestaurant({ id: 5, name: "Place 5", address_line1: "5 Main St" }, 1);
+    expect(ctx.readActiveRestaurant(1).full).toBe(false);
+    at("/owner/analytics");
+    await waitFor(() => expect(ctx.readActiveRestaurant(1).full).toBe(true));
+    expect(screen.getByText(/5 Main St/)).toBeTruthy();
+    // Picking the same restaurant again keeps what was read.
+    act(() => ctx.setActiveRestaurant({ id: 5, name: "Place 5", address_line1: "5 Main St" }, 1));
+    expect(ctx.readActiveRestaurant(1).full).toBe(true);
+  });
+
   it("is not replaced by opening another restaurant's menu", async () => {
-    ctx.setActiveRestaurant({ id: 5, name: "Place 5", address_line1: "x" }, 1);
+    ctx.setActiveRestaurant({ id: 5, name: "Place 5", address_line1: "x", menuply_public_id: "" }, 1);
     at("/owner/restaurants/9/menus/1/edit");
     expect(screen.getByText(/This menu belongs to restaurant #9/)).toBeTruthy();
     expect(ctx.readActiveRestaurant(1).id).toBe(5);
