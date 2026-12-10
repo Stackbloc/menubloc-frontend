@@ -225,6 +225,7 @@ export function StatusChip({ status }) {
  * @param {function} [props.onItemPhotosChange] — ({ [itemId]: photoUrl })
  */
 export function MenuEditor({
+  onUnsavedChange,
   restaurantId,
   menuDetail,
   api,
@@ -263,6 +264,13 @@ export function MenuEditor({
 
   const [editingMenuName, setEditingMenuName] = useState(false);
   const [menuNameDraft, setMenuNameDraft] = useState(menu.display_name || menu.name || "");
+
+  // Optional (R-026, owner portal): tells the host when there is typed work that is not saved yet.
+  const hasUnsaved = unsaved || Object.keys(pendingEdits).length > 0 || Boolean(newItem.name.trim());
+  useEffect(() => {
+    onUnsavedChange?.(hasUnsaved);
+    return () => onUnsavedChange?.(false);
+  }, [hasUnsaved]);
   const [menuNameSaving, setMenuNameSaving] = useState(false);
 
   const [newSectionName, setNewSectionName] = useState("");

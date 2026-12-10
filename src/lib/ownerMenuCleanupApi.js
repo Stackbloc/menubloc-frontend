@@ -15,15 +15,19 @@ async function req(path, method = "GET", body) {
 
 const BASE = "/api/owner/menu-cleanup";
 export const searchRestaurants = (q) => req(`/api/owner/menu-pipeline/restaurants?q=${encodeURIComponent(q)}`);
-export const previewCleanup = (rule, restaurantId) => req(`${BASE}/preview`, "POST", { rule, restaurant_id: restaurantId || null });
+// R-026: the scope is always said. `ALL_RESTAURANTS` must be passed on purpose; a missing restaurant is refused.
+export const ALL_RESTAURANTS = "all";
+const scopeBody = (restaurantId) =>
+  restaurantId === ALL_RESTAURANTS ? { restaurant_id: "all", confirm_all: true } : { restaurant_id: restaurantId || null };
+export const previewCleanup = (rule, restaurantId) => req(`${BASE}/preview`, "POST", { rule, ...scopeBody(restaurantId) });
 export const applyCleanup = (rule, restaurantId, expectedCount, ruleId) =>
-  req(`${BASE}/apply`, "POST", { rule, restaurant_id: restaurantId || null, expected_count: expectedCount, rule_id: ruleId || null, confirm: true });
+  req(`${BASE}/apply`, "POST", { rule, ...scopeBody(restaurantId), expected_count: expectedCount, rule_id: ruleId || null, confirm: true });
 export const listRuns = () => req(`${BASE}/runs`);
 export const listRunChanges = (id) => req(`${BASE}/runs/${id}/changes`);
 export const undoRun = (id) => req(`${BASE}/runs/${id}/undo`, "POST");
 export const listRules = () => req(`${BASE}/rules`);
-export const saveRule = (rule, restaurantId, note) => req(`${BASE}/rules`, "POST", { rule, restaurant_id: restaurantId || null, note: note || null });
-export const updateRule = (id, rule, restaurantId, enabled, note) => req(`${BASE}/rules/${id}`, "PATCH", { rule, restaurant_id: restaurantId || null, enabled, note: note || null });
-export const setRuleEnabled = (id, enabled) => req(`${BASE}/rules/${id}`, "PATCH", { enabled });
+export const saveRule = (rule, restaurantId, note) => req(`${BASE}/rules`, "POST", { rule, ...scopeBody(restaurantId), note: note || null });
+export const updateRule = (id, rule, restaurantId, enabled, note) => req(`${BASE}/rules/${id}`, "PATCH", { rule, ...scopeBody(restaurantId), enabled, note: note || null });
+export const setRuleEnabled = (id, enabled, confirmAll) => req(`${BASE}/rules/${id}`, "PATCH", { enabled, ...(confirmAll ? { confirm_all: true } : {}) });
 export const deleteRule = (id) => req(`${BASE}/rules/${id}`, "DELETE");
 export const getSuggestions = () => req(`${BASE}/suggestions`);

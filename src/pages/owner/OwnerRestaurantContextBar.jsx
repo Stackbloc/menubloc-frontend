@@ -15,6 +15,7 @@ export default function OwnerRestaurantContextBar({
   addressLine1,
   postalCode,
   style,
+  note = "",
   children = null,
 }) {
   const displayName = String(name || "").trim() || "Unknown";
@@ -67,6 +68,7 @@ export default function OwnerRestaurantContextBar({
             {metaParts.join(" · ")}
           </div>
         ) : null}
+        {note ? <div style={{ fontSize: 12, color: OWNER_COLORS.muted, marginTop: 4 }}>{note}</div> : null}
       </div>
       {children}
     </div>

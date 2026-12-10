@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useLanguage } from "../../context/LanguageContext.jsx";
 import { useNavigate } from "react-router-dom";
 import { useOwner } from "../../context/OwnerContext.jsx";
@@ -12,6 +12,13 @@ import {
 import KnowledgeBasePanel from "../../components/helpSearch/KnowledgeBasePanel.jsx";
 import { ownerKnowledgeBaseApi } from "../../lib/knowledgeBaseApi.js";
 import "./ownerResponsive.css";
+import OwnerRestaurantContextHeader from "./OwnerRestaurantContextHeader.jsx";
+import {
+  confirmLeaveUnsaved,
+  resetRestaurantContext,
+  runningRestaurantWork,
+  unsavedChanges,
+} from "../../lib/ownerRestaurantContext.js";
 
 export const OWNER_COLORS = {
   ink: ADMIN_CONSOLE.ink,
@@ -116,7 +123,30 @@ export default function OwnerLayout({ title, children, actions = null }) {
     readKbPanelOpen(KB_SESSION_KEYS.owner)
   );
 
+  // R-026: closing or refreshing with unsaved changes or running work asks first.
+  useEffect(() => {
+    const warn = (event) => {
+      if (!unsavedChanges().length && !runningRestaurantWork().length) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, []);
+
+  // R-026: any in-app link asks before unsaved changes are left behind.
+  function guardLinks(event) {
+    const link = event.target.closest?.("a[href]");
+    if (!link || link.target === "_blank" || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    if (!confirmLeaveUnsaved()) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+
   async function handleLogout() {
+    if (!confirmLeaveUnsaved()) return;
+    resetRestaurantContext();
     await logout();
     navigate("/owner/login", { replace: true });
   }
@@ -227,6 +257,7 @@ export default function OwnerLayout({ title, children, actions = null }) {
   );
 
   return (
+    <div style={{ display: "contents" }} onClickCapture={guardLinks}>
     <AdminConsoleShell
       homeTo="/owner"
       brandSubtitle="Owner Control Center"
@@ -249,7 +280,9 @@ export default function OwnerLayout({ title, children, actions = null }) {
       mobileNavOpen={mobileNavOpen}
       onMobileNavOpenChange={setMobileNavOpen}
     >
+      <OwnerRestaurantContextHeader />
       {children}
     </AdminConsoleShell>
+    </div>
   );
 }

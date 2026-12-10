@@ -2,7 +2,8 @@
  * Owner adapter over the shared CK MenuEditor.
  * Preserves prior imports from OwnerMenuCreateWorkspace / OwnerMenuEditorPage.
  */
-import React from "react";
+import React, { useCallback } from "react";
+import { setUnsavedChanges } from "../../lib/ownerRestaurantContext.js";
 import { EmptyState, OWNER_COLORS, PageCard } from "./OwnerLayout.jsx";
 import {
   MenuEditor as SharedMenuEditor,
@@ -53,9 +54,15 @@ const ownerMenuApi = {
 };
 
 export function MenuEditor(props) {
+  const restaurantId = props.restaurantId;
+  const onUnsavedChange = useCallback(
+    (unsaved) => setUnsavedChanges("menu-editor", restaurantId, unsaved ? "menu items" : ""),
+    [restaurantId]
+  );
   return (
     <SharedMenuEditor
       {...props}
+      onUnsavedChange={onUnsavedChange}
       api={ownerMenuApi}
       colors={OWNER_COLORS}
       PageCard={PageCard}

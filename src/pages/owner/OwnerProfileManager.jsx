@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import OwnerLayout, { OWNER_COLORS, PageCard, SectionTitle } from "./OwnerLayout.jsx";
 import OwnerRestaurantContextBar from "./OwnerRestaurantContextBar.jsx";
+import { setUnsavedChanges } from "../../lib/ownerRestaurantContext.js";
 import RestaurantStyleSelector from "../../components/operator/RestaurantStyleSelector.jsx";
 import MenuAppearanceSelector from "../../components/operator/MenuAppearanceSelector.jsx";
 import MenuWallpaperSelector from "../../components/operator/MenuWallpaperSelector.jsx";
@@ -354,6 +355,12 @@ export default function OwnerProfileManager({ embedded = false, restaurantId = n
       return (form[key] ?? null) !== (baseline[key] ?? null);
     });
   }, [form, baseline]);
+
+  // R-026: ask before leaving with unsaved profile changes.
+  useEffect(() => {
+    setUnsavedChanges("profile", restaurantParam, dirty ? "public profile" : "");
+    return () => setUnsavedChanges("profile", null, "");
+  }, [dirty, restaurantParam]);
 
   function toggleFavoriteId(rawId) {
     const id = String(rawId);

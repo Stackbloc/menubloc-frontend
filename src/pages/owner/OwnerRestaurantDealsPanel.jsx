@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { setUnsavedChanges } from "../../lib/ownerRestaurantContext.js";
 import { OWNER_COLORS, PageCard, SectionTitle } from "./OwnerLayout.jsx";
 import DealMenuItemsPicker, { MAX_DEAL_MENU_ITEMS } from "./OwnerDealMenuItemsPicker.jsx";
 import {
@@ -192,6 +193,15 @@ function DealForm({ restaurantId, deal, prefill = null, menu, menuLoading, onSav
   const [error, setError] = useState("");
 
   const set = (patch) => setForm((prev) => ({ ...prev, ...patch }));
+
+  // R-026: a deal being written belongs to this restaurant; ask before leaving it.
+  const openedWith = useRef(null);
+  openedWith.current ??= JSON.stringify(form);
+  const edited = Boolean(videoFile) || JSON.stringify(form) !== openedWith.current;
+  useEffect(() => {
+    setUnsavedChanges("deal", restaurantId, edited ? "deal" : "");
+    return () => setUnsavedChanges("deal", null, "");
+  }, [edited, restaurantId]);
   const priced = PRICED_TYPES.has(form.dealType);
   const maxItems = form.dealType === "combo" ? 1 : MAX_DEAL_MENU_ITEMS;
   const termsProblem = videoDealTermsProblem({

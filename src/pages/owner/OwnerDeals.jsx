@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { clearActiveRestaurant, confirmLeaveUnsaved } from "../../lib/ownerRestaurantContext.js";
 import { Link, useSearchParams } from "react-router-dom";
 import OwnerLayout, { OWNER_COLORS, PageCard, SectionTitle } from "./OwnerLayout.jsx";
 import CkRestaurantMenuPicker from "../../components/ck/CkRestaurantMenuPicker.jsx";
@@ -55,7 +56,17 @@ export default function OwnerDeals() {
     });
   }
 
+  // R-026: the address (header change, Back) decides which restaurant is open.
+  useEffect(() => {
+    setRestaurant((prev) => {
+      if (!paramId) return null;
+      return Number(prev?.restaurant_id) === paramId ? prev : { restaurant_id: paramId, restaurant_name: "" };
+    });
+  }, [paramId]);
+
   function chooseRestaurant(next) {
+    if (Number(next?.restaurant_id || 0) !== Number(restaurant?.restaurant_id || 0) && !confirmLeaveUnsaved()) return;
+    if (!next) clearActiveRestaurant();
     setRestaurant(next);
     setSearchParams((prev) => {
       const params = new URLSearchParams(prev);

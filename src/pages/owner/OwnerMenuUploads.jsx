@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import OwnerLayout, { OWNER_COLORS } from "./OwnerLayout.jsx";
 import OwnerMenuCreateWorkspace from "./OwnerMenuCreateWorkspace.jsx";
@@ -51,6 +51,13 @@ export default function OwnerMenuUploads() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = useMemo(() => resolveMenuManagerTab(searchParams), [searchParams]);
   const workspaceKey = searchParams.get("fresh") || searchParams.get("create") || "workspace";
+  // R-026: leaving a restaurant (switch, clear, Back) starts a fresh workspace. Work already running for the old
+  // one keeps its own restaurant and can no longer touch what is on screen.
+  const restaurantId = searchParams.get("restaurant") || "";
+  const [held, setHeld] = useState({ id: restaurantId, epoch: 0 });
+  if (tab === "workspace" && held.id !== restaurantId) {
+    setHeld({ id: restaurantId, epoch: held.id ? held.epoch + 1 : held.epoch });
+  }
 
   function setTab(nextTab) {
     setSearchParams((prev) => {
@@ -95,7 +102,7 @@ export default function OwnerMenuUploads() {
       {tab === "activity" ? (
         <OwnerMenuUploadActivity />
       ) : (
-        <OwnerMenuCreateWorkspace key={workspaceKey} embedded />
+        <OwnerMenuCreateWorkspace key={`${workspaceKey}:${held.epoch}`} embedded />
       )}
     </OwnerLayout>
   );

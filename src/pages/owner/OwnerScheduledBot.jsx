@@ -632,6 +632,10 @@ function HoursScopeRunner({ bot, running, onStarted }) {
     try {
       const body = { scope, mode, use_google: useGoogle };
       if (usesLimit) body.limit = limit;
+      if (scope.type === "all") {
+        if (!window.confirm("Run Hours Bot for ALL restaurants?")) return;
+        body.confirm_all = true;
+      }
       const data = await runOwnerBotNow("hours_bot", body);
       const where = data.scope_label || "this area";
       setMessage(
@@ -1253,10 +1257,14 @@ export default function OwnerScheduledBot({ botKey }) {
       "Recompute nutrition for every independent menu item? Franchise items are never included, " +
       "and items you marked verified are left alone. This replaces current estimates and can take a while."
     )) return;
+    // R-026: Hours Bot never runs everywhere without saying so first.
+    const hoursEverywhere = botKey === "hours_bot";
+    if (hoursEverywhere && !window.confirm("Run Hours Bot for ALL restaurants that are missing hours?")) return;
     setStarting(true);
     setRunMessage("");
     try {
-      await runOwnerBotNow(botKey, mode === "all" ? { mode: "all" } : {});
+      const body = hoursEverywhere ? { scope: { type: "all" }, mode: "fill", confirm_all: true } : mode === "all" ? { mode: "all" } : {};
+      await runOwnerBotNow(botKey, body);
       setRunMessage(`${meta.name} ${mode === "all" ? "recompute all " : ""}started. This page updates on its own while it runs.`);
     } catch (err) {
       setRunMessage(err?.status === 409 ? `${meta.name} is already running.` : err?.message || "Could not start the bot");
@@ -1296,7 +1304,7 @@ export default function OwnerScheduledBot({ botKey }) {
                       </button>
                     ) : null}
                     <button type="button" onClick={() => handleRunNow()} disabled={running || starting} style={primaryButtonStyle({ busy: starting, disabled: running })}>
-                      {running ? "Running…" : starting ? "Starting…" : "Run now"}
+                      {running ? "Running…" : starting ? "Starting…" : botKey === "hours_bot" ? "Run now: all restaurants" : "Run now"}
                     </button>
                   </div>
                 }

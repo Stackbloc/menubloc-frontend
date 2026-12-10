@@ -62,7 +62,16 @@ const STEPS = [
 
 const MAX_MENU_UPLOAD_BYTES = 100 * 1024 * 1024;
 
-/** Stable-ish key so re-picking the same phone photo does not duplicate the queue. */
+/** Stable-ish key so re-picking the same phone photo does not duplicate the queue. */import {
+  asRestaurant,
+  beginRestaurantWork,
+  clearActiveRestaurant,
+  confirmLeaveUnsaved,
+  saveRestaurantDraft,
+  setUnsavedChanges,
+  takeRestaurantDraft,
+} from "../../lib/ownerRestaurantContext.js";
+
 function ownerUploadFileKey(file) {
   return `${file.name}::${file.size}::${file.lastModified}`;
 }
@@ -689,6 +698,34 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
   const rid = restaurant?.id;
   const mid = menu?.id;
 
+  // R-026: picked files and edited details belong to this restaurant. Leaving asks first and keeps them for it.
+  const [profileEdited, setProfileEdited] = useState(false);
+  const mountedRef = useRef(true);
+  const draftRef = useRef(null);
+  draftRef.current = rid
+    ? {
+        rid,
+        profile: profileEdited ? profile : null,
+        files: uploading ? [] : files, // a running upload owns its files
+        menuName,
+        menuType,
+      }
+    : null;
+  useEffect(() => {
+    setUnsavedChanges("workspace-files", rid, rid && files.length && !uploading ? "menu files not uploaded" : "");
+    setUnsavedChanges("workspace-profile", rid, rid && profileEdited ? "restaurant details" : "");
+  }, [rid, files.length, uploading, profileEdited]);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      const draft = draftRef.current;
+      if (draft && (draft.profile || draft.files.length)) saveRestaurantDraft(draft.rid, "workspace", draft);
+      setUnsavedChanges("workspace-files", null, "");
+      setUnsavedChanges("workspace-profile", null, "");
+    };
+  }, []);
+
   const liveItemsWithPhotos = useMemo(() => {
     const sections = menuDetail?.sections || [];
     if (!sections.length) return sections;
@@ -831,11 +868,23 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
       }
       setAvailableMenus(menus);
       setProfile(profileFromRestaurant(normalizedRestaurant));
+      setProfileEdited(false);
       setMenu(activeMenu);
       if (!activeMenu) setMenuDetail(null);
       if (activeMenu?.display_name) setMenuName(activeMenu.display_name);
       if (activeMenu?.menu_type) setMenuType(activeMenu.menu_type);
       saveRecentRestaurant(normalizedRestaurant);
+      const draft = takeRestaurantDraft(ridNum, "workspace");
+      if (draft) {
+        if (draft.profile) {
+          setProfile(draft.profile);
+          setProfileEdited(true);
+        }
+        if (draft.files?.length) setFiles(draft.files);
+        if (draft.menuName) setMenuName(draft.menuName);
+        if (draft.menuType) setMenuType(draft.menuType);
+        setActionMsg("Your unsaved changes for this restaurant were kept.");
+      }
       patchWorkspaceParams((next) => {
         next.set("restaurant", String(ridNum));
         if (opts.section) next.set("section", opts.section);
@@ -891,7 +940,9 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
     prefillAppliedRef.current = false;
   }
 
-  function clearSelectedRestaurant() {
+  function clearSelectedRestaurant(options) {
+    if (options?.force !== true && !confirmLeaveUnsaved()) return;
+    clearActiveRestaurant();
     resetWorkspaceFormState();
     setSearchParams((params) => {
       const next = new URLSearchParams(params);
@@ -933,8 +984,19 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
     }
   }, [searchParams, restaurant]);
 
-  async function selectExistingRestaurant(row) {
-    await loadExistingRestaurant(row.id, row);
+  async function selectExistingRestaurant(row, opts = {}) {
+    // R-026: switching goes through the address, so the new restaurant gets its own clean workspace.
+    if (restaurant?.id && Number(restaurant.id) !== Number(row.id)) {
+      if (!confirmLeaveUnsaved()) return;
+      patchWorkspaceParams((next) => {
+        next.set("restaurant", String(row.id));
+        next.delete("create");
+        next.delete("fresh");
+        if (opts.section) next.set("section", opts.section);
+      });
+      return;
+    }
+    await loadExistingRestaurant(row.id, row, opts);
   }
 
   async function reloadMenus(preferredMenuId = null) {
@@ -1142,11 +1204,13 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
 
   function updateProfile(key, value) {
     setProfile((prev) => ({ ...prev, [key]: value }));
+    setProfileEdited(true);
     setProfileErr("");
     setDuplicateMatches(null);
   }
 
   function toggleServiceModel(value) {
+    setProfileEdited(true);
     setProfile((prev) => {
       const set = new Set(prev.service_model || []);
       if (set.has(value)) set.delete(value);
@@ -1180,7 +1244,7 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
     setProfileErr("");
     try {
       await deleteMenuConsoleRestaurant(rid, { mode, confirm: expected });
-      clearSelectedRestaurant();
+      clearSelectedRestaurant({ force: true });
       setActionMsg(mode === "hard" ? "Restaurant permanently deleted." : "Restaurant quarantined and hidden from discovery.");
     } catch (ex) {
       setProfileErr(ex?.payload?.error || ex?.message || "Could not delete restaurant.");
@@ -1217,6 +1281,7 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
       const data = await updateMenuConsoleRestaurant(rid, payload);
       setRestaurant(data.restaurant);
       setProfile(profileFromRestaurant(data.restaurant));
+      setProfileEdited(false);
       setActionMsg("Restaurant profile saved.");
     } catch (ex) {
       setProfileErr(ex?.payload?.error || ex?.message || "Could not save restaurant profile.");
@@ -1427,7 +1492,7 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
         byUpload.set(item.uploadId, list);
       }
       for (const [uploadId, itemIds] of byUpload.entries()) {
-        await bulkReviewItems(uploadId, { action, item_ids: itemIds });
+        await asRestaurant(rid, () => bulkReviewItems(uploadId, { action, item_ids: itemIds }));
       }
       await loadReviewItems();
       await loadMenuState();
@@ -1455,7 +1520,7 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
     setImportingParsed(true);
     setActionMsg("");
     try {
-      await publishUpload(uploadId);
+      await asRestaurant(rid, () => publishUpload(uploadId));
       const uploadMenuId = Number(opts.publicMenuId);
       // Only unpublish the prior workspace shell when upload landed on a different menu.
       if (Number.isFinite(uploadMenuId) && uploadMenuId > 0 && uploadMenuId !== Number(mid)) {
@@ -1474,6 +1539,15 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
   }
 
   async function handleUpload() {
+    const done = beginRestaurantWork(rid, `uploading ${files.length} menu file${files.length === 1 ? "" : "s"}`);
+    try {
+      await runUpload();
+    } finally {
+      done();
+    }
+  }
+
+  async function runUpload() {
     if (!files.length || !rid) {
       setUploadMsg({ ok: false, message: "Choose a PDF and/or photo files first." });
       return;
@@ -1555,6 +1629,11 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
           failedFiles.push({ file: nextFile, reason });
           fileSummaries.push(`${nextFile.name}: failed`);
         }
+      }
+
+      // R-026: if the owner moved on while this ran, what failed is kept for this restaurant.
+      if (!mountedRef.current && failedFiles.length) {
+        saveRestaurantDraft(rid, "workspace", { files: failedFiles.map((f) => f.file) });
       }
 
       if (activeMenuId) {
@@ -2428,7 +2507,7 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
         <OwnerBrandStorePicker
           restaurant={restaurant}
           onOpenStore={(store) => {
-            loadExistingRestaurant(store.id, { id: store.id, name: store.name });
+            selectExistingRestaurant({ id: store.id, name: store.name });
             window.scrollTo({ top: 0, behavior: "smooth" });
           }}
         />

@@ -17,15 +17,18 @@ vi.mock("../../../lib/ownerMenuCleanupApi.js", () => ({
   listRules: vi.fn(async () => ({ rules: [{ id: 9, pattern: "IN:", mode: "prefix", action: "remove", enabled: true, restaurant_id: null, items_corrected: 4 }] })),
   listRuns: vi.fn(async () => ({ runs: [{ id: "b1", created_at: "2026-12-06T10:00:00Z", rule: { pattern: "IN:" }, changed_count: 2, kind: "one_time", status: "applied" }] })),
   getSuggestions: vi.fn(async () => ({ suggestions: [] })),
+  ALL_RESTAURANTS: "all",
   saveRule: vi.fn(async () => ({ ok: true })),
   updateRule: vi.fn(), setRuleEnabled: vi.fn(async () => ({ ok: true })), deleteRule: vi.fn(),
   undoRun: vi.fn(async () => ({ restored: 2, skipped_edited_since: 0 })), listRunChanges: vi.fn(async () => ({ changes: [] })),
 }));
 
+vi.mock("../../../context/OwnerContext.jsx", () => ({ useOwner: () => ({ owner: { id: 1 } }) }));
+
 import * as api from "../../../lib/ownerMenuCleanupApi.js";
 import OwnerMenuCleanup from "../OwnerMenuCleanup.jsx";
 
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); window.sessionStorage.clear(); });
 
 describe("OwnerMenuCleanup", () => {
   it("previews, then applies only after confirming, sending the previewed count", async () => {
@@ -38,7 +41,7 @@ describe("OwnerMenuCleanup", () => {
     fireEvent.click(screen.getByText("2. Apply to 2 names"));
     expect(api.applyCleanup).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("Yes, apply"));
-    await waitFor(() => expect(api.applyCleanup).toHaveBeenCalledWith({ pattern: "IN:", mode: "prefix", action: "remove" }, null, 2));
+    await waitFor(() => expect(api.applyCleanup).toHaveBeenCalledWith({ pattern: "IN:", mode: "prefix", action: "remove" }, "all", 2));
     await screen.findByText(/Changed 2 names/);
   });
 
@@ -57,8 +60,21 @@ describe("OwnerMenuCleanup", () => {
     window.confirm = vi.fn(() => true);
     render(<OwnerMenuCleanup />);
     fireEvent.click(await screen.findByLabelText("Rule 9 enabled"));
-    await waitFor(() => expect(api.setRuleEnabled).toHaveBeenCalledWith(9, false));
+    await waitFor(() => expect(api.setRuleEnabled).toHaveBeenCalledWith(9, false, false));
     fireEvent.click(await screen.findByText("Undo"));
     await waitFor(() => expect(api.undoRun).toHaveBeenCalledWith("b1"));
+  });
+
+  it("saving a rule for all restaurants asks first, and a suggestion never switches the scope to all", async () => {
+    window.confirm = vi.fn(() => false);
+    render(<OwnerMenuCleanup />);
+    fireEvent.click(screen.getByLabelText("All restaurants"));
+    fireEvent.click(screen.getByText("Save as permanent rule"));
+    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining("ALL restaurants"));
+    expect(api.saveRule).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText("One restaurant"));
+    const use = screen.queryByText("Use this");
+    if (use) fireEvent.click(use);
+    expect(screen.getByLabelText("One restaurant").checked).toBe(true);
   });
 });

@@ -6,6 +6,9 @@
 import { useCallback, useEffect, useState } from "react";
 import OwnerLayout, { PageCard } from "./OwnerLayout.jsx";
 import * as api from "../../lib/ownerMenuCleanupApi.js";
+import { useActiveRestaurant } from "./OwnerRestaurantContextHeader.jsx";
+import { useOwner } from "../../context/OwnerContext.jsx";
+import { setActiveRestaurant, setScreenRestaurant } from "../../lib/ownerRestaurantContext.js";
 
 const button = { border: "1px solid #111827", borderRadius: 8, padding: "10px 16px", fontSize: 16, fontWeight: 600, cursor: "pointer", background: "#111827", color: "#fff" };
 const quiet = { ...button, background: "#fff", color: "#111827" };
@@ -33,7 +36,7 @@ export default function OwnerMenuCleanup() {
   const [detail, setDetail] = useState(null);
 
   const rule = { pattern, mode, action, ...(action === "replace" ? { replacement } : {}) };
-  const restaurantId = scopeAll ? null : restaurant?.id || null;
+  const restaurantId = scopeAll ? api.ALL_RESTAURANTS : restaurant?.id || null;
   const scopeReady = scopeAll || Boolean(restaurant);
 
   const reload = useCallback(async () => {
@@ -53,6 +56,19 @@ export default function OwnerMenuCleanup() {
   const loadRule = (r) => {
     setPattern(r.pattern); setMode(r.mode); setAction(r.action); setReplacement(r.replacement || ""); changed();
   };
+
+  // R-026: "One restaurant" starts on the active restaurant. "All restaurants" is only ever chosen by hand.
+  const { owner } = useOwner();
+  const active = useActiveRestaurant();
+  useEffect(() => {
+    setRestaurant(active ? { id: active.id, name: active.name || `Restaurant #${active.id}`, city: active.city, state: active.state } : null);
+    setPlan(null); setConfirming(false); setEditing(null);
+  }, [active?.id, active?.name]);
+  useEffect(() => {
+    setScreenRestaurant(scopeAll ? null : restaurant?.id);
+    return () => setScreenRestaurant(null);
+  }, [scopeAll, restaurant?.id]);
+  const confirmAll = (what) => !scopeAll || window.confirm(`${what} for ALL restaurants?`);
 
   return (
     <OwnerLayout title="Menu cleanup">
@@ -84,7 +100,7 @@ export default function OwnerMenuCleanup() {
         {!scopeAll && found.length && !restaurant ? (
           <div style={{ marginTop: 8 }}>
             {found.slice(0, 8).map((r) => (
-              <button key={r.id} type="button" style={{ ...quiet, margin: "0 8px 8px 0", fontWeight: 500 }} onClick={() => { setRestaurant(r); setFound([]); changed(); }}>{r.name} · {r.city || ""}{r.state ? `, ${r.state}` : ""} (#{r.id})</button>
+              <button key={r.id} type="button" style={{ ...quiet, margin: "0 8px 8px 0", fontWeight: 500 }} onClick={() => { setRestaurant(r); setActiveRestaurant(r, owner?.id); setFound([]); changed(); }}>{r.name} · {r.city || ""}{r.state ? `, ${r.state}` : ""} (#{r.id})</button>
             ))}
           </div>
         ) : null}
@@ -93,14 +109,14 @@ export default function OwnerMenuCleanup() {
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14 }}>
           <button type="button" style={button} disabled={busy || !scopeReady} onClick={() => run(async () => { setConfirming(false); setPlan(await api.previewCleanup(rule, restaurantId)); })}>1. Preview</button>
           {plan?.will_change ? <button type="button" style={button} disabled={busy || confirming} onClick={() => setConfirming(true)}>2. Apply to {plan.will_change} names</button> : null}
-          <button type="button" style={quiet} disabled={busy || !scopeReady} onClick={() => run(async () => {
+          <button type="button" style={quiet} disabled={busy || !scopeReady} onClick={() => confirmAll("Save this permanent rule") && run(async () => {
             await api.saveRule(rule, restaurantId);
             setMessage("Saved as a permanent rule. Menubot applies it to new menus before publishing."); await reload();
           })}>Save as permanent rule</button>
         </div>
         {confirming && plan ? (
           <div style={{ marginTop: 12, display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-            <span style={{ fontSize: 16 }}>Change {plan.will_change} names in {plan.restaurants} restaurant{plan.restaurants === 1 ? "" : "s"}? You can undo it.</span>
+            <span style={{ fontSize: 16 }}>{scopeAll ? "ALL RESTAURANTS: " : ""}Change {plan.will_change} names in {plan.restaurants} restaurant{plan.restaurants === 1 ? "" : "s"}? You can undo it.</span>
             <button type="button" style={button} disabled={busy} onClick={() => run(async () => {
               setConfirming(false);
               const out = await api.applyCleanup(rule, restaurantId, plan.will_change);
@@ -134,7 +150,7 @@ export default function OwnerMenuCleanup() {
           {suggestions.map((s) => (
             <div key={s.pattern} style={{ display: "flex", gap: 12, alignItems: "center", padding: "6px 0", fontSize: 15, flexWrap: "wrap" }}>
               <strong>{s.pattern}</strong><span>{s.items} names in {s.restaurants} restaurants · e.g. “{s.examples[0]?.before}” → “{s.examples[0]?.after}”</span>
-              <button type="button" style={quiet} onClick={() => { loadRule(s); setScopeAll(true); }}>Use this</button>
+              <button type="button" style={quiet} onClick={() => loadRule(s)}>Use this</button>
             </div>
           ))}
         </PageCard>
@@ -148,12 +164,17 @@ export default function OwnerMenuCleanup() {
             <tbody>
               {rules.map((r) => (
                 <tr key={r.id}>
-                  <td style={cell}><input type="checkbox" aria-label={`Rule ${r.id} enabled`} checked={r.enabled} disabled={busy} onChange={(e) => run(async () => { await api.setRuleEnabled(r.id, e.target.checked); await reload(); })} /></td>
+                  <td style={cell}><input type="checkbox" aria-label={`Rule ${r.id} enabled`} checked={r.enabled} disabled={busy} onChange={(e) => {
+                    const on = e.target.checked;
+                    const everywhere = on && !r.restaurant_id;
+                    if (everywhere && !window.confirm("Switch this rule on for ALL restaurants?")) return;
+                    run(async () => { await api.setRuleEnabled(r.id, on, everywhere); await reload(); });
+                  }} /></td>
                   <td style={cell}>{r.action === "remove" ? "Remove" : `Replace with “${r.replacement}”:`} “{r.pattern}” ({r.mode === "prefix" ? "start" : r.mode === "suffix" ? "end" : "anywhere"})</td>
                   <td style={cell}>{r.restaurant_id ? r.restaurant_name || `#${r.restaurant_id}` : "All restaurants"}</td>
                   <td style={cell}>{r.items_corrected}</td>
                   <td style={cell}>
-                    <button type="button" style={quiet} disabled={busy} onClick={() => { loadRule(r); setEditing(r.id); setScopeAll(!r.restaurant_id); }}>Edit</button>{" "}
+                    <button type="button" style={quiet} disabled={busy} onClick={() => { loadRule(r); setEditing(r.id); setScopeAll(!r.restaurant_id); if (r.restaurant_id) setRestaurant({ id: r.restaurant_id, name: r.restaurant_name || `#${r.restaurant_id}` }); }}>Edit</button>{" "}
                     <button type="button" style={quiet} disabled={busy} onClick={() => { if (window.confirm("Delete this rule? Names already corrected stay as they are.")) run(async () => { await api.deleteRule(r.id); await reload(); }); }}>Delete</button>
                   </td>
                 </tr>
@@ -164,7 +185,7 @@ export default function OwnerMenuCleanup() {
         {editing ? (
           <div style={{ marginTop: 10 }}>
             <span style={{ fontSize: 15 }}>Editing rule #{editing} with the values above.</span>{" "}
-            <button type="button" style={button} disabled={busy || !scopeReady} onClick={() => run(async () => { await api.updateRule(editing, rule, restaurantId, true); setEditing(null); setMessage("Rule updated."); await reload(); })}>Save changes</button>{" "}
+            <button type="button" style={button} disabled={busy || !scopeReady} onClick={() => confirmAll("Save this rule") && run(async () => { await api.updateRule(editing, rule, restaurantId, true); setEditing(null); setMessage("Rule updated."); await reload(); })}>Save changes</button>{" "}
             <button type="button" style={quiet} onClick={() => setEditing(null)}>Cancel</button>
           </div>
         ) : null}
