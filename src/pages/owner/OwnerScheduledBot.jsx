@@ -99,6 +99,10 @@ const secondaryButtonStyle = {
 const labelStyle = { display: "block", fontSize: 13, fontWeight: 700, marginBottom: 6, color: OWNER_COLORS.ink };
 const mutedStyle = { color: OWNER_COLORS.muted, fontSize: 13 };
 
+import { useOwner } from "../../context/OwnerContext.jsx";
+import { useActiveRestaurant } from "./OwnerRestaurantContextHeader.jsx";
+import { asRestaurant, setActiveRestaurant } from "../../lib/ownerRestaurantContext.js";
+
 function StatusPill({ status, label }) {
   const tone = STATUS_TONES[status] || STATUS_TONES.completed_no_writes;
   return (
@@ -366,6 +370,18 @@ function RestaurantAnalyzer({ botKey, onFinished, checkReady = false, googleAvai
 
   useEffect(() => () => clearTimeout(pollRef.current), []);
 
+  // R-026: starts on the active restaurant. A run already going keeps the restaurant it started with.
+  const { owner } = useOwner();
+  const active = useActiveRestaurant();
+  const runningNow = run?.status === "running";
+  useEffect(() => {
+    if (!active?.id || runningNow || active.id === restaurant?.id) return;
+    setRestaurant({ id: active.id, name: active.name || `Restaurant #${active.id}`, city: active.city, state: active.state });
+    setResults(null);
+    setRun(null);
+    setError("");
+  }, [active?.id, active?.name, runningNow]);
+
   async function handleSearch(e) {
     e?.preventDefault();
     const q = query.trim();
@@ -402,7 +418,8 @@ function RestaurantAnalyzer({ botKey, onFinished, checkReady = false, googleAvai
     setError("");
     setRun(null);
     try {
-      const data = await cfg.start(restaurant.id, botKey === "hours_bot" ? { mode: hoursMode, use_google: useGoogle } : undefined);
+      const data = await asRestaurant(restaurant.id, () =>
+        cfg.start(restaurant.id, botKey === "hours_bot" ? { mode: hoursMode, use_google: useGoogle } : undefined));
       setRun({ log_id: data.log_id, status: "running", totals: { items: data.total_items, updated: 0 } });
       onFinished?.();
       poll(data.log_id);
@@ -462,7 +479,7 @@ function RestaurantAnalyzer({ botKey, onFinished, checkReady = false, googleAvai
                   <button
                     key={r.id}
                     type="button"
-                    onClick={() => { setRestaurant(r); setResults(null); }}
+                    onClick={() => { setRestaurant(r); setResults(null); setActiveRestaurant(r, owner?.id); }}
                     style={{ ...secondaryButtonStyle, textAlign: "left", fontWeight: 400 }}
                   >
                     <span style={{ fontWeight: 700 }}>{r.name}</span>{" "}

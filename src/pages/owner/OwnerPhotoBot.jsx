@@ -25,6 +25,10 @@ import { buildPhotoBotBookmarklet, HELPER_ITEMS_MESSAGE, HELPER_READY_MESSAGE } 
  *   3. Import the checked photos
  */
 
+import { useOwner } from "../../context/OwnerContext.jsx";
+import { useActiveRestaurant } from "./OwnerRestaurantContextHeader.jsx";
+import { beginRestaurantWork, setActiveRestaurant, setScreenRestaurant, setUnsavedChanges } from "../../lib/ownerRestaurantContext.js";
+
 const FILTERS = [
   { id: "selected", label: "Will import" },
   { id: "unmatched", label: "No match yet" },
@@ -126,6 +130,25 @@ export default function OwnerPhotoBot() {
   const [choices, setChoices] = useState({}); // image_id -> { menu_item_id, checked }
   const [filter, setFilter] = useState("selected");
   const [result, setResult] = useState(null);
+
+  // R-026: Photo Bot works on the active restaurant. Picked files and previews never move to another one.
+  const { owner } = useOwner();
+  const active = useActiveRestaurant();
+  const restaurantIdRef = useRef(null);
+  restaurantIdRef.current = restaurant?.id || null;
+  useEffect(() => {
+    if (!active?.id || active.id === restaurantIdRef.current) return;
+    if (restaurantIdRef.current) setHelperList(null); // the list came from the previous restaurant's page
+    chooseRestaurant({ id: active.id, name: active.name || `Restaurant #${active.id}`, city: active.city, state: active.state });
+  }, [active?.id]);
+  useEffect(() => {
+    setScreenRestaurant(restaurant?.id);
+    return () => setScreenRestaurant(null);
+  }, [restaurant?.id]);
+  useEffect(() => {
+    setUnsavedChanges("photo-bot", restaurant?.id, files.length && !result ? "photos not imported" : "");
+    return () => setUnsavedChanges("photo-bot", null, "");
+  }, [restaurant?.id, files.length, result]);
 
   const fileUrls = useMemo(() => {
     const urls = {};
@@ -329,13 +352,17 @@ export default function OwnerPhotoBot() {
 
   function handleImport() {
     if (!selections.length) return;
+    const startedFor = restaurant.id;
+    const done = beginRestaurantWork(startedFor, "importing dish photos");
     run("apply", async () => {
+      try {
       const data =
         mode === "upload"
           ? await importUploads()
           : mode === "browser"
             ? await applyPhotoBotHelper(restaurant.id, { page_url: helperList.page_url, items: helperList.items, selections })
             : await applyPhotoBotImport(restaurant.id, { url: sourceUrl.trim(), selections });
+      if (restaurantIdRef.current !== startedFor) return; // moved on: don't show these on another restaurant
       setResult(data);
       const imported = new Set(
         (data.results || [])
@@ -350,6 +377,9 @@ export default function OwnerPhotoBot() {
         for (const id of imported) if (next[id]) next[id] = { ...next[id], checked: false };
         return next;
       });
+      } finally {
+        done();
+      }
     });
   }
 
@@ -425,7 +455,7 @@ export default function OwnerPhotoBot() {
                       <button
                         key={r.id}
                         type="button"
-                        onClick={() => chooseRestaurant(r)}
+                        onClick={() => { chooseRestaurant(r); setActiveRestaurant(r, owner?.id); }}
                         style={{ ...secondaryButtonStyle, textAlign: "left", fontWeight: 400 }}
                       >
                         <span style={{ fontWeight: 700 }}>{r.name}</span>{" "}

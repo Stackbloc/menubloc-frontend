@@ -15,6 +15,7 @@ let version = 0;
 
 let screenRestaurantId = null; // what the current screen says it is working on
 let overrideRestaurantId = null; // a call made on behalf of work already started
+let recordRestaurantId = null; // the restaurant of an opened record (upload, Menubot job)
 const running = new Map(); // token -> { id, label }
 const unsaved = new Map(); // key -> { id, label }
 const drafts = new Map(); // restaurant id -> { [part]: value }
@@ -98,6 +99,16 @@ export function resetRestaurantContext() {
   clearActiveRestaurant();
 }
 
+/** An opened record keeps its own restaurant; the header says so when it differs from the active one. */
+export function setRecordRestaurant(restaurantId) {
+  const id = positiveId(restaurantId);
+  if (id === recordRestaurantId) return;
+  recordRestaurantId = id;
+  changed();
+}
+
+export const recordRestaurant = () => recordRestaurantId;
+
 // ── drafts and unsaved changes ────────────────────────────────────────────────
 
 export function saveRestaurantDraft(restaurantId, part, value) {
@@ -164,29 +175,31 @@ export function asRestaurant(restaurantId, call) {
 
 const PATH_ID = /\/(?:restaurants|qr-stickers)\/(\d+)(?:\/|$|\?)/i;
 
-export function restaurantHeaderFor(path) {
+export function restaurantHeaderFor(path, body) {
   if (overrideRestaurantId) return overrideRestaurantId;
-  const named = positiveId(path.match(PATH_ID)?.[1]);
+  // The menu file upload names its restaurant in the form instead of the path.
+  const named = positiveId(path.match(PATH_ID)?.[1] ?? body?.get?.("restaurant_id"));
   if (named && runningRestaurantWork().some((work) => work.id === named)) return named;
   return screenRestaurantId;
 }
 
 /**
- * Adds the header to owner writes. Every other request, including any path with "video" in it, is passed on untouched
+ * Adds the header to owner writes and the owner's menu file upload. Every other request, including any path with "video" in it, is passed on untouched
  * (Video Upload System Protection Contract).
  */
 export function installOwnerRestaurantFetch(apiBase, target = window) {
   if (!target.fetch || target.fetch.ownerRestaurantAware) return;
   const send = target.fetch.bind(target);
   const prefix = `${apiBase}/api/owner/`;
+  const upload = `${apiBase}/menu-upload/pdf`;
   const wrapped = (input, init) => {
     const method = String(init?.method || "GET").toUpperCase();
-    if (typeof input !== "string" || method === "GET" || method === "HEAD" || !input.startsWith(prefix)) {
+    if (typeof input !== "string" || method === "GET" || method === "HEAD" || !(input.startsWith(prefix) || input === upload)) {
       return send(input, init);
     }
     const path = input.slice(apiBase.length);
     if (/video/i.test(path.split("?")[0])) return send(input, init);
-    const id = restaurantHeaderFor(path);
+    const id = restaurantHeaderFor(path, init.body);
     if (!id) return send(input, init);
     return send(input, { ...init, headers: { ...(init.headers || {}), [RESTAURANT_HEADER]: String(id) } });
   };

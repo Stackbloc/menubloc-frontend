@@ -1,3 +1,4 @@
+import { setRecordRestaurant } from "../../lib/ownerRestaurantContext.js";
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import OwnerLayout, { OWNER_COLORS, PageCard } from "./OwnerLayout.jsx";
@@ -265,6 +266,7 @@ export default function OwnerMenuUploadReviewItems() {
   const [error, setError] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
   const [publicRestaurantId, setPublicRestaurantId] = useState(null);
+  useEffect(() => () => setRecordRestaurant(null), [uploadId]);
   /** Restaurant identity from upload detail — shown in context bar. */
   const [uploadContext, setUploadContext] = useState(null);
   /** Rows that failed validation for missing section (show required styling). */
@@ -286,6 +288,7 @@ export default function OwnerMenuUploadReviewItems() {
         const fromReview = Number(data.public_restaurant_id);
         if (Number.isFinite(fromReview) && fromReview > 0) {
           setPublicRestaurantId(fromReview);
+          setRecordRestaurant(fromReview); // R-026: the header says so if another restaurant is active
         }
         const initEdits = {};
         for (const it of data.items || []) {

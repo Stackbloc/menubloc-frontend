@@ -1,3 +1,4 @@
+import { setRecordRestaurant } from "../../lib/ownerRestaurantContext.js";
 import React, { useEffect, useState, useCallback } from "react";
 import { useLanguage } from "../../context/LanguageContext.jsx";
 import { useParams, Link } from "react-router-dom";
@@ -243,6 +244,12 @@ function ParsedItemsSection({ uploadId, upload, pages = [] }) {
   const [publishError, setPublishError] = useState("");
 
   const isReady = upload && ["finished", "needs_review"].includes(upload.status);
+
+  // R-026: the header says so if this upload is for a different restaurant than the active one.
+  useEffect(() => {
+    setRecordRestaurant(meta.public_restaurant_id);
+    return () => setRecordRestaurant(null);
+  }, [meta.public_restaurant_id]);
 
   useEffect(() => {
     if (!isReady) return;

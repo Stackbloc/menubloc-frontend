@@ -31,6 +31,10 @@ import {
   updateOwnerRestaurantHours,
 } from "../../lib/ownerApi.js";
 
+import { useOwner } from "../../context/OwnerContext.jsx";
+import { useActiveRestaurant } from "./OwnerRestaurantContextHeader.jsx";
+import { confirmLeaveUnsaved, setActiveRestaurant, setScreenRestaurant, setUnsavedChanges } from "../../lib/ownerRestaurantContext.js";
+
 const LAST_KEY = "menuply.hoursMini.restaurant";
 const DAY_WORD = /\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b/i;
 
@@ -91,19 +95,23 @@ function useHoursMini() {
   const [places, setPlaces] = useState(null);
   const [locKey, setLocKey] = useState(null);
 
+  const turnRef = useRef(0); // R-026: which restaurant/location the form is showing
   const loadHours = useCallback(async (restaurantId, key) => {
+    const turn = ++turnRef.current;
     setLoading(true);
     try {
       const res = key ? await getOwnerLocationHours(restaurantId, key) : await getOwnerRestaurantHours(restaurantId);
+      if (turn !== turnRef.current) return;
       const week = weekFromRows(res?.schedule);
       setHours(week);
       setBaseline(week);
     } catch (err) {
+      if (turn !== turnRef.current) return;
       setError(err?.message || "Could not load hours.");
       setHours(emptyWeek());
       setBaseline(emptyWeek());
     } finally {
-      setLoading(false);
+      if (turn === turnRef.current) setLoading(false);
     }
   }, []);
 
@@ -114,7 +122,10 @@ function useHoursMini() {
       city: r.city || "",
       state: r.state || "",
     };
+    const turn = ++turnRef.current;
     setRestaurant(pick);
+    setHours(emptyWeek());
+    setBaseline(emptyWeek());
     setMessage("");
     setError("");
     setPlaces(null);
@@ -125,6 +136,7 @@ function useHoursMini() {
     } catch {
       list = null; // older backend: whole-restaurant hours only
     }
+    if (turn !== turnRef.current) return;
     const locations = Array.isArray(list?.locations) ? list.locations : [];
     let key = null;
     if (locations.length) {
@@ -151,17 +163,40 @@ function useHoursMini() {
     [restaurant, locKey, loadHours]
   );
 
+  // R-026: the active restaurant leads; the last one used is only a fallback when there is none.
+  const { owner } = useOwner();
+  const active = useActiveRestaurant();
+  const shownRef = useRef(null);
+  shownRef.current = restaurant?.id || null;
   useEffect(() => {
+    if (active?.id) {
+      if (active.id !== shownRef.current) select({ ...(readLast()?.id === active.id ? readLast() : {}), id: active.id, name: active.name, city: active.city, state: active.state });
+      return;
+    }
     const last = readLast();
-    if (last) select(last);
-  }, [select]);
+    if (last && !shownRef.current) select(last);
+  }, [select, active?.id]);
+  useEffect(() => {
+    setScreenRestaurant(restaurant?.id);
+    return () => setScreenRestaurant(null);
+  }, [restaurant?.id]);
+
+  /** A restaurant chosen by hand here becomes the active one. */
+  const pick = useCallback((r) => {
+    const id = Number(r.id || r.restaurant_id);
+    if (id !== shownRef.current && !confirmLeaveUnsaved()) return;
+    setActiveRestaurant(r, owner?.id);
+    select(r);
+  }, [owner?.id, select]);
 
   const read = useCallback(async ({ file = null, text = null }) => {
     setMessage("");
     setError("");
     setReading(true);
+    const turn = turnRef.current;
     try {
       const out = await readHoursRequest({ file, text });
+      if (turn !== turnRef.current) return; // read for the previous restaurant
       if (!out.ok) {
         setError(out.error || "No hours found.");
         return;
@@ -190,6 +225,7 @@ function useHoursMini() {
     setSaving(true);
     setMessage("");
     setError("");
+    const turn = turnRef.current;
     try {
       if (locKey) {
         const out = await saveOwnerLocationHours(restaurant.id, { schedule: scheduleForSave(hours), keys: [locKey] });
@@ -197,6 +233,7 @@ function useHoursMini() {
       } else {
         await updateOwnerRestaurantHours(restaurant.id, scheduleForSave(hours));
       }
+      if (turn !== turnRef.current) return;
       setBaseline(hours);
       const many = places && places.locations.length > 1;
       setMessage(many ? "Hours saved for this location. They're live on its profile." : "Hours saved. They're live on the restaurant profile.");
@@ -222,8 +259,10 @@ function useHoursMini() {
       setSaving(true);
       setMessage("");
       setError("");
+      const turn = turnRef.current;
       try {
         const out = await saveOwnerLocationHours(restaurant.id, { schedule: scheduleForSave(hours), keys: "all", onlyMissing });
+        if (turn !== turnRef.current) return;
         markSaved(out?.saved);
         setBaseline(hours);
         const n = out?.saved?.length || 0;
@@ -239,8 +278,17 @@ function useHoursMini() {
   );
 
   const dirty = JSON.stringify(hours) !== JSON.stringify(baseline);
+  useEffect(() => {
+    setUnsavedChanges("hours-mini", restaurant?.id, dirty ? "opening hours" : "");
+    if (!dirty) return undefined;
+    // This page has no owner layout, so it warns on its own.
+    const warn = (event) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, restaurant?.id]);
+  useEffect(() => () => setUnsavedChanges("hours-mini", null, ""), []);
   return {
-    restaurant, select, hours, setHours, loading, saving, reading, message, error, read, save, saveAll, dirty, setRestaurant,
+    restaurant, select: pick, hours, setHours, loading, saving, reading, message, error, read, save, saveAll, dirty, setRestaurant,
     places, locKey, chooseLocation,
   };
 }

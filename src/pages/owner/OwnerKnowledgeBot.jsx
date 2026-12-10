@@ -1,4 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useActiveRestaurant } from "./OwnerRestaurantContextHeader.jsx";
+import { asRestaurant, setRecordRestaurant, setUnsavedChanges } from "../../lib/ownerRestaurantContext.js";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import OwnerLayout, { OWNER_COLORS, PageCard, SectionTitle } from "./OwnerLayout.jsx";
 import OwnerFilePicker from "../../components/files/OwnerFilePicker.jsx";
@@ -636,7 +638,8 @@ export default function OwnerKnowledgeBot() {
           });
           if (saved?.job) setJob((prev) => ({ ...(prev || {}), job: saved.job }));
         }
-        await applyKnowledgeBotJob(jobId, { confirm_large: confirmLarge });
+        // The server refuses if this job is no longer for the restaurant shown here.
+        await asRestaurant(row?.restaurant_id, () => applyKnowledgeBotJob(jobId, { confirm_large: confirmLarge }));
       } finally {
         // A failed publish also records its reason on the job — show it either way.
         await refresh(jobId).catch(() => {});
@@ -723,6 +726,35 @@ export default function OwnerKnowledgeBot() {
     if (!slug) return null;
     return clusters.find((c) => c.slug === slug)?.name || slug;
   }, [clusters, research.cluster_slug, form.cluster_slug]);
+
+  // R-026: a new job starts on the active restaurant. A saved job keeps its own.
+  const active = useActiveRestaurant();
+  const prefillRef = useRef(null);
+  useEffect(() => {
+    if (jobId || resumeJobId || (active && !active.full)) return;
+    const previous = prefillRef.current;
+    const target = active && !active.is_brand ? active : null; // a brand record is not a place to prefill
+    const empty = !form.restaurant_id && !form.target_name;
+    const stillPrefilled = previous && form.restaurant_id === String(previous);
+    if (!empty && !stillPrefilled) return;
+    prefillRef.current = target?.id || null;
+    if ((previous || null) === (target?.id || null) && !empty) return;
+    setForm((f) => ({ ...f, restaurant_id: target ? String(target.id) : "", target_name: target?.name || "" }));
+    if (previous && previous !== target?.id) {
+      setFiles([]); // picked for the previous restaurant
+      setPastedMenuText("");
+      setLookup(null);
+    }
+  }, [active?.id, active?.full, jobId]);
+  useEffect(() => {
+    setRecordRestaurant(row?.restaurant_id);
+    return () => setRecordRestaurant(null);
+  }, [row?.restaurant_id]);
+  useEffect(() => {
+    const waiting = files.length || pastedMenuText.trim();
+    setUnsavedChanges("menubot", form.restaurant_id, waiting ? "menu files not read yet" : "");
+    return () => setUnsavedChanges("menubot", null, "");
+  }, [files.length, pastedMenuText, form.restaurant_id]);
 
   return (
     <OwnerLayout

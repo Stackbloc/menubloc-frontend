@@ -11,6 +11,7 @@ import {
   confirmLeaveUnsaved,
   installOwnerRestaurantFetch,
   readActiveRestaurant,
+  recordRestaurant,
   restaurantContextVersion,
   runningRestaurantWork,
   setActiveRestaurant,
@@ -111,7 +112,8 @@ export default function OwnerRestaurantContextHeader() {
     else params.delete("restaurant");
     params.delete("create");
     params.delete("fresh");
-    if (scope === "record") {
+    // Only a screen whose address is one restaurant's record (the menu editor) has to be left.
+    if (scope === "record" && addressId) {
       navigate(row ? `/owner/restaurant-manager?restaurant=${toActiveRestaurant(row).id}` : "/owner/restaurant-manager");
     } else if (follows) {
       navigate({ pathname: location.pathname, search: params.toString() ? `?${params}` : "" });
@@ -120,7 +122,8 @@ export default function OwnerRestaurantContextHeader() {
 
   const running = runningRestaurantWork();
   const pending = unsavedChanges();
-  const differs = scope === "record" && addressId && active && active.id !== addressId;
+  const recordId = addressId && scope === "record" ? addressId : recordRestaurant();
+  const differs = recordId && active && active.id !== recordId;
 
   if (!active && !changing && !running.length && !problem) return null;
 
@@ -149,9 +152,9 @@ export default function OwnerRestaurantContextHeader() {
       ) : null}
       {differs ? (
         <div role="status" style={{ fontSize: 13, color: "#9a3412", fontWeight: 700 }}>
-          This menu belongs to restaurant #{addressId}, not the one above. Changes here apply to #{addressId}.{" "}
-          <button type="button" style={linkButton} onClick={() => setActiveRestaurant({ id: addressId }, owner?.id)}>
-            Switch to #{addressId}
+          What is open below belongs to restaurant #{recordId}, not the one above. Changes below apply to #{recordId}.{" "}
+          <button type="button" style={linkButton} onClick={() => setActiveRestaurant({ id: recordId }, owner?.id)}>
+            Switch to #{recordId}
           </button>
         </div>
       ) : null}

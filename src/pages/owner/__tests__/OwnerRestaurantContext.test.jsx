@@ -115,10 +115,22 @@ describe("the active restaurant", () => {
     expect(ctx.readActiveRestaurant(1).full).toBe(true);
   });
 
+  it("changes restaurant in place on a page whose address names none (Menubot)", async () => {
+    const api = await import("../../../lib/ownerApi.js");
+    api.searchMenuConsoleRestaurants.mockResolvedValue({ restaurants: [{ id: 6, name: "Place 6", address_line1: "6 Main St" }] });
+    ctx.setActiveRestaurant({ id: 5, name: "Place 5", address_line1: "x", menuply_public_id: "" }, 1);
+    at("/owner/menubot");
+    fireEvent.click(screen.getByText("Change"));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Place" } });
+    fireEvent.click(await screen.findByTestId("owner-menu-restaurant-result"));
+    await waitFor(() => expect(ctx.readActiveRestaurant(1).id).toBe(6));
+    expect(where).toBe("/owner/menubot");
+  });
+
   it("is not replaced by opening another restaurant's menu", async () => {
     ctx.setActiveRestaurant({ id: 5, name: "Place 5", address_line1: "x", menuply_public_id: "" }, 1);
     at("/owner/restaurants/9/menus/1/edit");
-    expect(screen.getByText(/This menu belongs to restaurant #9/)).toBeTruthy();
+    expect(screen.getByText(/belongs to restaurant #9/)).toBeTruthy();
     expect(ctx.readActiveRestaurant(1).id).toBe(5);
     expect(ctx.restaurantHeaderFor("/api/owner/mims/items/1")).toBe(9);
   });
@@ -164,7 +176,7 @@ describe("drafts, running work and the server check", () => {
       ["http://api.test/api/owner/videos/upload/sign", init],
       ["http://api.test/api/owner/restaurants/5/deals/1/media/video", init],
       ["http://api.test/api/owner/restaurants/5", { method: "GET" }],
-      ["http://api.test/menu-upload/pdf", init],
+      ["http://api.test/menu-upload/start", init],
       ["https://elsewhere.test/api/owner/x", init],
     ]) {
       target.fetch(url, options);
@@ -173,5 +185,24 @@ describe("drafts, running work and the server check", () => {
     ctx.setScreenRestaurant(null);
     target.fetch("http://api.test/api/owner/bots/nutribot/run", init);
     expect(send.mock.lastCall[1]).toBe(init);
+  });
+
+  it("checks the menu file upload, and a running upload keeps its own restaurant", () => {
+    const send = vi.fn();
+    const target = { fetch: send };
+    ctx.installOwnerRestaurantFetch("http://api.test", target);
+    const upload = (rid) => {
+      const body = new FormData();
+      body.append("restaurant_id", String(rid));
+      target.fetch("http://api.test/menu-upload/pdf", { method: "POST", body });
+      return send.mock.lastCall[1].headers?.["X-Owner-Restaurant-Id"] ?? null;
+    };
+    ctx.setScreenRestaurant(6);
+    expect(upload(5)).toBe("6"); // started for 5 while 6 is on screen: the server refuses it
+    const done = ctx.beginRestaurantWork(5, "uploading");
+    expect(upload(5)).toBe("5");
+    done();
+    ctx.setScreenRestaurant(null);
+    expect(upload(5)).toBeNull();
   });
 });
