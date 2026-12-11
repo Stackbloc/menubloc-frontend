@@ -244,6 +244,11 @@ import FeedMenusPage from "./pages/consumer/feed/FeedMenusPage.jsx";
 import FeedDealsPage from "./pages/consumer/feed/FeedDealsPage.jsx";
 import FeedTodayPage from "./pages/consumer/feed/FeedTodayPage.jsx";
 import FeedConnectsPage from "./pages/consumer/feed/FeedConnectsPage.jsx";
+import FeedConnectsDashboardPage from "./pages/consumer/feed/FeedConnectsDashboardPage.jsx";
+import FeedMeetSomeoneNewPage from "./pages/consumer/feed/FeedMeetSomeoneNewPage.jsx";
+import FeedMyConnectsPage from "./pages/consumer/feed/FeedMyConnectsPage.jsx";
+import FeedConnectsEatingPage from "./pages/consumer/feed/FeedConnectsEatingPage.jsx";
+import FeedPeopleYouMayKnowPage from "./pages/consumer/feed/FeedPeopleYouMayKnowPage.jsx";
 import FeedSearchPage from "./pages/consumer/feed/FeedSearchPage.jsx";
 import FeedProfilePage from "./pages/consumer/feed/FeedProfilePage.jsx";
 import HomeNext from "./pages/HomeNext.jsx";
@@ -886,7 +891,13 @@ function AppShell({ easyMenu, crmHost, venuesHost }) {
           <Route path="eating" element={<Navigate to="/feed/menus" replace />} />
           <Route path="deals" element={<FeedDealsPage />} />
           <Route path="today" element={<FeedTodayPage />} />
-          <Route path="connects" element={<FeedConnectsPage />} />
+          {/* R-027: the dashboard; the earlier page (Connect Summary + Pending) is /feed/connects/all. */}
+          <Route path="connects" element={<FeedConnectsDashboardPage />} />
+          <Route path="connects/all" element={<FeedConnectsPage />} />
+          <Route path="connects/my" element={<FeedMyConnectsPage />} />
+          <Route path="connects/meet-new" element={<FeedMeetSomeoneNewPage />} />
+          <Route path="connects/eating" element={<FeedConnectsEatingPage />} />
+          <Route path="connects/may-know" element={<FeedPeopleYouMayKnowPage />} />
           <Route path="search" element={<FeedSearchPage />} />
           <Route path="profile" element={<FeedProfilePage />} />
           <Route path="me" element={<Navigate to="/feed/profile" replace />} />

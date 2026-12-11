@@ -1,0 +1,196 @@
+/**
+ * Connects dashboard (R-027, Andre 2026-12-11, approved design; the same screen as the app's Connects tab).
+ * Top to bottom: Connects + Quick Invite → four social tiles (My Plans · Invites · My Connects · My Vibe)
+ * → week strip → meal tabs → Who's Available → What Your Connects Are Eating.
+ * One read: GET /api/consumer/connects/home (flag nav_v2). Who's Available = Connects with an ACTIVE VIBE for
+ * the picked day + meal (the server's one rule); the badge is the server's total. If that read isn't
+ * available (flag off), the existing Connects page shows instead, unchanged (FeedConnectsPage).
+ * Route: /feed/connects. Connect Summary + Pending: /feed/connects/all. My Connects: /feed/connects/my.
+ */
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import DinerAvatar from "../../../components/social/DinerAvatar.jsx";
+import { useConsumer } from "../../../context/ConsumerContext.jsx";
+import { getConnectsHome } from "../../../lib/consumerApi.js";
+import { FEED_SHELL_LOGIN_PATH } from "../../../lib/feedShellLinks.js";
+import { useFeedShellDesktop } from "../../../lib/useFeedShellDesktop.js";
+import FeedConnectsPage from "./FeedConnectsPage.jsx";
+import AvailableCard from "./AvailableCard.jsx";
+import { C, EMPTY_AVAILABLE, MEALS, eatingHeadline, sharedStyles as styles } from "./connectsShared.js";
+import SocialPlanActionButton from "../myMenuply/SocialPlanActionButton.jsx";
+
+const GREEN = "#1f9d3a";
+const GREEN_DARK = "#17852f";
+const PANEL = "#ecf8ea";
+const BUTTON = "#d9f0d4";
+const mealOf = (key) => MEALS.find((m) => m.key === key) || MEALS[1];
+const vibeOn = (status) => status && status !== "none" && status !== "paused";
+
+function dayLabel(date, index) {
+  const d = new Date(`${date}T12:00:00`);
+  return { week: index === 0 ? "Today" : d.toLocaleDateString(undefined, { weekday: "short" }), num: d.getDate() };
+}
+
+function mealKeyOfTime(time) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(time || "");
+  if (!m) return null;
+  let mins = Number(m[1]) * 60 + Number(m[2]);
+  if (mins < 240) mins += 1440;
+  const w = [["breakfast", 420, 600], ["lunch", 660, 840], ["dinner", 1020, 1260], ["late", 1260, 1680]];
+  return (w.find(([, a, b]) => mins >= a && mins < b + 60) || w.find(([, a]) => mins < a) || ["late"])[0];
+}
+
+export default function FeedConnectsDashboardPage() {
+  const { isAuthenticated, loading: authLoading } = useConsumer();
+  const isDesktop = useFeedShellDesktop();
+  const [meal, setMeal] = useState(null);
+  const [day, setDay] = useState(null);
+  const [data, setData] = useState(null);
+  const [unavailable, setUnavailable] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    let alive = true;
+    getConnectsHome({ window: meal, date: day })
+      .then((h) => {
+        if (!alive) return;
+        setData(h);
+        setUnavailable(false);
+        if (!meal && h?.window?.key) setMeal(h.window.key);
+      })
+      .catch(() => alive && setUnavailable(true));
+    return () => {
+      alive = false;
+    };
+  }, [isAuthenticated, meal, day]);
+
+  const page = { ...styles.page, paddingTop: isDesktop ? 16 : "max(56px, calc(env(safe-area-inset-top, 0px) + 52px))" };
+  if (authLoading) return <div style={page}><p style={styles.muted}>Loading…</p></div>;
+  if (!isAuthenticated)
+    return (
+      <div style={page}>
+        <h1 style={styles.title}>Connects</h1>
+        <p style={styles.muted}>
+          <Link to={FEED_SHELL_LOGIN_PATH} style={{ color: C.accent, fontWeight: 700 }}>Sign in</Link> to see who&apos;s free to eat and make plans together.
+        </p>
+      </div>
+    );
+  // The dashboard read isn't on for this diner: the existing Connects page, unchanged.
+  if (unavailable && !data) return <FeedConnectsPage />;
+  if (!data) return <div style={page}><p style={styles.muted}>Loading…</p></div>;
+
+  const tint = mealOf(meal || data.window?.key);
+  const t = data.tiles || {};
+  const av = t.availability || { status: "none", line: "No vibe set" };
+  const wa = data.whos_available || { count: 0, people: [] };
+  const shownMeal = meal || data.window?.key;
+  const eating = (data.open_plans || []).filter((p) => {
+    const k = mealKeyOfTime(p.time);
+    return !shownMeal || !k || k === shownMeal;
+  });
+  const tiles = [
+    { id: "my-plans", title: "My Plans", line: t.my_plans?.upcoming ? `${t.my_plans.upcoming} upcoming` : "None yet", to: "/account/social-plans", icon: "📅" },
+    { id: "invites", title: "Invites", line: t.invites?.pending ? `${t.invites.pending} pending` : "All caught up", to: "/feed/connects/all", icon: "➕", badge: t.invites?.pending },
+    { id: "my-connects", title: "My Connects", line: "Socialize", to: "/feed/connects/my", icon: "👥" },
+    // Neutral face with no vibe (or paused); a smiling face while a vibe is on.
+    { id: "availability", title: "My Vibe", line: av.line || "No vibe set", to: "/feed/profile", icon: vibeOn(av.status) ? "🙂" : "😐", alert: av.status === "none", live: vibeOn(av.status) },
+  ];
+  return (
+    <div style={page} data-testid="connects-dashboard">
+      <div style={styles.titleRow}>
+        <h1 style={styles.title}>Connects</h1>
+        <Link to="/account/invite-to-eat" style={{ ...styles.quick, background: tint.soft, color: tint.color }} data-testid="connects-quick-invite">⚡ Quick Invite</Link>
+      </div>
+
+      <div style={styles.tiles} data-testid="connects-tiles">
+        {tiles.map((x) => (
+          <Link key={x.id} to={x.to} style={styles.tile} aria-label={`${x.title}: ${x.line}`} data-testid={`tile-${x.id}`}>
+            <span style={{ ...styles.tileIcon, color: x.live ? GREEN : tint.color }} aria-hidden data-testid={`tile-${x.id}-icon`}>
+              {x.icon}
+              {x.badge ? <span style={{ ...styles.tileBadge, background: tint.color }} data-testid={`tile-${x.id}-badge`}>{x.badge}</span> : null}
+            </span>
+            <span style={styles.tileTitle}>{x.title}</span>
+            <span style={{ ...styles.tileLine, ...(x.alert ? { color: C.blue, fontWeight: 700 } : null), ...(x.live ? { color: GREEN, fontWeight: 700 } : null) }}>{x.line}</span>
+          </Link>
+        ))}
+      </div>
+
+      {data.days?.length ? (
+        <div style={styles.days} data-testid="connects-days" role="group" aria-label="Day">
+          {data.days.map((d, i) => {
+            const on = (day || data.days[0].date) === d.date;
+            const l = dayLabel(d.date, i);
+            return (
+              <button key={d.date} type="button" onClick={() => setDay(i === 0 ? null : d.date)} style={styles.day} aria-pressed={on} data-testid={`connects-days-${i}`}>
+                <span style={styles.dayWeek}>{l.week}</span>
+                <span style={{ ...styles.dayNum, ...(on ? { background: tint.color, color: "#fff" } : null) }}>{l.num}</span>
+                <span style={{ ...styles.dot, background: d.has_plans ? tint.color : "transparent" }} />
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
+      <div style={styles.meals} data-testid="connects-meals" role="group" aria-label="Meal">
+        {MEALS.map((m) => {
+          const on = m.key === shownMeal;
+          return (
+            <button key={m.key} type="button" onClick={() => setMeal(m.key)} aria-pressed={on} data-testid={`connects-meals-${m.key}`} style={{ ...styles.meal, background: on ? m.color : m.soft, color: on ? "#fff" : m.color }}>
+              {m.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <section style={styles.panel} data-testid="whos-available">
+        <div style={styles.panelHead}>
+          <div style={styles.panelTitleRow}>
+            <h2 style={styles.panelTitle}>Who&apos;s Available</h2>
+            <span style={styles.count} data-testid="whos-available-count" aria-label={`${wa.count} available`}>{wa.count}</span>
+          </div>
+          <Link to="/feed/connects/all" style={styles.seeAll} data-testid="whos-available-all">See all ›</Link>
+        </div>
+        {wa.people.length ? (
+          <div style={styles.grid}>
+            {wa.people.slice(0, 6).map((p) => <AvailableCard key={p.user_id} p={p} />)}
+          </div>
+        ) : (
+          <p style={styles.empty} data-testid="whos-available-empty">{EMPTY_AVAILABLE}</p>
+        )}
+      </section>
+
+      <section style={styles.eating} data-testid="connects-open-plans">
+        <div style={styles.panelHead}>
+          <h2 style={styles.eatTitle}>What Your Connects Are Eating</h2>
+          <Link to="/feed/connects/eating" style={styles.seeAll} data-testid="connects-open-plans-all">See all ›</Link>
+        </div>
+        {eating.length ? (
+          eating.map((p) => (
+            <div key={`${p.source}:${p.ref}`} style={styles.eatRow} data-testid={`open-plan-${p.ref}`}>
+              <DinerAvatar avatarUrl={p.organizer?.avatar_url} displayName={p.organizer?.name || "A Connect"} size={44} />
+              <Link to={`/account/social-plans`} style={styles.eatText}>
+                <span style={styles.eatLine}>{eatingHeadline(p)}</span>
+                <span style={styles.muted}>{[mealOf(mealKeyOfTime(p.time) || shownMeal).label, p.date === data.days?.[0]?.date ? "Today" : p.date].filter(Boolean).join(" · ")}</span>
+              </Link>
+              {/* Join / Ask to Join: the existing plan button, so the existing participation rules apply. */}
+              <SocialPlanActionButton plan={{ source: p.source, ref: p.ref, action: p.action, href: "/account/social-plans" }} testId={`open-plan-join-${p.ref}`} />
+            </div>
+          ))
+        ) : (
+          <p style={styles.muted} data-testid="connects-open-plans-empty">{`No ${mealOf(shownMeal).label.toLowerCase()} plans from your Connects ${day ? "that day" : "today"} yet.`}</p>
+        )}
+      </section>
+
+      {/* R-027 addendum: always shown, last; no non-Connect cards here. Carries this day + meal. */}
+      <Link to={`/feed/connects/meet-new?${new URLSearchParams({ meal: shownMeal || "", ...(day ? { day } : {}) }).toString()}`} style={styles.meetRow} data-testid="connects-meet-new">
+        <span style={{ fontSize: 24 }} aria-hidden>🧑‍🤝‍🧑</span>
+        <span style={styles.eatText}>
+          <span style={styles.eatLine}>Meet Someone New</span>
+          <span style={styles.muted}>Discover new people to eat with.</span>
+        </span>
+        <span style={styles.muted} aria-hidden>›</span>
+      </Link>
+    </div>
+  );
+}
+

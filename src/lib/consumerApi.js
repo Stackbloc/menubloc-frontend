@@ -882,6 +882,27 @@ const browserTimeZone = () => {
     return undefined;
   }
 };
+/**
+ * R-027: the Connects dashboard in one read (same endpoint and data as the app, flag nav_v2).
+ * { window: "breakfast|lunch|dinner|late", date: "YYYY-MM-DD" } both optional; tz is the browser's.
+ */
+export const getConnectsHome = ({ window: win = null, date = null } = {}) => {
+  const q = new URLSearchParams();
+  const tz = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "";
+  if (tz) q.set("tz", tz);
+  if (win) q.set("window", win);
+  if (date) q.set("date", date);
+  return get(`/api/consumer/connects/home?${q.toString()}`);
+};
+/** R-027 addendum: Meet Someone New, non-Connects open to sharing a meal for this day + meal (server decides who). */
+export const getMeetSomeoneNew = ({ window: win = null, date = null } = {}) => {
+  const q = new URLSearchParams();
+  const tz = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "";
+  if (tz) q.set("tz", tz);
+  if (win) q.set("window", win);
+  if (date) q.set("date", date);
+  return get(`/api/consumer/connects/meet-new?${q.toString()}`);
+};
 export const getAvailability = () => get("/api/consumer/profile/availability");
 /** { pause: "3h" | "today" | "week" | "month" | "forever" | "resume" } */
 export const setAvailability = (change) => put("/api/consumer/profile/availability", change);

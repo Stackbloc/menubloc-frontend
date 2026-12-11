@@ -1,0 +1,144 @@
+/* @vitest-environment jsdom */
+
+/**
+ * R-027 Connects dashboard on the website (parity with the app): order, Who's Available (total badge, actual vibe,
+ * Invite, empty state), What Your Connects Are Eating (Join via the existing plan button), My Connects (Circles
+ * moved here, in order), Meet Someone New (last row, own page, empty message), and the fallback to the earlier page.
+ */
+import React from "react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+
+let home;
+let meet;
+let homeFails = false;
+const HOME = () => ({
+  ok: true,
+  window: { key: "lunch" },
+  days: ["2026-12-11", "2026-12-12", "2026-12-13"].map((d, i) => ({ date: d, has_plans: i === 0 })),
+  tiles: { my_plans: { upcoming: 1 }, invites: { pending: 2 }, availability: { status: "none", line: "No vibe set" } },
+  whos_available: {
+    count: 8,
+    people: [
+      { user_id: 2, name: "David", avatar_url: null, kind: "hungry", label: "Hungry now" },
+      { user_id: 3, name: "Jessica", avatar_url: null, kind: "feeling_social", label: "Feeling Social" },
+    ],
+  },
+  open_plans: [{ source: "eating_plan", ref: "9", title: "Lunch", date: "2026-12-11", time: "12:30", place_name: "Chipotle", organizer: { user_id: 3, name: "Jessica" }, action: "join" }],
+});
+vi.mock("../../../../context/ConsumerContext.jsx", () => ({ useConsumer: () => ({ isAuthenticated: true, loading: false }) }));
+vi.mock("../../../../lib/useFeedShellDesktop.js", () => ({ useFeedShellDesktop: () => false }));
+vi.mock("../../myMenuply/ConnectsNowSection.jsx", () => ({ default: () => null }));
+vi.mock("../../myMenuply/SocialPlanActionButton.jsx", () => ({ default: ({ testId, plan }) => <button data-testid={testId}>{plan.action === "ask" ? "Ask to Join" : "Join"}</button> }));
+vi.mock("../../../../lib/consumerApi.js", () => ({
+  getConnectsHome: vi.fn(async () => {
+    if (homeFails) throw new Error("flag off");
+    return home;
+  }),
+  getMeetSomeoneNew: vi.fn(async () => meet),
+  listConnections: async () => ({ accepted: [], pending_incoming: [], pending_outgoing: [] }),
+  acceptConnection: vi.fn(),
+  declineConnection: vi.fn(),
+  removeConnection: vi.fn(),
+}));
+
+import FeedConnectsDashboardPage from "../FeedConnectsDashboardPage.jsx";
+import FeedMyConnectsPage from "../FeedMyConnectsPage.jsx";
+import { MY_CONNECTS_ROWS } from "../connectsShared.js";
+import FeedMeetSomeoneNewPage from "../FeedMeetSomeoneNewPage.jsx";
+
+const Where = () => <span data-testid="where">{useLocation().pathname + useLocation().search}</span>;
+const app = (path = "/feed/connects") =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/feed/connects" element={<FeedConnectsDashboardPage />} />
+        <Route path="/feed/connects/my" element={<FeedMyConnectsPage />} />
+        <Route path="/feed/connects/meet-new" element={<FeedMeetSomeoneNewPage />} />
+        <Route path="*" element={<Where />} />
+      </Routes>
+      <Where />
+    </MemoryRouter>
+  );
+beforeEach(() => {
+  home = HOME();
+  meet = { ok: true, count: 1, people: [{ user_id: 21, name: "Nora", avatar_url: null, kind: "custom", label: "Boba run" }] };
+  homeFails = false;
+});
+
+describe("Connects dashboard (website)", () => {
+  it("order: tiles → days → meals → Who's Available → What Your Connects Are Eating → Meet Someone New", async () => {
+    app();
+    await screen.findByTestId("whos-available");
+    const html = document.body.innerHTML;
+    const at = (id) => html.indexOf(`data-testid="${id}"`);
+    const order = ["connects-quick-invite", "connects-tiles", "connects-days", "connects-meals", "whos-available", "connects-open-plans", "connects-meet-new"].map(at);
+    expect(order.every((n) => n >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(screen.queryByText("My circles")).toBeNull();
+    expect(screen.queryByText("Active Plans")).toBeNull();
+    expect(screen.queryByText("All Connects")).toBeNull();
+  });
+  it("Who's Available: badge is the server total (8), actual vibes, Invite, no 'Available' label; face is neutral with no vibe", async () => {
+    app();
+    expect((await screen.findByTestId("whos-available-count")).textContent).toContain("8");
+    expect(screen.getByTestId("whos-available-vibe-2").textContent).toContain("Hungry now");
+    expect(screen.getByTestId("whos-available-vibe-3").textContent).toContain("Feeling social");
+    expect(screen.getByTestId("whos-available-invite-2").textContent).toContain("Invite");
+    expect(screen.queryByText("Available")).toBeNull();
+    expect(screen.getByTestId("tile-availability-icon").textContent).toContain("😐");
+  });
+  it("My Vibe shows the smiling face while a vibe is on", async () => {
+    home.tiles.availability = { status: "vibe", line: "Boba run" };
+    app();
+    expect((await screen.findByTestId("tile-availability-icon")).textContent).toContain("🙂");
+  });
+  it("empty: nobody with a vibe → the message and a 0 badge", async () => {
+    home.whos_available = { count: 0, people: [] };
+    app();
+    expect((await screen.findByTestId("whos-available-empty")).textContent).toContain("No Connects have set a vibe for this mealtime yet.");
+    expect(screen.getByTestId("whos-available-count").textContent).toContain("0");
+  });
+  it("What Your Connects Are Eating: headline per design, Join (existing button), See all", async () => {
+    app();
+    expect(await screen.findByText("Jessica is planning to eat at Chipotle")).toBeTruthy();
+    expect(screen.getByTestId("open-plan-join-9").textContent).toContain("Join");
+    expect(screen.getByTestId("connects-open-plans-all").getAttribute("href")).toBe("/feed/connects/eating");
+  });
+  it("falls back to the earlier Connects page when the dashboard read isn't available", async () => {
+    homeFails = true;
+    app();
+    expect(await screen.findByTestId("feed-connects-page")).toBeTruthy();
+  });
+});
+
+describe("Meet Someone New (website)", () => {
+  it("row is last, carries meal + day, opens its own page with the same card; Back returns", async () => {
+    app();
+    const row = await screen.findByTestId("connects-meet-new");
+    expect(row.textContent).toContain("Discover new people to eat with.");
+    expect(screen.queryByText("Nora")).toBeNull();
+    fireEvent.click(screen.getByTestId("connects-meals-dinner"));
+    expect(screen.getByTestId("connects-meet-new").getAttribute("href")).toBe("/feed/connects/meet-new?meal=dinner");
+    fireEvent.click(screen.getByTestId("connects-meet-new"));
+    expect(await screen.findByTestId("whos-available-21")).toBeTruthy();
+    expect(screen.getByTestId("whos-available-vibe-21").textContent).toContain("Boba run");
+    expect(screen.getByTestId("meet-new-back").getAttribute("href")).toBe("/feed/connects");
+  });
+  it("empty state message; the row stays", async () => {
+    meet = { ok: true, count: 0, people: [] };
+    app("/feed/connects/meet-new?meal=lunch");
+    expect((await screen.findByTestId("meet-new-empty")).textContent).toContain("No new people are available for this mealtime yet.");
+  });
+});
+
+describe("My Connects (website)", () => {
+  it("six rows in order, My Circles → the existing Circles page", async () => {
+    app("/feed/connects/my");
+    await screen.findByTestId("my-connects-page");
+    expect(MY_CONNECTS_ROWS.map((r) => r.key)).toEqual(["summary", "circles", "eating", "invite", "discover", "know"]);
+    expect(screen.getByTestId("my-connects-circles").getAttribute("href")).toBe("/account/dining-crews");
+    expect(screen.getByTestId("my-connects-circles").textContent).toContain("My Circles");
+  });
+});
