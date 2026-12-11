@@ -97,8 +97,8 @@ describe("Connects dashboard (website)", () => {
     expect(card.tagName).toBe("A");
     expect(card.getAttribute("href")).toBe("/account/connections/2");
     expect(card.getAttribute("aria-label")).toBe("Christopher, Anyone want to grab a really long dinner tonight?");
-    expect(card.style.height).toBe("74px");
-    expect(screen.getByTestId("whos-available-3").style.height).toBe("74px"); // identical dimensions
+    expect(card.style.height).toBe("92px");
+    expect(screen.getByTestId("whos-available-3").style.height).toBe("92px"); // identical dimensions
     expect(screen.getByTestId("whos-available").textContent).not.toContain("Invite"); // (Quick Invite is elsewhere)
     expect(screen.queryByText("Available")).toBeNull();
     expect(card.textContent).not.toContain("›");

@@ -51,11 +51,11 @@ export default function AvailableCard({ p, to }) {
     >
       <span style={styles.line} className="wa-line">
         <DinerAvatar avatarUrl={p.avatar_url} displayName={p.name} size={20} />
-        <FitText base={14} style={styles.name} testId={`whos-available-name-${p.user_id}`}>{shortName}</FitText>
+        <FitText base={15} style={styles.name} testId={`whos-available-name-${p.user_id}`}>{shortName}</FitText>
       </span>
       <span style={styles.line} className="wa-line">
-        <span aria-hidden style={{ fontSize: 14, lineHeight: "17px" }}>{VIBE_EMOJI[p.kind] || "💬"}</span>
-        <FitText base={13} style={styles.vibe} testId={`whos-available-vibe-${p.user_id}`}>{shortLabel}</FitText>
+        <span aria-hidden style={{ fontSize: 14, lineHeight: "18px" }}>{VIBE_EMOJI[p.kind] || "💬"}</span>
+        <FitText base={14} style={styles.vibe} testId={`whos-available-vibe-${p.user_id}`}>{shortLabel}</FitText>
       </span>
     </Link>
   );
