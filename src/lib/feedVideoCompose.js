@@ -30,6 +30,7 @@ export async function postFeedAteVideo({
   feedPresentationKind = "ate",
   items = null,
   whereType = null,
+  postType = null,
   onUploadProgress,
 }) {
   void feedPresentationKind;
@@ -47,8 +48,8 @@ export async function postFeedAteVideo({
     ? note || "@home"
     : String(dish?.item_name || "").trim() ||
       String(restaurant?.restaurant_name || "").trim() ||
-      note ||
-      "Food";
+      // Create a Post: the caption is never the food name, and a General post may have none.
+      (postType === "general" ? "" : (!postType && note) || "Food");
 
   const resolvedWhere =
     whereType === "home" || whereType === "restaurant" || whereType === "other"
@@ -79,7 +80,9 @@ export async function postFeedAteVideo({
             food_name: foodName,
             menu_item_id: menuItemId,
             restaurant_id: restaurantId,
-            is_recommend: Boolean(isRecommend && (restaurantId || menuItemId)),
+            is_recommend: Boolean(
+              isRecommend && (restaurantId || menuItemId || (postType === "endorsement" && unlistedPlaceName(restaurant)))
+            ),
             market_discoverable: true,
           },
         ];
@@ -99,6 +102,7 @@ export async function postFeedAteVideo({
     video_url,
     comment: homemade || resolvedWhere === "home" ? joinHomemadeComment(true, note) : note || undefined,
     items: mealItems,
+    ...(postType ? { post_type: postType } : {}),
   });
 
   return data?.entry || data?.items?.[0] || data;

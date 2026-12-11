@@ -3,7 +3,7 @@
  * Guests may publish ate / want / review via public API after Terms gate.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useConsumer } from "../../../context/ConsumerContext.jsx";
 import { readDetectedLocation } from "../../../lib/discoveryLocationPersistence.js";
 import {
@@ -21,6 +21,9 @@ import { storeGuestFeedClaimSession } from "../../../lib/guestFeedClaimSession.j
 import { markGuestPublicationConsentAccepted } from "../../../lib/guestLegalConsentSession.js";
 import EatingComposeSheet from "../../../pages/consumer/myMenuply/EatingComposeSheet.jsx";
 import QuickPostSheet from "./QuickPostSheet.jsx";
+import CreatePostScreen from "./CreatePostScreen.jsx";
+import useConsumerFeatureFlags from "../../../hooks/useConsumerFeatureFlags.js";
+import { OPEN_REPORT_DEAL_EVENT } from "../../../lib/dealReportsApi.js";
 import GuestFeedVideoConsentGate from "./GuestFeedVideoConsentGate.jsx";
 import GuestFeedVideoNextStep from "./GuestFeedVideoNextStep.jsx";
 
@@ -49,8 +52,32 @@ export default function FeedVideoComposeOverlay({
   const [consentOpen, setConsentOpen] = useState(false);
   const [showGuestNextStep, setShowGuestNextStep] = useState(false);
   const market = resolveMarket();
+  const { unifiedPost } = useConsumerFeatureFlags();
+  // Create a Post choice; null = still choosing. Forgotten whenever Post closes.
+  const [kind, setKind] = useState(null);
+
+  useEffect(() => {
+    if (!open) setKind(null);
+  }, [open]);
 
   if (!open || !category) return null;
+
+  if (category === "post" && unifiedPost && !kind) {
+    return (
+      <CreatePostScreen
+        onClose={() => onClose?.()}
+        onSelect={(type) => {
+          if (type !== "deal") {
+            setKind(type);
+            return;
+          }
+          // Report a Deal keeps its own sheet.
+          onClose?.();
+          window.dispatchEvent(new Event(OPEN_REPORT_DEAL_EVENT));
+        }}
+      />
+    );
+  }
 
   function onUploadProgress(p) {
     const pct = Number(p?.percent);
@@ -165,6 +192,9 @@ export default function FeedVideoComposeOverlay({
   const sheet =
     category === "post" ? (
       <QuickPostSheet
+        key={kind || "post"}
+        kind={unifiedPost ? kind : null}
+        onBack={unifiedPost && kind ? () => setKind(null) : null}
         open={open && !consentOpen}
         onClose={() => {
           if (!busy && !consentOpen) onClose?.();

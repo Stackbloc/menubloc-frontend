@@ -61,7 +61,15 @@ export default function QuickPostSheet({
   uploadPercent = null,
   locationCity = null,
   locationState = null,
+  // Create a Post choice (eating, endorsement, cooking, general); null = the Post as before.
+  kind = null,
+  onBack = null,
 }) {
+  const cooking = kind === "cooking";
+  const endorsing = kind === "endorsement";
+  const general = kind === "general";
+  const [caption, setCaption] = useState("");
+  const [needPlace, setNeedPlace] = useState(false);
   const recordId = useId();
   const uploadId = useId();
   const foodRef = useRef(null);
@@ -79,7 +87,7 @@ export default function QuickPostSheet({
   const [placeText, setPlaceText] = useState("");
   const [hits, setHits] = useState([]);
   const [place, setPlace] = useState(null);
-  const [atHome, setAtHome] = useState(false);
+  const [atHome, setAtHome] = useState(cooking);
   const [recommend, setRecommend] = useState(false);
   // "No particular dish": a restaurant clip posts with only the restaurant (Andre 2026-11-02).
   const [noDish, setNoDish] = useState(false);
@@ -132,9 +140,11 @@ export default function QuickPostSheet({
     setPlaceText("");
     setHits([]);
     setPlace(null);
-    setAtHome(false);
+    setAtHome(cooking);
     setRecommend(false);
     setNoDish(false);
+    setCaption("");
+    setNeedPlace(false);
   }
 
   useEffect(() => {
@@ -316,7 +326,10 @@ export default function QuickPostSheet({
   // A restaurant alone is enough (Andre 2026-11-14: a typed restaurant left Post dim with no hint): picked or
   // just typed, Post turns on and the clip posts about the place.
   const placeOnly = !food && Boolean(postPlace);
-  const canPost = Boolean(file) && !busy && !saving && (Boolean(food) || placeOnly);
+  // Endorse needs the restaurant; a General post needs only the clip.
+  const tagged = endorsing ? Boolean(postPlace) : general || Boolean(food) || placeOnly;
+  const canPost = Boolean(file) && !busy && !saving && tagged;
+  const recommended = endorsing ? Boolean(postPlace) : Boolean(recommend && place);
   const whereNow = atHome ? "home" : postPlace?.restaurant_id ? "restaurant" : "other";
 
   /** What the Posted! card shows and Edit Tags saves. */
@@ -332,8 +345,13 @@ export default function QuickPostSheet({
 
   async function submit() {
     if (busy || saving) return;
-    if (!food && !placeOnly) {
-      foodRef.current?.focus();
+    if (!tagged) {
+      if (endorsing) {
+        setNeedPlace(true);
+        placeRef.current?.focus();
+      } else {
+        foodRef.current?.focus();
+      }
       return;
     }
     if (!file) return;
@@ -343,15 +361,16 @@ export default function QuickPostSheet({
     }
     const dish = food?.kind === "dish" ? food.dish : null;
     const made = await onSubmit?.({
-      category: "ate",
+      category: cooking ? "cooking" : "ate",
+      ...(cooking ? { name: food ? foodLabel(food) : "" } : kind ? { postType: kind } : {}),
       file,
-      text: "",
+      text: kind ? caption.trim() : "",
       mealPeriod: defaultWhatIAteMealPeriod(),
       homemade: atHome,
       whereType: atHome ? "home" : postPlace?.restaurant_id ? "restaurant" : "other",
       restaurant: postPlace,
       dish,
-      isRecommend: Boolean(recommend && place),
+      isRecommend: recommended,
       // No food on a restaurant clip: postFeedAteVideo names the item after the restaurant.
       items: food
         ? [
@@ -384,7 +403,7 @@ export default function QuickPostSheet({
         place_name: whereNow === "home" ? null : postPlace?.typed_name || (postPlace ? restaurantLabel(postPlace) : null),
         food_name: food ? foodLabel(food) : postPlace ? restaurantLabel(postPlace) : "",
         menu_item_id: dish?.menu_item_id || null,
-        is_recommend: Boolean(recommend && place),
+        is_recommend: recommended,
       });
       setPosted(snapshot(posted.entryId));
       setPlaceOpen(false);
@@ -572,9 +591,9 @@ export default function QuickPostSheet({
           <button
             type="button"
             style={styles.roundBtn}
-            onClick={() => (editing ? closeEdit() : file ? setFile(null) : cancel())}
+            onClick={() => (editing ? closeEdit() : file ? setFile(null) : onBack ? onBack() : cancel())}
             disabled={busy || saving}
-            aria-label={editing ? "Back to Posted" : file ? "Back to capture" : "Cancel post"}
+            aria-label={editing ? "Back to Posted" : file ? "Back to capture" : onBack ? "Back to Create a Post" : "Cancel post"}
             data-testid={editing ? "quick-post-edit-back" : file ? "quick-post-back" : "quick-post-cancel"}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -762,6 +781,7 @@ export default function QuickPostSheet({
               <TagSparks side="right" size={18} />
             </div>
 
+            {cooking ? null : (
             <div style={styles.section}>
               <div style={{ ...styles.tagRow, ...(atHome ? styles.postSoft : null) }}>
                 <span style={styles.tagRowIcon}>
@@ -816,7 +836,7 @@ export default function QuickPostSheet({
                 )}
               </div>
               {placeChips}
-              {place ? (
+              {place && !endorsing ? (
                 <div style={styles.chips}>
                   <button
                     onMouseDown={keepFocus}
@@ -831,6 +851,7 @@ export default function QuickPostSheet({
                 </div>
               ) : null}
             </div>
+            )}
 
             <div style={styles.section}>
               <div style={styles.tagRow}>
@@ -857,12 +878,12 @@ export default function QuickPostSheet({
                       e.currentTarget.blur();
                     }
                   }}
-                  placeholder="What are you eating?"
+                  placeholder={cooking ? "What are you cooking?" : endorsing || general ? "Optional" : "What are you eating?"}
                   autoComplete="off"
                   enterKeyHint="done"
                   disabled={busy || saving}
                   style={styles.tagRowInput}
-                  aria-label="Dish: what are you eating?"
+                  aria-label={cooking ? "Dish: what are you cooking?" : "Dish: what are you eating?"}
                   data-testid="quick-post-food"
                 />
                 {food ? (
@@ -896,6 +917,20 @@ export default function QuickPostSheet({
               ) : null}
             </div>
 
+            {kind && !editing ? (
+              <textarea
+                value={caption}
+                onChange={(e) => setCaption(e.target.value.slice(0, 500))}
+                placeholder={endorsing ? "Why do you recommend it?" : "Add a caption (optional)"}
+                aria-label="Caption"
+                rows={2}
+                disabled={busy}
+                style={styles.captionBox}
+                data-testid="quick-post-caption"
+              />
+            ) : null}
+
+            {cooking || endorsing ? null : (
             <label style={styles.homeRow}>
               <input type="checkbox" checked={atHome} onChange={toggleHome} disabled={busy || saving} style={styles.checkboxNative} data-testid="quick-post-at-home" />
               <span style={{ ...styles.homeBox, ...(atHome ? styles.homeBoxOn : null) }} aria-hidden>
@@ -903,6 +938,12 @@ export default function QuickPostSheet({
               </span>
               Cooking @home / No restaurant
             </label>
+            )}
+            {needPlace && !postPlace ? (
+              <p style={styles.error} role="alert" data-testid="quick-post-need-place">
+                Add the restaurant you’re endorsing.
+              </p>
+            ) : null}
 
         {errorBlock}
         {/* Compact pill, not a full-width bar (Andre 2026-10-29). */}
@@ -1053,6 +1094,7 @@ const styles = {
   captionInput: { flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", fontSize: 19, fontWeight: 600, padding: "8px 0", fontFamily: "inherit", color: C.ink },
   check: { width: 24, height: 24, borderRadius: 12, background: GREEN, color: "#fff", fontSize: 14, fontWeight: 800, display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto" },
   chips: { display: "flex", flexWrap: "wrap", gap: 8 },
+  captionBox: { width: "100%", boxSizing: "border-box", resize: "vertical", border: "1px solid #dfe5dc", borderRadius: 16, background: "#fff", padding: "10px 14px", fontSize: 16, fontFamily: "inherit", color: C.ink },
   chip: { appearance: "none", border: "1px solid #dfe5dc", background: "#fff", color: "#111", borderRadius: 999, padding: "6px 12px", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" },
   chipNew: { borderStyle: "dashed" },
   chipSub: { color: "#64748b", fontWeight: 500 },
