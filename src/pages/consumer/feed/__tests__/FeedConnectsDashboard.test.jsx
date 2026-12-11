@@ -103,6 +103,25 @@ describe("Connects dashboard (website)", () => {
     expect(screen.queryByText("Available")).toBeNull();
     expect(card.textContent).not.toContain("›");
   });
+  it("wording: 'Open for lunch' displays 'Down for lunch'; On the Way is OTW; never generic 'Available'/'Open' text for a vibe", async () => {
+    home.tiles.availability = { status: "up_for", line: "Open for lunch" };
+    home.whos_available = {
+      count: 2,
+      people: [
+        { user_id: 4, name: "Kevin", short_name: "Kevin", kind: "up_for", label: "Open for lunch", short_label: "Lunch" },
+        { user_id: 8, name: "Marcus", short_name: "Marcus", kind: "on_the_way", label: "🚶 OTW to try Birria", short_label: "OTW" },
+      ],
+    };
+    app();
+    expect((await screen.findByTestId("whos-available-vibe-8")).textContent).toBe("OTW");
+    expect(screen.getByTestId("whos-available-4").getAttribute("aria-label")).toBe("Kevin, Down for lunch");
+    expect(screen.getByTestId("tile-availability").textContent).toContain("Down for lunch");
+    expect(screen.getByTestId("whos-available-count").getAttribute("aria-label")).toBe("2 with a vibe on");
+    const text = document.body.textContent;
+    expect(text).not.toContain("Open for");
+    expect(text).not.toContain("Open to eat");
+    expect(screen.queryByText("Available")).toBeNull();
+  });
   it("My Vibe shows the smiling face while a vibe is on", async () => {
     home.tiles.availability = { status: "vibe", line: "Boba run" };
     app();

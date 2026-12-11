@@ -16,7 +16,7 @@ import { FEED_SHELL_LOGIN_PATH } from "../../../lib/feedShellLinks.js";
 import { useFeedShellDesktop } from "../../../lib/useFeedShellDesktop.js";
 import FeedConnectsPage from "./FeedConnectsPage.jsx";
 import AvailableCard from "./AvailableCard.jsx";
-import { C, COMPACT_CSS, EMPTY_AVAILABLE, MEALS, eatingHeadline, sharedStyles as styles } from "./connectsShared.js";
+import { C, COMPACT_CSS, downFor, EMPTY_AVAILABLE, MEALS, eatingHeadline, sharedStyles as styles } from "./connectsShared.js";
 import SocialPlanActionButton from "../myMenuply/SocialPlanActionButton.jsx";
 
 const GREEN = "#1f9d3a";
@@ -93,7 +93,7 @@ export default function FeedConnectsDashboardPage() {
     { id: "invites", title: "Invites", line: t.invites?.pending ? `${t.invites.pending} pending` : "All caught up", to: "/feed/connects/all", icon: "➕", badge: t.invites?.pending },
     { id: "my-connects", title: "My Connects", line: "Socialize", to: "/feed/connects/my", icon: "👥" },
     // Neutral face with no vibe (or paused); a smiling face while a vibe is on.
-    { id: "availability", title: "My Vibe", line: av.line || "No vibe set", to: "/feed/profile", icon: vibeOn(av.status) ? "🙂" : "😐", alert: av.status === "none", live: vibeOn(av.status) },
+    { id: "availability", title: "My Vibe", line: downFor(av.line) || "No vibe set", to: "/feed/profile", icon: vibeOn(av.status) ? "🙂" : "😐", alert: av.status === "none", live: vibeOn(av.status) },
   ];
   return (
     <div style={page} data-testid="connects-dashboard">
@@ -147,7 +147,7 @@ export default function FeedConnectsDashboardPage() {
         <div style={styles.panelHead}>
           <div style={styles.panelTitleRow}>
             <h2 style={styles.panelTitle}>Who&apos;s Available</h2>
-            <span style={styles.count} data-testid="whos-available-count" aria-label={`${wa.count} available`}>{wa.count}</span>
+            <span style={styles.count} data-testid="whos-available-count" aria-label={`${wa.count} with a vibe on`}>{wa.count}</span>
           </div>
           <Link to="/feed/connects/all" style={styles.seeAll} data-testid="whos-available-all">See all ›</Link>
         </div>

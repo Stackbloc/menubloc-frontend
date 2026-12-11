@@ -10,11 +10,17 @@ export const EMPTY_MEET_NEW = "No new people are available for this mealtime yet
 export const C = { accent: "#0f7a24", ink: "#111613", text: "#111613", muted: "#5c665f", border: "#e1e6e1", surface: "#f5f7f4", bg: "#ffffff", blue: "#2563EB" };
 export const VIBE_EMOJI = { hungry: "🍽️", up_for: "🕒", feeling_social: "😊", custom: "💬", treat_me: "😋", my_treat: "🎁", on_the_way: "🚶" };
 
+/**
+ * Display wording only (Andre 2026-12-11): a meal status reads "Down for lunch", not "Open for lunch". The server's labels and the
+ * stored vibe values are unchanged; this runs where the dashboard shows them.
+ */
+export const downFor = (label) => String(label || "").replace(/^Open for /i, "Down for ");
+
 /** The vibe as the diner set it (the emoji is drawn as an icon). */
 export function vibeText(p) {
   if (p.kind === "feeling_social") return "Feeling social";
-  const l = String(p.label || "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
-  return l || "Open to eat";
+  const l = downFor(p.label).replace(/^[^\p{L}\p{N}]+/u, "").trim();
+  return l; // never generic availability text in place of a vibe
 }
 
 /** "Jessica is planning to eat at Chipotle" (the approved design's row). */
