@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { setNumber, toPayload, toggleChoice } from "../mealPreferencesModel.js";
 
-const empty = () => ({ cuisine: [], category: [], diet: [], nutrition: [], restaurant_type: [], budget: null, distance: null, beverages_only: false, beverage_types: [] });
+const empty = () => ({ cuisine: [], category: [], diet: [], nutrition: [], restaurant_type: [], budget: null, distance: null, beverages_only: false, beverage_types: [], fav_dishes: true, fav_places: true });
 const meals = [{ key: "breakfast", label: "Breakfast" }, { key: "lunch", label: "Lunch" }, { key: "dinner", label: "Dinner" }, { key: "late", label: "Late night" }];
 const mockGet = vi.fn(async () => ({
   ok: true,
@@ -102,5 +102,27 @@ describe("MealPreferencesSection", () => {
     const sent = mockPut.mock.calls[0][0];
     expect([sent.lunch.beverages_only, sent.lunch.beverage_types, sent.lunch.cuisine]).toEqual([true, ["coffee"], ["asian"]]);
     expect(sent.dinner.beverages_only).toBe(false);
+  });
+
+  it("two sections: price choices (a typed amount is kept) and Fav switches on by default", async () => {
+    const base = await mockGet();
+    mockGet.mockResolvedValueOnce({ ...base, preferences: { ...base.preferences, dinner: { ...empty(), budget: 12 } }, options: { ...base.options, price_choices: [10, 15, 25], operational: { ...base.options.operational, favorites: true } } });
+    render(<MealPreferencesSection />);
+    await waitFor(() => expect(screen.getByText("Edit")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Dinner 1/)).toBeTruthy());
+    fireEvent.click(screen.getByText("Edit"));
+    const box = (name) => screen.getByRole("checkbox", { name });
+    expect(screen.getByText("What I want")).toBeTruthy();
+    expect(screen.getByText("Defaults")).toBeTruthy();
+    expect(box("Under $12, Dinner").getAttribute("aria-checked")).toBe("true");
+    expect(box("Include my Fav dishes, Lunch").getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(box("Under $15, Lunch"));
+    fireEvent.click(box("Include my Fav restaurants, Lunch"));
+    fireEvent.click(screen.getByText("Save"));
+    await waitFor(() => expect(mockPut).toHaveBeenCalledTimes(1));
+    const sent = mockPut.mock.calls[0][0];
+    expect([sent.lunch.budget, sent.lunch.fav_places, sent.dinner.budget]).toEqual([15, false, 12]);
+    expect("fav_dishes" in sent.lunch).toBe(false);
+    expect("fav_places" in sent.dinner).toBe(false);
   });
 });

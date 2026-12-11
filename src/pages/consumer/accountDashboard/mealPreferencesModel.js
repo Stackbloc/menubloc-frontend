@@ -1,7 +1,7 @@
 // Mealtime Preferences (R-020) — the screen's choices as plain data, so the rules are testable without React.
 // "All …" rows are not stored: they are checked when nothing specific is chosen, and checking one clears the others.
 
-export const emptyMeal = () => ({ cuisine: [], diet: [], nutrition: [], restaurant_type: [], budget: null, distance: null, beverages_only: false, beverage_types: [] });
+export const emptyMeal = () => ({ cuisine: [], diet: [], nutrition: [], restaurant_type: [], budget: null, distance: null, beverages_only: false, beverage_types: [], fav_dishes: true, fav_places: true });
 
 export const normalizeMeal = (m) => ({ ...emptyMeal(), ...(m || {}), cuisine: [...(m?.cuisine || [])], diet: [...(m?.diet || [])], nutrition: [...(m?.nutrition || [])], restaurant_type: [...(m?.restaurant_type || [])], beverage_types: [...(m?.beverage_types || [])] });
 
@@ -16,6 +16,23 @@ export function toggleChoice(meal, kind, key) {
 export function toggleBeveragesOnly(meal) {
   const m = normalizeMeal(meal);
   return { ...m, beverages_only: m.beverages_only !== true };
+}
+
+export function toggleFav(meal, kind) {
+  const m = normalizeMeal(meal);
+  return { ...m, [kind]: m[kind] === false };
+}
+
+/** One price limit per meal; null = any price. Picking the chosen one again clears it. */
+export function pickPrice(meal, value) {
+  const m = normalizeMeal(meal);
+  return { ...m, budget: value === m.budget ? null : value };
+}
+
+/** The suggested limits, plus any amount a diner typed before (kept and shown, never dropped). */
+export function priceRows(choices, prefs, meals) {
+  const own = meals.map(({ key }) => prefs?.[key]?.budget).filter((n) => typeof n === "number");
+  return [...new Set([...(choices || []), ...own])].sort((a, b) => a - b);
 }
 
 export function setNumber(meal, kind, raw) {
@@ -34,11 +51,14 @@ export function toPayload(prefs, meals) {
     out[key] = { cuisine: m.cuisine, category: [], diet: m.diet, nutrition: m.nutrition, restaurant_type: m.restaurant_type, budget: m.budget, distance: m.distance, beverages_only: m.beverages_only === true };
     // Sent only when chosen, so a server without beverage rows never refuses the save.
     if (m.beverage_types.length) out[key].beverage_types = m.beverage_types;
+    // The switches are on by default and sent only when off.
+    if (m.fav_dishes === false) out[key].fav_dishes = false;
+    if (m.fav_places === false) out[key].fav_places = false;
   }
   return out;
 }
 
-export const countOf = (m) => (m ? m.cuisine.length + m.diet.length + m.nutrition.length + m.restaurant_type.length + (m.budget != null ? 1 : 0) + (m.distance != null ? 1 : 0) + (m.beverages_only ? 1 : 0) : 0);
+export const countOf = (m) => (m ? m.cuisine.length + m.diet.length + m.nutrition.length + m.restaurant_type.length + (m.budget != null ? 1 : 0) + (m.distance != null ? 1 : 0) + (m.beverages_only ? 1 : 0) + (m.fav_dishes === false ? 1 : 0) + (m.fav_places === false ? 1 : 0) : 0);
 
 // Approved colours (design file menuply-preferences.html).
 export const TONES = {

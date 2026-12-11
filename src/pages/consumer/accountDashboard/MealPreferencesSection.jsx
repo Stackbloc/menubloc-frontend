@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { getMealPreferences, updateMealPreferences } from "../../../lib/consumerApi.js";
 import { accountStyles as styles } from "./accountDashboardStyles.js";
 import SummaryEditSection from "./SummaryEditSection.jsx";
-import { TONES, countOf, normalizeMeal, setNumber, toPayload, toggleBeveragesOnly, toggleChoice } from "./mealPreferencesModel.js";
+import { TONES, countOf, normalizeMeal, pickPrice, priceRows, toggleFav, setNumber, toPayload, toggleBeveragesOnly, toggleChoice } from "./mealPreferencesModel.js";
 
 // Mealtime Preferences (R-020), the approved colour-coded design. One matrix, every group open (Andre 2026-12-09: no
 // Advanced section). A group appears only when the server says it works (options.operational), so nothing the diner can
@@ -20,6 +20,7 @@ const g = {
   // 44 px tap area around a 24 px box; manipulation stops double-tap zoom from eating a tap on phones.
   hit: { appearance: "none", background: "transparent", border: 0, padding: 0, margin: "0 auto", width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" },
   num: { width: "92%", maxWidth: 84, padding: "9px 4px", border: "1px solid #cdd3d8", borderRadius: 6, textAlign: "center", fontSize: 16 },
+  part: { fontSize: 13, fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase", color: "#334155", margin: "18px 0 0" },
   note: { fontSize: 13, color: "#66717b", margin: "8px 0" },
   save: { appearance: "none", background: "#a90028", color: "#fff", border: 0, borderRadius: 9, padding: "12px 20px", fontWeight: 700, cursor: "pointer", fontSize: 15, fontFamily: "inherit" },
   clear: { appearance: "none", background: "#fff", color: "#334155", border: "1.5px solid #d1d5db", borderRadius: 9, padding: "12px 16px", fontWeight: 700, cursor: "pointer", fontSize: 14, fontFamily: "inherit" },
@@ -167,6 +168,25 @@ export default function MealPreferencesSection() {
     </div>
   );
 
+  // One tick per meal per row: used by the price limits and the two Fav switches.
+  const tickRow = (key, label, tone, isOn, next) => (
+    <div style={g.line} key={key}>
+      <span style={g.label}>{label}</span>
+      {meals.map((m) => (
+        <Box key={m.key} ink={TONES[tone][1]} on={isOn(mealOf(m.key))} label={`${label}, ${m.label}`} onClick={() => update(m.key, next(mealOf(m.key)))} />
+      ))}
+    </div>
+  );
+  const prices = options?.price_choices || [];
+  const priceSection = prices.length ? (
+    <Section title="Price" tone="limits">
+      {tickRow("any", "Any price", "limits", (m) => m.budget == null, (m) => pickPrice(m, null))}
+      {priceRows(prices, draft, meals).map((n) => tickRow(n, `Under $${n}`, "limits", (m) => m.budget === n, (m) => pickPrice(m, n)))}
+    </Section>
+  ) : op.budget ? (
+    <Section title="Price" tone="limits">{numberRow("budget", "Preferred budget", "$ Any")}</Section>
+  ) : null;
+
   const beveragesRow = (
     <div style={g.line}>
       <span style={g.label}>Beverages only</span>
@@ -181,7 +201,7 @@ export default function MealPreferencesSection() {
       id="meal-preferences"
       title="Customize Today"
       summary={summary}
-      description="Choose what you prefer at different times of the day. Today puts matching ideas first."
+      description="Choose what you want at each time of day. Today shows matches first, then other ideas."
       editing={editing}
       onEdit={() => setEditing(true)}
       onDone={() => {
@@ -196,18 +216,26 @@ export default function MealPreferencesSection() {
       ) : (
         <>
           {header}
+          <h4 style={g.part}>What I want</h4>
           {op.cuisine ? listSection("cuisine", "Cuisines", "cuisine", options.cuisines || [], "All cuisines") : null}
-          {op.nutrition ? listSection("nutrition", "Nutrition", "nutrition", options.nutrition || [], null) : null}
-          {op.budget || op.distance ? (
-            <Section title="Budget & Distance" tone="limits">
-              {op.budget ? numberRow("budget", "Preferred budget", "$ Any") : null}
-              {op.distance ? numberRow("distance", "Max. distance", "mi Any") : null}
-            </Section>
-          ) : null}
           {op.restaurant_type ? listSection("restaurant_type", "Restaurant Type", "restaurant_type", options.restaurant_types || [], "All types") : null}
+          {priceSection}
+          {op.nutrition ? listSection("nutrition", "Nutrition", "nutrition", options.nutrition || [], null) : null}
           {op.diet ? listSection("diet", "Diet", "diet", options.diets || [], null) : null}
           {op.beverages_only ? listSection("beverage_types", "Beverages", "beverages", options.beverage_types || [], "All beverages", beveragesRow) : null}
           {meals.some((m) => drinks(m.key)) ? <p style={g.note}>Food choices are paused for meals set to Beverages only. They stay saved.</p> : null}
+          {op.favorites || op.distance ? (
+            <>
+              <h4 style={g.part}>Defaults</h4>
+              {op.favorites ? (
+                <Section title="Favs" tone="diet">
+                  {tickRow("fav_dishes", "Include my Fav dishes", "diet", (m) => m.fav_dishes !== false, (m) => toggleFav(m, "fav_dishes"))}
+                  {tickRow("fav_places", "Include my Fav restaurants", "diet", (m) => m.fav_places !== false, (m) => toggleFav(m, "fav_places"))}
+                </Section>
+              ) : null}
+              {op.distance ? <Section title="Distance" tone="limits">{numberRow("distance", "Max. distance", "mi Any")}</Section> : null}
+            </>
+          ) : null}
           <div style={{ display: "flex", gap: 10, justifyContent: "space-between", marginTop: 8 }}>
             <button type="button" style={g.clear} onClick={() => setDraft(Object.fromEntries(meals.map((m) => [m.key, normalizeMeal(null)])))}>
               Clear preferences
