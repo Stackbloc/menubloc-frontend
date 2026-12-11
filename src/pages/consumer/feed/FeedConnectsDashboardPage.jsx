@@ -15,7 +15,7 @@ import { getConnectsHome } from "../../../lib/consumerApi.js";
 import { FEED_SHELL_LOGIN_PATH } from "../../../lib/feedShellLinks.js";
 import { useFeedShellDesktop } from "../../../lib/useFeedShellDesktop.js";
 import FeedConnectsPage from "./FeedConnectsPage.jsx";
-import AvailableCard from "./AvailableCard.jsx";
+import CardPager from "./CardPager.jsx";
 import { C, COMPACT_CSS, downFor, EMPTY_AVAILABLE, MEALS, eatingHeadline, sharedStyles as styles } from "./connectsShared.js";
 import SocialPlanActionButton from "../myMenuply/SocialPlanActionButton.jsx";
 
@@ -149,12 +149,9 @@ export default function FeedConnectsDashboardPage() {
             <h2 style={styles.panelTitle}>Who&apos;s Available</h2>
             <span style={{ ...styles.count, background: tint.color }} data-testid="whos-available-count" aria-label={`${wa.count} with a vibe on`}>{wa.count}</span>
           </div>
-          <Link to="/feed/connects/all" style={{ ...styles.seeAll, color: tint.color }} data-testid="whos-available-all">See all ›</Link>
         </div>
         {wa.people.length ? (
-          <div style={styles.grid} className="wa-grid">
-            {wa.people.slice(0, 6).map((p) => <AvailableCard key={p.user_id} p={p} tint={tint} />)}
-          </div>
+          <CardPager people={wa.people} tint={tint} />
         ) : (
           <p style={styles.empty} data-testid="whos-available-empty">{EMPTY_AVAILABLE}</p>
         )}
@@ -163,7 +160,7 @@ export default function FeedConnectsDashboardPage() {
       <section style={styles.eating} data-testid="connects-open-plans">
         <div style={styles.panelHead}>
           <h2 style={styles.eatTitle}>What Your Connects Are Eating</h2>
-          <Link to="/feed/connects/eating" style={{ ...styles.seeAll, color: tint.color }} data-testid="connects-open-plans-all">See all ›</Link>
+          <Link to="/feed/connects/eating" style={{ ...styles.seeAll, color: tint.color }} data-testid="connects-open-plans-all">More ›</Link>
         </div>
         {eating.length ? (
           eating.map((p) => (

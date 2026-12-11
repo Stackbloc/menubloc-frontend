@@ -50,12 +50,12 @@ export default function AvailableCard({ p, to, tint }) {
       data-testid={`whos-available-${p.user_id}`}
     >
       <span style={styles.line} className="wa-line">
-        <DinerAvatar avatarUrl={p.avatar_url} displayName={p.name} size={20} />
-        <FitText base={15} style={styles.name} testId={`whos-available-name-${p.user_id}`}>{shortName}</FitText>
+        <DinerAvatar avatarUrl={p.avatar_url} displayName={p.name} size={26} />
+        <FitText base={16} style={styles.name} testId={`whos-available-name-${p.user_id}`}>{shortName}</FitText>
       </span>
       <span style={styles.line} className="wa-line">
-        <span aria-hidden style={{ fontSize: 14, lineHeight: "18px" }}>{VIBE_EMOJI[p.kind] || "💬"}</span>
-        <FitText base={14} style={tint ? { ...styles.vibe, color: tint.color } : styles.vibe} testId={`whos-available-vibe-${p.user_id}`}>{shortLabel}</FitText>
+        <span aria-hidden style={{ fontSize: 16, lineHeight: "19px" }}>{VIBE_EMOJI[p.kind] || "💬"}</span>
+        <FitText base={15} style={tint ? { ...styles.vibe, color: tint.color } : styles.vibe} testId={`whos-available-vibe-${p.user_id}`}>{shortLabel}</FitText>
       </span>
     </Link>
   );

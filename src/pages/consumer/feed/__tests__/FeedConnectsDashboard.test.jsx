@@ -97,8 +97,8 @@ describe("Connects dashboard (website)", () => {
     expect(card.tagName).toBe("A");
     expect(card.getAttribute("href")).toBe("/account/connections/2");
     expect(card.getAttribute("aria-label")).toBe("Christopher, Anyone want to grab a really long dinner tonight?");
-    expect(card.style.height).toBe("92px");
-    expect(screen.getByTestId("whos-available-3").style.height).toBe("92px"); // identical dimensions
+    expect(card.style.height).toBe("96px");
+    expect(screen.getByTestId("whos-available-3").style.height).toBe("96px"); // identical dimensions
     expect(screen.getByTestId("whos-available").textContent).not.toContain("Invite"); // (Quick Invite is elsewhere)
     expect(screen.queryByText("Available")).toBeNull();
     expect(card.textContent).not.toContain("›");
@@ -122,7 +122,7 @@ describe("Connects dashboard (website)", () => {
     expect(text).not.toContain("Open to eat");
     expect(screen.queryByText("Available")).toBeNull();
   });
-  it("Who's Available follows the meal tab: section, count badge, See all and vibe text take the picked meal's colors; cards stay white", async () => {
+  it("Who's Available follows the meal tab: section, count badge and vibe text take the picked meal's colors; cards stay white", async () => {
     app();
     const panel = await screen.findByTestId("whos-available");
     const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`; };
@@ -131,8 +131,7 @@ describe("Connects dashboard (website)", () => {
       fireEvent.click(screen.getByTestId(`connects-meals-${key}`));
       await waitFor(() => expect(screen.getByTestId("whos-available").style.background).toBe(rgb(soft)));
       expect(screen.getByTestId("whos-available-count").style.background).toBe(rgb(color));
-      expect(screen.getByTestId("whos-available-all").style.color).toBe(rgb(color));
-      expect(screen.getByTestId("whos-available-vibe-3").style.color).toBe(rgb(color));
+            expect(screen.getByTestId("whos-available-vibe-3").style.color).toBe(rgb(color));
       expect(screen.getByTestId("whos-available-3").style.background).toBe("rgb(255, 255, 255)");
     }
   });
@@ -140,6 +139,24 @@ describe("Connects dashboard (website)", () => {
     app("/feed/connects/meet-new?meal=dinner");
     const panel = await screen.findByTestId("meet-new-panel");
     expect(panel.style.background).toBe("rgb(231, 238, 252)"); // Dinner soft
+  });
+  it("Who's Available is a swipe pager: six per page, dots, prev/next; no 'See all' anywhere; the eating section says More; the late tab reads Late night", async () => {
+    home.whos_available = {
+      count: 100,
+      people: Array.from({ length: 14 }, (_, i) => ({ user_id: 100 + i, name: `Pat${i}`, short_name: `Pat${i}`, kind: "custom", label: "Boba run", short_label: "Boba run" })),
+    };
+    app();
+    expect(await screen.findByTestId("whos-available-pager")).toBeTruthy();
+    expect(screen.getByTestId("whos-available-count").textContent).toBe("100"); // the total, not 14
+    for (const i of [0, 1, 2]) expect(screen.getByTestId(`whos-available-dot-${i}`)).toBeTruthy(); // 14 people = 3 pages
+    expect(screen.getByTestId("whos-available-pager").getAttribute("aria-label")).toBe("Connects with a vibe, page 1 of 3");
+    expect(screen.getByTestId("whos-available-prev").disabled).toBe(true);
+    expect(screen.getByTestId("whos-available-next").disabled).toBe(false);
+    fireEvent.click(screen.getByTestId("whos-available-next"));
+    await waitFor(() => expect(screen.getByTestId("whos-available-pager").getAttribute("aria-label")).toBe("Connects with a vibe, page 2 of 3"));
+    expect(document.body.textContent).not.toMatch(/See all/i);
+    expect(screen.queryByTestId("whos-available-all")).toBeNull();
+    expect(screen.getByTestId("connects-meals-late").textContent).toBe("Late night");
   });
   it("My Vibe shows the smiling face while a vibe is on", async () => {
     home.tiles.availability = { status: "vibe", line: "Boba run" };
@@ -157,6 +174,7 @@ describe("Connects dashboard (website)", () => {
     expect(await screen.findByText("Jessica is planning to eat at Chipotle")).toBeTruthy();
     expect(screen.getByTestId("open-plan-join-9").textContent).toContain("Join");
     expect(screen.getByTestId("connects-open-plans-all").getAttribute("href")).toBe("/feed/connects/eating");
+    expect(screen.getByTestId("connects-open-plans-all").textContent).toContain("More");
   });
   it("falls back to the earlier Connects page when the dashboard read isn't available", async () => {
     homeFails = true;

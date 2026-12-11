@@ -25,7 +25,7 @@ export const MEAL_WINDOWS = [
   { key: "breakfast", label: "Breakfast", hours: "7–10 AM", start: 7 * 60, end: 10 * 60, color: "#9a4a07", soft: "#fdf1e1" },
   { key: "lunch", label: "Lunch", hours: "11 AM–2 PM", start: 11 * 60, end: 14 * 60, color: "#0f7a24", soft: "#e8f5e3" },
   { key: "dinner", label: "Dinner", hours: "5–9 PM", start: 17 * 60, end: 21 * 60, color: "#1d4fbf", soft: "#e7eefc" },
-  { key: "late", label: "Late", hours: "9 PM–4 AM", start: 21 * 60, end: 24 * 60 + DAY_START, color: "#6b2bc9", soft: "#f1eafd" },
+  { key: "late", label: "Late night", hours: "9 PM–4 AM", start: 21 * 60, end: 24 * 60 + DAY_START, color: "#6b2bc9", soft: "#f1eafd" },
 ];
 /** Quick Invite codes per meal (app QuickInviteCard MEAL_INVITE). */
 export const MEAL_INVITE = { breakfast: "LDB", lunch: "LDL", dinner: "LDD", late: "LLN" };
