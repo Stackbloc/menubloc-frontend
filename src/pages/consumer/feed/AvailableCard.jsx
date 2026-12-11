@@ -1,23 +1,59 @@
+/**
+ * One Who's Available / Meet Someone New card (R-027, approved presentation). The WHOLE card is one link to the
+ * diner's existing profile (full name, actual vibe, Invite live there). Two single-line rows: photo + first name,
+ * vibe icon + short vibe label. Short name / label are the server's presentation aliases (one mapping for website and
+ * app). No Invite button, no chevron; text is sized to fit its line: no wrapping, no ellipsis.
+ */
+import { useLayoutEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import DinerAvatar from "../../../components/social/DinerAvatar.jsx";
 import { sharedStyles as styles, VIBE_EMOJI, vibeText } from "./connectsShared.js";
 
-/** One Who's Available card (also used by Meet Someone New): photo, name, the actual vibe, Invite. */
-export default function AvailableCard({ p }) {
+const MIN_FONT = 11.5;
+
+/** One line that shrinks (down to MIN_FONT) until it fits: never wraps, never an ellipsis. */
+function FitText({ children, base, style, testId }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const fit = () => {
+      let size = base;
+      el.style.fontSize = `${size}px`;
+      while (el.scrollWidth > el.clientWidth + 0.5 && size > MIN_FONT) {
+        size -= 0.5;
+        el.style.fontSize = `${size}px`;
+      }
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [children, base]);
   return (
-    <div style={styles.card} data-testid={`whos-available-${p.user_id}`}>
-      <Link to={`/account/connections/${encodeURIComponent(String(p.user_id))}`} style={styles.who} aria-label={`${p.name}, ${vibeText(p)}`}>
-        <DinerAvatar avatarUrl={p.avatar_url} displayName={p.name} size={36} />
-        <span style={styles.whoText}>
-          <span style={styles.name}>{p.name}</span>
-          <span style={styles.vibe} data-testid={`whos-available-vibe-${p.user_id}`}>
-            <span aria-hidden>{VIBE_EMOJI[p.kind] || "💬"}</span> {vibeText(p)}
-          </span>
-        </span>
-      </Link>
-      {/* Invite opens their profile, which suggests places from both of your lists (same as Connect Summary). */}
-      <Link to={`/account/connections/${encodeURIComponent(String(p.user_id))}`} style={styles.invite} aria-label={`Invite ${p.name}`} data-testid={`whos-available-invite-${p.user_id}`}>Invite</Link>
-    </div>
+    <span ref={ref} style={{ ...styles.fit, ...style, fontSize: base }} data-testid={testId}>
+      {children}
+    </span>
   );
 }
 
+export default function AvailableCard({ p, to }) {
+  const shortName = p.short_name || p.name;
+  const shortLabel = p.short_label || vibeText(p);
+  return (
+    <Link
+      to={to || `/account/connections/${encodeURIComponent(String(p.user_id))}`}
+      style={styles.card}
+      aria-label={`${p.name}, ${vibeText(p)}`}
+      data-testid={`whos-available-${p.user_id}`}
+    >
+      <span style={styles.line}>
+        <DinerAvatar avatarUrl={p.avatar_url} displayName={p.name} size={24} />
+        <FitText base={14} style={styles.name} testId={`whos-available-name-${p.user_id}`}>{shortName}</FitText>
+      </span>
+      <span style={styles.line}>
+        <span aria-hidden style={{ fontSize: 14, lineHeight: "17px" }}>{VIBE_EMOJI[p.kind] || "💬"}</span>
+        <FitText base={13} style={styles.vibe} testId={`whos-available-vibe-${p.user_id}`}>{shortLabel}</FitText>
+      </span>
+    </Link>
+  );
+}

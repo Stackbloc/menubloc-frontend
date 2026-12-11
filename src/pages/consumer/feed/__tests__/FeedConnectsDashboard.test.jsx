@@ -80,14 +80,28 @@ describe("Connects dashboard (website)", () => {
     expect(screen.queryByText("Active Plans")).toBeNull();
     expect(screen.queryByText("All Connects")).toBeNull();
   });
-  it("Who's Available: badge is the server total (8), actual vibes, Invite, no 'Available' label; face is neutral with no vibe", async () => {
+  it("Who's Available: badge is the TOTAL (8); two single-line rows with short name + short vibe; no Invite, no chevron; the whole card is the profile link", async () => {
+    home.whos_available.people[0] = { user_id: 2, name: "Christopher", short_name: "Christo.", kind: "custom", label: "Anyone want to grab a really long dinner tonight?", short_label: "Dinner" };
     app();
     expect((await screen.findByTestId("whos-available-count")).textContent).toContain("8");
-    expect(screen.getByTestId("whos-available-vibe-2").textContent).toContain("Hungry now");
-    expect(screen.getByTestId("whos-available-vibe-3").textContent).toContain("Feeling social");
-    expect(screen.getByTestId("whos-available-invite-2").textContent).toContain("Invite");
+    expect(screen.getByTestId("whos-available-name-2").textContent).toBe("Christo.");
+    expect(screen.getByTestId("whos-available-vibe-2").textContent).toBe("Dinner");
+    expect(screen.getByTestId("whos-available-vibe-3").textContent).toBe("Feeling social"); // older server: full label, still one line
+    // One line each: nowrap + clip (never an ellipsis), whole card is one link to the existing profile.
+    for (const k of ["name", "vibe"]) {
+      const st = screen.getByTestId(`whos-available-${k}-2`).style;
+      expect(st.whiteSpace).toBe("nowrap");
+      expect(st.textOverflow).toBe("clip");
+    }
+    const card = screen.getByTestId("whos-available-2");
+    expect(card.tagName).toBe("A");
+    expect(card.getAttribute("href")).toBe("/account/connections/2");
+    expect(card.getAttribute("aria-label")).toBe("Christopher, Anyone want to grab a really long dinner tonight?");
+    expect(card.style.height).toBe("74px");
+    expect(screen.getByTestId("whos-available-3").style.height).toBe("74px"); // identical dimensions
+    expect(screen.getByTestId("whos-available").textContent).not.toContain("Invite"); // (Quick Invite is elsewhere)
     expect(screen.queryByText("Available")).toBeNull();
-    expect(screen.getByTestId("tile-availability-icon").textContent).toContain("😐");
+    expect(card.textContent).not.toContain("›");
   });
   it("My Vibe shows the smiling face while a vibe is on", async () => {
     home.tiles.availability = { status: "vibe", line: "Boba run" };

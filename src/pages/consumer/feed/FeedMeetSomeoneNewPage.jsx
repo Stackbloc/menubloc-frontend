@@ -36,7 +36,7 @@ export default function FeedMeetSomeoneNewPage() {
       <h1 style={st.title}>Meet Someone New</h1>
       {error ? <p role="alert" style={{ color: "#b42318", margin: 0 }}>{error}</p> : null}
       {!data && !error ? <p style={st.muted}>Loading…</p> : null}
-      {data && data.people?.length ? <div style={st.grid}>{data.people.map((p) => <AvailableCard key={p.user_id} p={p} />)}</div> : null}
+      {data && data.people?.length ? <div style={st.grid}>{data.people.map((p) => <AvailableCard key={p.user_id} p={p} to={`/diners/${encodeURIComponent(String(p.user_id))}`} />)}</div> : null}
       {data && !data.people?.length ? <p style={st.empty} data-testid="meet-new-empty">{EMPTY_MEET_NEW}</p> : null}
     </div>
   );
