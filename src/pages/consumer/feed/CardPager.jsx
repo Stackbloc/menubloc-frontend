@@ -14,16 +14,32 @@ export default function CardPager({ people, tint }) {
   const pages = chunk(people, PAGE_SIZE);
   const ref = useRef(null);
   const [page, setPage] = useState(0);
+  // While a button / dot is animating the scroll, the scroll events must not move the page back: Next / Previous always
+  // advance from the page we are heading to.
+  const target = useRef(0);
+  const locked = useRef(false);
+  const unlock = useRef(null);
   useEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
-    const onScroll = () => setPage(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
+    const onScroll = () => {
+      if (locked.current) return;
+      const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+      target.current = i;
+      setPage(i);
+    };
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
   }, [pages.length]);
   const go = (i) => {
     const el = ref.current;
     const next = Math.max(0, Math.min(pages.length - 1, i));
+    target.current = next;
+    locked.current = true;
+    clearTimeout(unlock.current);
+    unlock.current = setTimeout(() => {
+      locked.current = false;
+    }, 800);
     setPage(next);
     if (el) el.scrollTo({ left: next * el.clientWidth, behavior: "smooth" });
   };
@@ -34,8 +50,8 @@ export default function CardPager({ people, tint }) {
   );
   if (pages.length <= 1) return grid(people);
   const many = pages.length > 7;
-  const btn = (label, glyph, i, off) => (
-    <button type="button" onClick={() => go(i)} disabled={off} aria-label={label} style={{ ...styles.pagerBtn, color: tint.color, opacity: off ? 0.35 : 1 }} data-testid={`whos-available-${label.toLowerCase().includes("next") ? "next" : "prev"}`}>
+  const btn = (label, glyph, delta, off) => (
+    <button type="button" onClick={() => go(target.current + delta)} disabled={off} aria-label={label} style={{ ...styles.pagerBtn, color: tint.color, opacity: off ? 0.35 : 1 }} data-testid={`whos-available-${label.toLowerCase().includes("next") ? "next" : "prev"}`}>
       {glyph}
     </button>
   );
@@ -50,7 +66,7 @@ export default function CardPager({ people, tint }) {
         ))}
       </div>
       <div style={styles.dots} data-testid="whos-available-dots">
-        {btn("Previous page", "‹", page - 1, page === 0)}
+        {btn("Previous page", "‹", -1, page === 0)}
         {many ? (
           <span style={{ ...styles.pageText, color: tint.color }} data-testid="whos-available-page-label">{page + 1} of {pages.length}</span>
         ) : (
@@ -58,7 +74,7 @@ export default function CardPager({ people, tint }) {
             <button key={i} type="button" onClick={() => go(i)} aria-label={`Go to page ${i + 1}`} aria-current={i === page} data-testid={`whos-available-dot-${i}`} style={{ ...styles.pagerDot, background: i === page ? tint.color : `${tint.color}40` }} />
           ))
         )}
-        {btn("Next page", "›", page + 1, page === pages.length - 1)}
+        {btn("Next page", "›", 1, page === pages.length - 1)}
       </div>
     </div>
   );
