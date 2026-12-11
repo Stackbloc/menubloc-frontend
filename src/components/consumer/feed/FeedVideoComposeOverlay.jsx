@@ -42,6 +42,8 @@ export default function FeedVideoComposeOverlay({
   mediaSource = "camera",
   openLibraryOnMount = false,
   initialWhereType = null,
+  // A Create a Post choice already made elsewhere (the bottom-bar X).
+  initialKind = null,
   onClose,
 }) {
   const { isAuthenticated } = useConsumer();
@@ -57,8 +59,8 @@ export default function FeedVideoComposeOverlay({
   const [kind, setKind] = useState(null);
 
   useEffect(() => {
-    if (!open) setKind(null);
-  }, [open]);
+    setKind(open ? initialKind : null);
+  }, [open, initialKind]);
 
   if (!open || !category) return null;
 
@@ -92,6 +94,11 @@ export default function FeedVideoComposeOverlay({
       await postFeedReviewVideo(withProgress);
     } else if (payload.category === "cooking") {
       await postFeedCookingVideo(withProgress);
+      // Create a Post shows Posted! after cooking too, as the app does.
+      if (category === "post") {
+        notifyFeedVideoPosted();
+        return { cooking: true };
+      }
     } else {
       const entry = await postFeedAteVideo(withProgress);
       // The Post sheet stays open on Posted! (Andre 2026-11-14): it closes itself on Done.

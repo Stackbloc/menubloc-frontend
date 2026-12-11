@@ -25,7 +25,7 @@ const OPTIONS = [
 // Signed-out visitors can post what they're eating; these three need an account.
 const SIGN_IN_FIRST = ["endorsement", "cooking", "general"];
 
-export default function CreatePostScreen({ onSelect, onClose }) {
+export default function CreatePostScreen({ onSelect, onClose, onMore = null }) {
   const { isAuthenticated } = useConsumer();
   function select(type) {
     if (!isAuthenticated && SIGN_IN_FIRST.includes(type)) {
@@ -79,6 +79,11 @@ export default function CreatePostScreen({ onSelect, onClose }) {
             </button>
           ))}
         </div>
+        {onMore ? (
+          <button type="button" style={styles.more} onClick={onMore} data-testid="create-post-more">
+            Plans, invites &amp; more
+          </button>
+        ) : null}
       </div>
     </div>,
     document.body
@@ -98,6 +103,7 @@ const styles = {
   subtitle: { margin: "6px 16px 14px", fontSize: 15, color: C.muted, textAlign: "center" },
   grid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 12, padding: "0 16px" },
   tile: { appearance: "none", minWidth: 0, minHeight: 146, border: "1px solid #dfe5dc", borderRadius: 16, background: "#fff", color: C.ink, padding: 14, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, cursor: "pointer", fontFamily: "inherit", textAlign: "center", boxShadow: "0 3px 8px rgba(91,74,42,0.1)" },
+  more: { display: "block", margin: "12px auto 0", appearance: "none", border: "none", background: "transparent", padding: 6, fontSize: 15, fontWeight: 700, color: C.accent, cursor: "pointer", fontFamily: "inherit" },
   wide: { gridColumn: "1 / -1", minHeight: 120 },
   tileTitle: { fontSize: 16, fontWeight: 800 },
   description: { fontSize: 13, lineHeight: 1.35, color: C.muted },

@@ -66,6 +66,7 @@ export default function FeedShellPage({ children = null }) {
   const [composeMediaSource, setComposeMediaSource] = useState("camera");
   const [composeOpenLibrary, setComposeOpenLibrary] = useState(false);
   const [composeInitialWhere, setComposeInitialWhere] = useState(null);
+  const [composeKind, setComposeKind] = useState(null);
   // Plan 78 (Andre 2026-11-28): Report a Deal has its own sheet, not the general Post.
   const [reportDealOpen, setReportDealOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -162,7 +163,9 @@ export default function FeedShellPage({ children = null }) {
   }, []);
 
   // Post opens the one-screen Post straight away (Andre 2026-10-28); Quick Invite is on My Profile.
-  function openCreateSheet() {
+  function openCreateSheet(kind) {
+    // Also used as a click handler, so only a string is a Create a Post choice.
+    setComposeKind(typeof kind === "string" ? kind : null);
     openingShellOverlayRef.current = "create";
     clearStuckMediaChrome();
     setComposeMediaSource("camera");
@@ -179,6 +182,15 @@ export default function FeedShellPage({ children = null }) {
     window.addEventListener(OPEN_REPORT_DEAL_EVENT, onOpenReportDeal);
     return () => window.removeEventListener(OPEN_REPORT_DEAL_EVENT, onOpenReportDeal);
   }, []);
+
+  // The bottom-bar X on other pages: its Create a Post choice carries on here.
+  useEffect(() => {
+    const kind = location.state?.createPost;
+    if (!kind) return;
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+    if (kind === "deal") setReportDealOpen(true);
+    else openCreateSheet(kind);
+  }, [location.state]);
 
   function closeCreateSheet() {
     setCreateSheetOpen(false);
@@ -317,6 +329,7 @@ export default function FeedShellPage({ children = null }) {
         mediaSource={composeMediaSource}
         openLibraryOnMount={composeOpenLibrary}
         initialWhereType={composeInitialWhere}
+        initialKind={composeKind}
         onClose={closeCompose}
       />
       {/* Mounted only while open, so every Report a Deal starts fresh. */}

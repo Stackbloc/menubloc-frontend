@@ -152,6 +152,33 @@ describe("Create a Post (web)", () => {
     expect(body.items[0].is_recommend).toBe(true);
   });
 
+  it("General cooked at home with no dish: no food name, never the caption", async () => {
+    open();
+    choose("general");
+    await withClip();
+    type("quick-post-caption", "Meal prep Sunday");
+    fireEvent.click(screen.getByTestId("quick-post-at-home"));
+    await post();
+    expect(mockMeal.mock.calls[0][0].items[0].food_name).toBe("");
+  });
+
+  it("Retake and Remove under the clip; caption stops at 280", async () => {
+    open();
+    choose("eating");
+    await withClip();
+    expect(screen.getByTestId("quick-post-retake")).toBeTruthy();
+    type("quick-post-caption", "a".repeat(300));
+    expect(screen.getByTestId("quick-post-caption").value).toHaveLength(280);
+    fireEvent.click(screen.getByTestId("quick-post-remove"));
+    expect(screen.getByTestId("quick-post-title").textContent).toBe("Capture Your Clip");
+  });
+
+  it("a choice made on the bottom-bar X goes straight to its clip step", () => {
+    render(<FeedVideoComposeOverlay open category="post" initialKind="cooking" onClose={() => {}} />);
+    expect(screen.getByTestId("quick-post-upload-input")).toBeTruthy();
+    expect(screen.queryByTestId("create-post-eating")).toBeNull();
+  });
+
   it("Cooking: no restaurant row; posts a homemade dish with its caption", async () => {
     open();
     choose("cooking");
@@ -162,5 +189,9 @@ describe("Create a Post (web)", () => {
     await post();
     expect(mockDish.mock.calls[0][0]).toMatchObject({ name: "Birria", description: "Sunday pot" });
     expect(mockMeal).not.toHaveBeenCalled();
+    // Posted!, with no price or tag editing for a homemade dish.
+    expect(screen.getByTestId("quick-post-done-title").textContent).toBe("Posted!");
+    expect(screen.queryByTestId("quick-post-price")).toBeNull();
+    expect(screen.queryByTestId("quick-post-edit-tags")).toBeNull();
   });
 });

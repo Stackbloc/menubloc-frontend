@@ -387,6 +387,9 @@ export default function QuickPostSheet({
     if (Number.isInteger(entryId) && entryId > 0) {
       setPosted(snapshot(entryId));
       setPlaceOpen(false);
+    } else if (made?.cooking) {
+      // A homemade dish has no price or tags to edit.
+      setPosted(snapshot(null));
     }
   }
 
@@ -555,14 +558,14 @@ export default function QuickPostSheet({
         disabled={busy}
         testId={label === "Record" ? "quick-post-camera" : undefined}
         renderTrigger={({ open: openCamera }) => (
-          <button type="button" style={style} onClick={openCamera} aria-label={label} data-testid={label === "Record" ? "quick-post-record" : "quick-post-frame"}>
+          <button type="button" style={style} onClick={openCamera} aria-label={label} data-testid={label === "Record" ? "quick-post-record" : label === "Retake" ? "quick-post-retake" : "quick-post-frame"}>
             {content}
           </button>
         )}
       />
     ) : (
       // label + input capture: opens the phone camera (button→click opens a file picker on many phones).
-      <label htmlFor={recordId} style={style} aria-label={label} data-testid={label === "Record" ? "quick-post-record" : "quick-post-frame"}>
+      <label htmlFor={recordId} style={style} aria-label={label} data-testid={label === "Record" ? "quick-post-record" : label === "Retake" ? "quick-post-retake" : "quick-post-frame"}>
         {content}
       </label>
     );
@@ -663,6 +666,7 @@ export default function QuickPostSheet({
             </div>
           </div>
         </div>
+        {posted.entryId ? (
         <div style={{ ...styles.box, ...styles.priceBox }} data-testid="quick-post-price">
           <div style={styles.priceHead}>
             <PriceTicket />
@@ -709,12 +713,17 @@ export default function QuickPostSheet({
             Show the price on my post
           </label>
         </div>
+        ) : null}
         {errorBlock}
         {/* Compact Done pill + Edit Tags as a text link (Andre: no full-width bars, no outlined oval pills). */}
         <div style={styles.doneActions}>
-          <button type="button" style={styles.editLink} onClick={openEditTags} disabled={saving} data-testid="quick-post-edit-tags">
-            <PencilIcon /> Edit Tags
-          </button>
+          {posted.entryId ? (
+            <button type="button" style={styles.editLink} onClick={openEditTags} disabled={saving} data-testid="quick-post-edit-tags">
+              <PencilIcon /> Edit Tags
+            </button>
+          ) : (
+            <span />
+          )}
           <button type="button" style={{ ...styles.darkPill, ...(saving ? styles.postSoft : null) }} onClick={() => void finish()} disabled={saving} data-testid="quick-post-done-button">
             {saving ? "Saving…" : "Done"}
           </button>
@@ -773,6 +782,14 @@ export default function QuickPostSheet({
         <div style={{ ...styles.clip, ...(typing ? styles.clipTyping : null) }}>
           <ClipPreview src={previewUrl} />
         </div>
+        {kind && !editing && !busy ? (
+          <div style={styles.clipActions}>
+            {recordTrigger(styles.clipAction, "Retake", "Retake")}
+            <button type="button" style={styles.clipAction} onClick={() => setFile(null)} data-testid="quick-post-remove">
+              Remove
+            </button>
+          </div>
+        ) : null}
 
             {/* Andre 2026-11-14 mockup: restaurant and dish asked together, with a nudge to tag the place. */}
             <div style={styles.tagHead} data-testid="quick-post-tag-head">
@@ -878,11 +895,12 @@ export default function QuickPostSheet({
                       e.currentTarget.blur();
                     }
                   }}
-                  placeholder={cooking ? "What are you cooking?" : endorsing || general ? "Optional" : "What are you eating?"}
+                  placeholder={cooking ? "What are you cooking?" : endorsing || general ? "Which dish? (optional)" : "What are you eating?"}
                   autoComplete="off"
                   enterKeyHint="done"
                   disabled={busy || saving}
-                  style={styles.tagRowInput}
+                  // Smaller so "Which dish? (optional)" fits a phone.
+                  style={endorsing || general ? { ...styles.tagRowInput, fontSize: 12.5 } : styles.tagRowInput}
                   aria-label={cooking ? "Dish: what are you cooking?" : "Dish: what are you eating?"}
                   data-testid="quick-post-food"
                 />
@@ -920,7 +938,7 @@ export default function QuickPostSheet({
             {kind && !editing ? (
               <textarea
                 value={caption}
-                onChange={(e) => setCaption(e.target.value.slice(0, 500))}
+                onChange={(e) => setCaption(e.target.value.slice(0, 280))}
                 placeholder={endorsing ? "Why do you recommend it?" : "Add a caption (optional)"}
                 aria-label="Caption"
                 rows={2}
@@ -1094,6 +1112,8 @@ const styles = {
   captionInput: { flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", fontSize: 19, fontWeight: 600, padding: "8px 0", fontFamily: "inherit", color: C.ink },
   check: { width: 24, height: 24, borderRadius: 12, background: GREEN, color: "#fff", fontSize: 14, fontWeight: 800, display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto" },
   chips: { display: "flex", flexWrap: "wrap", gap: 8 },
+  clipActions: { display: "flex", justifyContent: "center", gap: 24 },
+  clipAction: { appearance: "none", border: "none", background: "transparent", padding: 4, fontSize: 15, fontWeight: 700, color: C.accent, cursor: "pointer", fontFamily: "inherit" },
   captionBox: { width: "100%", boxSizing: "border-box", resize: "vertical", border: "1px solid #dfe5dc", borderRadius: 16, background: "#fff", padding: "10px 14px", fontSize: 16, fontFamily: "inherit", color: C.ink },
   chip: { appearance: "none", border: "1px solid #dfe5dc", background: "#fff", color: "#111", borderRadius: 999, padding: "6px 12px", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" },
   chipNew: { borderStyle: "dashed" },

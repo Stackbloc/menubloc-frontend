@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useOrderCart } from "../context/OrderCartContext.jsx";
 import { useLanguage } from "../context/LanguageContext.jsx";
 import { useConsumer } from "../context/ConsumerContext.jsx";
 import WaiterFaceIcon from "./icons/WaiterFaceIcon.jsx";
 import MenuplyXMark from "./MenuplyXMark.jsx";
 import MenuplyActionSheet from "./MenuplyActionSheet.jsx";
+import CreatePostScreen from "./consumer/feed/CreatePostScreen.jsx";
+import useConsumerFeatureFlags from "../hooks/useConsumerFeatureFlags.js";
 import { MY_MENUPLY_PROFILE_PATH } from "../lib/myMenuplyRoutes.js";
 import { useUnreadNotifications } from "../lib/useUnreadNotifications.js";
 
@@ -20,6 +22,10 @@ export default function BottomNav() {
   const { itemCount } = useOrderCart();
   const { isAuthenticated } = useConsumer();
   const [postOpen, setPostOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const navigate = useNavigate();
+  // The X opens Create a Post, as the app's Post tab does; the older action list is one tap further.
+  const { unifiedPost } = useConsumerFeatureFlags();
   // New notifications (replies, comments…) show on My Profile; the profile page links to them.
   const unreadNotices = useUnreadNotifications(isAuthenticated);
 
@@ -235,7 +241,26 @@ export default function BottomNav() {
           </Link>
         );
       })}
-      <MenuplyActionSheet open={postOpen} onClose={() => setPostOpen(false)} />
+      {postOpen && unifiedPost ? (
+        <CreatePostScreen
+          onClose={() => setPostOpen(false)}
+          onSelect={(type) => {
+            setPostOpen(false);
+            navigate("/feed", { state: { createPost: type } });
+          }}
+          onMore={() => {
+            setPostOpen(false);
+            setMoreOpen(true);
+          }}
+        />
+      ) : null}
+      <MenuplyActionSheet
+        open={moreOpen || (postOpen && !unifiedPost)}
+        onClose={() => {
+          setPostOpen(false);
+          setMoreOpen(false);
+        }}
+      />
     </nav>
   );
 }

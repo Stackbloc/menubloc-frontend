@@ -44,11 +44,13 @@ export async function postFeedAteVideo({
   const restaurantId = homemade ? null : restaurant?.restaurant_id || dish?.restaurant_id || undefined;
   const menuItemId = homemade ? null : dish?.menu_item_id || undefined;
   const note = String(text || "").trim();
+  // Create a Post: the caption is never the food name, and a General post may have none.
   const foodName = homemade
-    ? note || "@home"
+    ? postType === "general"
+      ? ""
+      : (!postType && note) || "@home"
     : String(dish?.item_name || "").trim() ||
       String(restaurant?.restaurant_name || "").trim() ||
-      // Create a Post: the caption is never the food name, and a General post may have none.
       (postType === "general" ? "" : (!postType && note) || "Food");
 
   const resolvedWhere =
@@ -198,7 +200,9 @@ export async function postGuestFeedAteVideo(payload, { legalConsent, onUploadPro
   const menuItemId = homemade ? null : payload.dish?.menu_item_id;
   const note = String(payload.text || "").trim();
   const foodName = homemade
-    ? note || "@home"
+    ? payload.postType
+      ? String(payload.items?.[0]?.food_name || "").trim() || "@home"
+      : note || "@home"
     : String(payload.dish?.item_name || "").trim() ||
       String(payload.items?.[0]?.food_name || "").trim() ||
       String(payload.restaurant?.restaurant_name || "").trim() ||
