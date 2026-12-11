@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
-import { loadStripe } from "@stripe/stripe-js";
+import { getStripePromise } from "../components/payments/stripeClient.js";
 import SmsAuthModal from "../components/auth/SmsAuthModal.jsx";
 import StickyPageHeader from "../components/StickyPageHeader.jsx";
 import BottomNav from "../components/BottomNav.jsx";
@@ -31,7 +31,6 @@ import {
 } from "../lib/alcoholicBeverageDetail.js";
 
 const stripePublishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || "";
-const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
 const DEFAULT_BMT_SHARE_MESSAGE =
   "Dear friend or family member, I would greatly appreciate it if you would buy me this on Menuply!";
 const MENUPLY_PRICE_DISCLOSURE =
@@ -550,7 +549,7 @@ export default function CheckoutPage() {
     setAvailabilityError(null);
     setShowBmtConfirm(false);
 
-    if (!stripePublishableKey || !stripePromise) {
+    if (!stripePublishableKey) {
       setSubmitError(t("checkout.stripeMissing", "VITE_STRIPE_PUBLISHABLE_KEY is not configured."));
       return;
     }
@@ -1043,7 +1042,7 @@ export default function CheckoutPage() {
                 <div style={{ fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.7, color: "#9CA3AF", marginBottom: 10 }}>
                   Payment
                 </div>
-                <Elements stripe={stripePromise} options={{ clientSecret: paymentSession.clientSecret }}>
+                <Elements stripe={getStripePromise(stripePublishableKey)} options={{ clientSecret: paymentSession.clientSecret }}>
                   <PaymentStep
                     publicOrderToken={paymentSession.publicOrderToken}
                     onSuccess={(status) => {

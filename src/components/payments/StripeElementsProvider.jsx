@@ -1,11 +1,10 @@
 import { useMemo } from "react";
 import { useLanguage } from "../../context/LanguageContext.jsx";
 import { Elements } from "@stripe/react-stripe-js";
-import { loadStripe } from "@stripe/stripe-js";
 import { getStripePublishableKey } from "./paymentHelpers.js";
+import { getStripePromise } from "./stripeClient.js";
 
 const stripePublishableKey = getStripePublishableKey();
-const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
 
 export default function StripeElementsProvider({ clientSecret, children }) {
   const { t } = useLanguage();
@@ -19,12 +18,12 @@ export default function StripeElementsProvider({ clientSecret, children }) {
     [clientSecret]
   );
 
-  if (!stripePromise || !clientSecret) {
+  if (!stripePublishableKey || !clientSecret) {
     return null;
   }
 
   return (
-    <Elements stripe={stripePromise} options={options}>
+    <Elements stripe={getStripePromise(stripePublishableKey)} options={options}>
       {children}
     </Elements>
   );
