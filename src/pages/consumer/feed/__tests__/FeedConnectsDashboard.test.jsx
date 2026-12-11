@@ -81,10 +81,10 @@ describe("Connects dashboard (website)", () => {
     expect(screen.queryByText("All Connects")).toBeNull();
   });
   it("Who's Available: badge is the TOTAL (8); two single-line rows with short name + short vibe; no Invite, no chevron; the whole card is the profile link", async () => {
-    home.whos_available.people[0] = { user_id: 2, name: "Christopher", short_name: "Christo.", kind: "custom", label: "Anyone want to grab a really long dinner tonight?", short_label: "Dinner" };
+    home.whos_available.people[0] = { user_id: 2, name: "Christopher", short_name: "Christ.", kind: "custom", label: "Anyone want to grab a really long dinner tonight?", short_label: "Dinner" };
     app();
     expect((await screen.findByTestId("whos-available-count")).textContent).toContain("8");
-    expect(screen.getByTestId("whos-available-name-2").textContent).toBe("Christo.");
+    expect(screen.getByTestId("whos-available-name-2").textContent).toBe("Christ.");
     expect(screen.getByTestId("whos-available-vibe-2").textContent).toBe("Dinner");
     expect(screen.getByTestId("whos-available-vibe-3").textContent).toBe("Feeling social"); // older server: full label, still one line
     // One line each: nowrap + clip (never an ellipsis), whole card is one link to the existing profile.

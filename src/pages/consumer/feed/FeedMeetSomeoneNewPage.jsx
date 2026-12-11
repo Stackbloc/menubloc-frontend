@@ -9,7 +9,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useConsumer } from "../../../context/ConsumerContext.jsx";
 import { getMeetSomeoneNew } from "../../../lib/consumerApi.js";
 import AvailableCard from "./AvailableCard.jsx";
-import { EMPTY_MEET_NEW, sharedStyles } from "./connectsShared.js";
+import { COMPACT_CSS, EMPTY_MEET_NEW, sharedStyles } from "./connectsShared.js";
 
 export default function FeedMeetSomeoneNewPage() {
   const { isAuthenticated } = useConsumer();
@@ -36,7 +36,15 @@ export default function FeedMeetSomeoneNewPage() {
       <h1 style={st.title}>Meet Someone New</h1>
       {error ? <p role="alert" style={{ color: "#b42318", margin: 0 }}>{error}</p> : null}
       {!data && !error ? <p style={st.muted}>Loading…</p> : null}
-      {data && data.people?.length ? <div style={st.grid}>{data.people.map((p) => <AvailableCard key={p.user_id} p={p} to={`/diners/${encodeURIComponent(String(p.user_id))}`} />)}</div> : null}
+      {data && data.people?.length ? (
+        // The same pale-green section as Who's Available, so the white cards read as cards.
+        <div style={st.panel} data-testid="meet-new-panel">
+          <style>{COMPACT_CSS}</style>
+          <div style={st.grid} className="wa-grid">
+            {data.people.map((p) => <AvailableCard key={p.user_id} p={p} to={`/diners/${encodeURIComponent(String(p.user_id))}`} />)}
+          </div>
+        </div>
+      ) : null}
       {data && !data.people?.length ? <p style={st.empty} data-testid="meet-new-empty">{EMPTY_MEET_NEW}</p> : null}
     </div>
   );

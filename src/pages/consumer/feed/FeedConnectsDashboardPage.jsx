@@ -16,7 +16,7 @@ import { FEED_SHELL_LOGIN_PATH } from "../../../lib/feedShellLinks.js";
 import { useFeedShellDesktop } from "../../../lib/useFeedShellDesktop.js";
 import FeedConnectsPage from "./FeedConnectsPage.jsx";
 import AvailableCard from "./AvailableCard.jsx";
-import { C, EMPTY_AVAILABLE, MEALS, eatingHeadline, sharedStyles as styles } from "./connectsShared.js";
+import { C, COMPACT_CSS, EMPTY_AVAILABLE, MEALS, eatingHeadline, sharedStyles as styles } from "./connectsShared.js";
 import SocialPlanActionButton from "../myMenuply/SocialPlanActionButton.jsx";
 
 const GREEN = "#1f9d3a";
@@ -143,6 +143,7 @@ export default function FeedConnectsDashboardPage() {
       </div>
 
       <section style={styles.panel} data-testid="whos-available">
+        <style>{COMPACT_CSS}</style>
         <div style={styles.panelHead}>
           <div style={styles.panelTitleRow}>
             <h2 style={styles.panelTitle}>Who&apos;s Available</h2>
@@ -151,7 +152,7 @@ export default function FeedConnectsDashboardPage() {
           <Link to="/feed/connects/all" style={styles.seeAll} data-testid="whos-available-all">See all ›</Link>
         </div>
         {wa.people.length ? (
-          <div style={styles.grid}>
+          <div style={styles.grid} className="wa-grid">
             {wa.people.slice(0, 6).map((p) => <AvailableCard key={p.user_id} p={p} />)}
           </div>
         ) : (

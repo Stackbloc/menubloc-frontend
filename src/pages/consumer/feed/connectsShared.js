@@ -49,7 +49,7 @@ export const sharedStyles = {
   meals: { display: "flex", gap: 8 },
   meal: { flex: 1, minHeight: 44, borderRadius: 12, border: "none", fontSize: 15, fontWeight: 700, cursor: "pointer" },
   // Comfortable air: heading to cards, and below the section (before What Your Connects Are Eating).
-  panel: { background: PANEL, borderRadius: 16, padding: 14, display: "flex", flexDirection: "column", gap: 14, marginBottom: 12 },
+  panel: { background: PANEL, borderRadius: 16, padding: 12, display: "flex", flexDirection: "column", gap: 14, marginBottom: 12, containerType: "inline-size", containerName: "wa" },
   panelHead: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 },
   panelTitleRow: { display: "flex", alignItems: "center", gap: 8 },
   panelTitle: { margin: 0, fontSize: 26, lineHeight: "31px", fontWeight: 800, letterSpacing: -0.4, color: C.ink },
@@ -57,8 +57,8 @@ export const sharedStyles = {
   seeAll: { color: GREEN, fontSize: 15, fontWeight: 700, textDecoration: "none", minHeight: 44, display: "inline-flex", alignItems: "center" },
   grid: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 },
   // Identical cards: fixed height, two single-line rows with real space between them. The whole card is one link.
-  card: { boxSizing: "border-box", height: 74, background: "#fff", borderRadius: 12, padding: 10, display: "flex", flexDirection: "column", justifyContent: "space-between", minWidth: 0, textDecoration: "none", color: C.ink },
-  line: { display: "flex", alignItems: "center", gap: 6, minWidth: 0, minHeight: 24 },
+  card: { boxSizing: "border-box", height: 74, background: "#fff", borderRadius: 12, padding: 9, display: "flex", flexDirection: "column", justifyContent: "space-between", minWidth: 0, textDecoration: "none", color: C.ink },
+  line: { display: "flex", alignItems: "center", gap: 5, minWidth: 0, minHeight: 22 },
   fit: { flex: 1, minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "clip" },
   name: { fontWeight: 700, lineHeight: "18px", color: C.ink },
   vibe: { fontWeight: 600, lineHeight: "17px", color: GREEN_DARK },
@@ -89,3 +89,15 @@ export const peopleYouMayKnow = (results) =>
     .filter((d) => !d.connection_status && Number(d.mutual_connection_count) > 0)
     .sort((a, b) => b.mutual_connection_count - a.mutual_connection_count || String(a.display_name || "").localeCompare(String(b.display_name || "")));
 
+
+/**
+ * Compact mode for very narrow panels (about a 320px phone): a little less air so that names and vibes still fit one
+ * line at a readable size. Wider phones keep the full spacing. Class names: wa-grid, wa-card, wa-line.
+ */
+export const COMPACT_CSS = `
+@container wa (max-width: 290px) {
+  .wa-grid { gap: 6px !important; }
+  .wa-card { padding: 6px !important; }
+  .wa-line { gap: 3px !important; }
+  .wa-fit { --wa-min: 11.5; }
+}`;

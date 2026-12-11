@@ -9,7 +9,7 @@ import { Link } from "react-router-dom";
 import DinerAvatar from "../../../components/social/DinerAvatar.jsx";
 import { sharedStyles as styles, VIBE_EMOJI, vibeText } from "./connectsShared.js";
 
-const MIN_FONT = 11.5;
+const MIN_FONT = 12;
 
 /** One line that shrinks (down to MIN_FONT) until it fits: never wraps, never an ellipsis. */
 function FitText({ children, base, style, testId }) {
@@ -20,7 +20,9 @@ function FitText({ children, base, style, testId }) {
     const fit = () => {
       let size = base;
       el.style.fontSize = `${size}px`;
-      while (el.scrollWidth > el.clientWidth + 0.5 && size > MIN_FONT) {
+      // Very narrow panels (compact mode) may go to 11.5px; everything else stops at 12px.
+      const min = parseFloat(getComputedStyle(el).getPropertyValue("--wa-min")) || MIN_FONT;
+      while (el.scrollWidth > el.clientWidth + 0.5 && size > min) {
         size -= 0.5;
         el.style.fontSize = `${size}px`;
       }
@@ -30,7 +32,7 @@ function FitText({ children, base, style, testId }) {
     return () => window.removeEventListener("resize", fit);
   }, [children, base]);
   return (
-    <span ref={ref} style={{ ...styles.fit, ...style, fontSize: base }} data-testid={testId}>
+    <span ref={ref} className="wa-fit" style={{ ...styles.fit, ...style, fontSize: base }} data-testid={testId}>
       {children}
     </span>
   );
@@ -43,14 +45,15 @@ export default function AvailableCard({ p, to }) {
     <Link
       to={to || `/account/connections/${encodeURIComponent(String(p.user_id))}`}
       style={styles.card}
+      className="wa-card"
       aria-label={`${p.name}, ${vibeText(p)}`}
       data-testid={`whos-available-${p.user_id}`}
     >
-      <span style={styles.line}>
-        <DinerAvatar avatarUrl={p.avatar_url} displayName={p.name} size={24} />
+      <span style={styles.line} className="wa-line">
+        <DinerAvatar avatarUrl={p.avatar_url} displayName={p.name} size={20} />
         <FitText base={14} style={styles.name} testId={`whos-available-name-${p.user_id}`}>{shortName}</FitText>
       </span>
-      <span style={styles.line}>
+      <span style={styles.line} className="wa-line">
         <span aria-hidden style={{ fontSize: 14, lineHeight: "17px" }}>{VIBE_EMOJI[p.kind] || "💬"}</span>
         <FitText base={13} style={styles.vibe} testId={`whos-available-vibe-${p.user_id}`}>{shortLabel}</FitText>
       </span>
