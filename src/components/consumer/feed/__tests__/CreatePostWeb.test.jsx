@@ -8,11 +8,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 let flagOn = true;
+let signedIn = true;
 const mockMeal = vi.fn(async () => ({ entry: { id: 501 } }));
 const mockDish = vi.fn(async () => ({ dish: { id: 7 } }));
 
 vi.mock("../../../../hooks/useConsumerFeatureFlags.js", () => ({ default: () => ({ unifiedPost: flagOn }) }));
-vi.mock("../../../../context/ConsumerContext.jsx", () => ({ useConsumer: () => ({ isAuthenticated: true }) }));
+vi.mock("../../../../context/ConsumerContext.jsx", () => ({ useConsumer: () => ({ isAuthenticated: signedIn }) }));
 vi.mock("../../../social/MenuplyMediaPicker.jsx", () => ({ default: () => null }));
 vi.mock("../../../../pages/consumer/myMenuply/EatingComposeSheet.jsx", () => ({ default: () => null }));
 vi.mock("../../../../lib/consumerCameraCapture.js", () => ({ inlineCameraSupported: () => false, preferInlineCamera: () => false }));
@@ -56,6 +57,7 @@ async function post() {
 
 beforeEach(() => {
   flagOn = true;
+  signedIn = true;
   mockMeal.mockClear();
   mockDish.mockClear();
   globalThis.URL.createObjectURL = vi.fn(() => "blob:clip");
@@ -91,6 +93,18 @@ describe("Create a Post (web)", () => {
     window.removeEventListener(OPEN_REPORT_DEAL_EVENT, onDeal);
     expect(onClose).toHaveBeenCalled();
     expect(onDeal).toHaveBeenCalled();
+  });
+
+  it("signed out: Eating opens the clip step; the others ask you to sign in", () => {
+    signedIn = false;
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    open();
+    for (const t of ["endorsement", "cooking", "general"]) choose(t);
+    expect(assign.mock.calls.map((c) => c[0])).toEqual(Array(3).fill("/account/login?next=%2Ffeed"));
+    choose("eating");
+    expect(screen.getByTestId("quick-post-upload-input")).toBeTruthy();
+    vi.unstubAllGlobals();
   });
 
   it("back from the clip step returns to the choices", () => {

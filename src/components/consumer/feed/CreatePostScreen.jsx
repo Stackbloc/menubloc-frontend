@@ -3,6 +3,7 @@
  * Post card with food doodles, white tiles, and the Deal icon on Report a Deal.
  */
 import { createPortal } from "react-dom";
+import { useConsumer } from "../../../context/ConsumerContext.jsx";
 import DealIcon from "../../icons/DealIcon.jsx";
 import { DOODLE_BG, POST_COLORS as C } from "../../../lib/postArtTheme.js";
 
@@ -21,7 +22,18 @@ const OPTIONS = [
   { type: "general", title: "General Post", description: "Ask questions, share experiences, discuss food news, offer tips or start a conversation.", icon: "chat", color: "#236BAA", wide: true },
 ];
 
+// Signed-out visitors can post what they're eating; these three need an account.
+const SIGN_IN_FIRST = ["endorsement", "cooking", "general"];
+
 export default function CreatePostScreen({ onSelect, onClose }) {
+  const { isAuthenticated } = useConsumer();
+  function select(type) {
+    if (!isAuthenticated && SIGN_IN_FIRST.includes(type)) {
+      window.location.assign(`/account/login?next=${encodeURIComponent("/feed")}`);
+      return;
+    }
+    onSelect(type);
+  }
   if (typeof document === "undefined") return null;
   return createPortal(
     <div
@@ -52,7 +64,7 @@ export default function CreatePostScreen({ onSelect, onClose }) {
               key={o.type}
               type="button"
               style={{ ...styles.tile, ...(o.wide ? styles.wide : null) }}
-              onClick={() => onSelect(o.type)}
+              onClick={() => select(o.type)}
               data-testid={`create-post-${o.type}`}
             >
               {o.icon === "deal" ? (

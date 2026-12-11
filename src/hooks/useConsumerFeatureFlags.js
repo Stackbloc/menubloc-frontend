@@ -10,6 +10,9 @@ import { getConsumerFeatureFlags } from "../lib/consumerApi.js";
 
 export const FLAGS_OFF = Object.freeze({ todayHome: false, socialPlans: false, planPush: false, feedComments: false, reservations: false, unifiedPost: false });
 
+// Signed out the server can't be asked. Create a Post is for everyone (Andre 2026-12-10).
+const GUEST_FLAGS = Object.freeze({ ...FLAGS_OFF, unifiedPost: true });
+
 export function parseFeatureFlags(body) {
   const f = (body && typeof body === "object" && body.flags) || {};
   return {
@@ -59,7 +62,7 @@ export default function useConsumerFeatureFlags() {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [userId]);
 
-  if (!userId) return FLAGS_OFF;
+  if (!userId) return GUEST_FLAGS;
   if (latest?.userId === userId) return latest.flags;
   return cache?.userId === userId ? cache.flags : FLAGS_OFF;
 }
