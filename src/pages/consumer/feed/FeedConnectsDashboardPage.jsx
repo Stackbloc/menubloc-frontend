@@ -142,18 +142,18 @@ export default function FeedConnectsDashboardPage() {
         })}
       </div>
 
-      <section style={styles.panel} data-testid="whos-available">
+      <section style={{ ...styles.panel, background: tint.soft }} data-testid="whos-available">
         <style>{COMPACT_CSS}</style>
         <div style={styles.panelHead}>
           <div style={styles.panelTitleRow}>
             <h2 style={styles.panelTitle}>Who&apos;s Available</h2>
-            <span style={styles.count} data-testid="whos-available-count" aria-label={`${wa.count} with a vibe on`}>{wa.count}</span>
+            <span style={{ ...styles.count, background: tint.color }} data-testid="whos-available-count" aria-label={`${wa.count} with a vibe on`}>{wa.count}</span>
           </div>
-          <Link to="/feed/connects/all" style={styles.seeAll} data-testid="whos-available-all">See all ›</Link>
+          <Link to="/feed/connects/all" style={{ ...styles.seeAll, color: tint.color }} data-testid="whos-available-all">See all ›</Link>
         </div>
         {wa.people.length ? (
           <div style={styles.grid} className="wa-grid">
-            {wa.people.slice(0, 6).map((p) => <AvailableCard key={p.user_id} p={p} />)}
+            {wa.people.slice(0, 6).map((p) => <AvailableCard key={p.user_id} p={p} tint={tint} />)}
           </div>
         ) : (
           <p style={styles.empty} data-testid="whos-available-empty">{EMPTY_AVAILABLE}</p>
@@ -163,7 +163,7 @@ export default function FeedConnectsDashboardPage() {
       <section style={styles.eating} data-testid="connects-open-plans">
         <div style={styles.panelHead}>
           <h2 style={styles.eatTitle}>What Your Connects Are Eating</h2>
-          <Link to="/feed/connects/eating" style={styles.seeAll} data-testid="connects-open-plans-all">See all ›</Link>
+          <Link to="/feed/connects/eating" style={{ ...styles.seeAll, color: tint.color }} data-testid="connects-open-plans-all">See all ›</Link>
         </div>
         {eating.length ? (
           eating.map((p) => (

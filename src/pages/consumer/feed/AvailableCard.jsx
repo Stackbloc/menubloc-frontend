@@ -38,7 +38,7 @@ function FitText({ children, base, style, testId }) {
   );
 }
 
-export default function AvailableCard({ p, to }) {
+export default function AvailableCard({ p, to, tint }) {
   const shortName = p.short_name || p.name;
   const shortLabel = p.short_label || vibeText(p);
   return (
@@ -55,7 +55,7 @@ export default function AvailableCard({ p, to }) {
       </span>
       <span style={styles.line} className="wa-line">
         <span aria-hidden style={{ fontSize: 14, lineHeight: "18px" }}>{VIBE_EMOJI[p.kind] || "💬"}</span>
-        <FitText base={14} style={styles.vibe} testId={`whos-available-vibe-${p.user_id}`}>{shortLabel}</FitText>
+        <FitText base={14} style={tint ? { ...styles.vibe, color: tint.color } : styles.vibe} testId={`whos-available-vibe-${p.user_id}`}>{shortLabel}</FitText>
       </span>
     </Link>
   );

@@ -122,6 +122,25 @@ describe("Connects dashboard (website)", () => {
     expect(text).not.toContain("Open to eat");
     expect(screen.queryByText("Available")).toBeNull();
   });
+  it("Who's Available follows the meal tab: section, count badge, See all and vibe text take the picked meal's colors; cards stay white", async () => {
+    app();
+    const panel = await screen.findByTestId("whos-available");
+    const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`; };
+    expect(panel.style.background).toBe(rgb("#e8f5e3")); // Lunch (picked)
+    for (const [key, soft, color] of [["dinner", "#e7eefc", "#1d4fbf"], ["late", "#f1eafd", "#6b2bc9"], ["breakfast", "#fdf1e1", "#9a4a07"]]) {
+      fireEvent.click(screen.getByTestId(`connects-meals-${key}`));
+      await waitFor(() => expect(screen.getByTestId("whos-available").style.background).toBe(rgb(soft)));
+      expect(screen.getByTestId("whos-available-count").style.background).toBe(rgb(color));
+      expect(screen.getByTestId("whos-available-all").style.color).toBe(rgb(color));
+      expect(screen.getByTestId("whos-available-vibe-3").style.color).toBe(rgb(color));
+      expect(screen.getByTestId("whos-available-3").style.background).toBe("rgb(255, 255, 255)");
+    }
+  });
+  it("Meet Someone New takes the picked meal's colors too", async () => {
+    app("/feed/connects/meet-new?meal=dinner");
+    const panel = await screen.findByTestId("meet-new-panel");
+    expect(panel.style.background).toBe("rgb(231, 238, 252)"); // Dinner soft
+  });
   it("My Vibe shows the smiling face while a vibe is on", async () => {
     home.tiles.availability = { status: "vibe", line: "Boba run" };
     app();

@@ -9,13 +9,15 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useConsumer } from "../../../context/ConsumerContext.jsx";
 import { getMeetSomeoneNew } from "../../../lib/consumerApi.js";
 import AvailableCard from "./AvailableCard.jsx";
-import { COMPACT_CSS, EMPTY_MEET_NEW, sharedStyles } from "./connectsShared.js";
+import { COMPACT_CSS, EMPTY_MEET_NEW, MEALS, sharedStyles } from "./connectsShared.js";
 
 export default function FeedMeetSomeoneNewPage() {
   const { isAuthenticated } = useConsumer();
   const [params] = useSearchParams();
   const meal = params.get("meal") || null;
   const day = params.get("day") || null;
+  // The page follows the meal picked on the dashboard (same colors as the tabs).
+  const tint = MEALS.find((m) => m.key === meal) || MEALS[1];
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -38,10 +40,10 @@ export default function FeedMeetSomeoneNewPage() {
       {!data && !error ? <p style={st.muted}>Loading…</p> : null}
       {data && data.people?.length ? (
         // The same pale-green section as Who's Available, so the white cards read as cards.
-        <div style={st.panel} data-testid="meet-new-panel">
+        <div style={{ ...st.panel, background: tint.soft }} data-testid="meet-new-panel">
           <style>{COMPACT_CSS}</style>
           <div style={st.grid} className="wa-grid">
-            {data.people.map((p) => <AvailableCard key={p.user_id} p={p} to={`/diners/${encodeURIComponent(String(p.user_id))}`} />)}
+            {data.people.map((p) => <AvailableCard key={p.user_id} p={p} tint={tint} to={`/diners/${encodeURIComponent(String(p.user_id))}`} />)}
           </div>
         </div>
       ) : null}
