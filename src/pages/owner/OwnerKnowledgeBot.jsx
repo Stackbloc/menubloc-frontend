@@ -17,6 +17,7 @@ import {
 } from "../../lib/ownerApi.js";
 import MenuAddChoices from "./MenuAddChoices.jsx";
 import MenuRestorePanel from "./MenuRestorePanel.jsx";
+import MenubotVerification from "./MenubotVerification.jsx";
 
 /**
  * Menubot (formerly Knowledge Bot) — three steps:
@@ -395,6 +396,8 @@ export default function OwnerKnowledgeBot() {
   const [busy, setBusy] = useState("");
   const [confirmLarge, setConfirmLarge] = useState(false);
   const [editingMenu, setEditingMenu] = useState(false);
+  // R-025: set by the verification panel; the server refuses an unverified publish either way.
+  const [verification, setVerification] = useState({ required: false, verified: false });
   const [clusters, setClusters] = useState([]);
   const [lookup, setLookup] = useState(null);
   const [files, setFiles] = useState([]);
@@ -663,6 +666,7 @@ export default function OwnerKnowledgeBot() {
     setFiles([]);
     setError("");
     setConfirmLarge(false);
+    setVerification({ required: false, verified: false });
     setForm(EMPTY_FORM);
     setUpdateModeTouched(false);
     setSearchParams({}, { replace: true });
@@ -699,6 +703,9 @@ export default function OwnerKnowledgeBot() {
     addChoicesActive &&
     ((effectiveAddMode === "tab" && !String(addChoices.tab_name || "").trim()) ||
       (effectiveAddMode === "replace" && addChoices.replace_confirmed !== true));
+  // Publishing a chain's existing menu to a store extracts nothing, so there is nothing to verify.
+  const needsVerification = Boolean(row) && !published && !applying && row.status !== "cancelled" && !(chainStore && !pricePlan) && Boolean(research.quality);
+  const awaitingVerification = needsVerification && verification.required && !verification.verified;
   const publishBlocked =
     applying ||
     (pricePlan ? !priceChangeCount : !items.length && !isFranchise) ||
@@ -1106,6 +1113,21 @@ export default function OwnerKnowledgeBot() {
               </label>
             ) : null}
 
+            {needsVerification && !editingMenu ? (
+              <MenubotVerification
+                jobId={jobId}
+                revision={row.updated_at}
+                canEdit={canEditMenu}
+                onStatus={setVerification}
+                onEdit={() => setEditingMenu(true)}
+                onAddSources={() => setStep("sources")}
+                onReadAgain={() => run("find", async () => {
+                  await findKnowledgeBotMenu(jobId);
+                  await refresh(jobId);
+                })}
+                onRejected={() => run("reject", async () => refresh(jobId))}
+              />
+            ) : null}
             <div style={{ marginTop: 20, display: "flex", gap: 10, flexWrap: "wrap" }}>
               {published ? (
                 <button type="button" onClick={startOver} style={primaryButtonStyle()}>
@@ -1114,10 +1136,10 @@ export default function OwnerKnowledgeBot() {
               ) : (
                 <button
                   type="button"
-                  disabled={Boolean(busy) || publishBlocked || editingMenu}
-                  title={editingMenu ? "Save or cancel your changes first" : undefined}
+                  disabled={Boolean(busy) || publishBlocked || editingMenu || awaitingVerification}
+                  title={editingMenu ? "Save or cancel your changes first" : awaitingVerification ? "Verify this menu against its sources first" : undefined}
                   onClick={handlePublish}
-                  style={primaryButtonStyle({ busy: Boolean(busy), disabled: publishBlocked || editingMenu })}
+                  style={primaryButtonStyle({ busy: Boolean(busy), disabled: publishBlocked || editingMenu || awaitingVerification })}
                 >
                   {busy === "publish"
                     ? "Publishing…"

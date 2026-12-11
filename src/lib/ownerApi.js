@@ -1550,6 +1550,16 @@ export const approveMenubotClusterJobs = (slug, jobIds) =>
 export const applyKnowledgeBotJob = (jobId, body = {}) =>
   post(`/api/owner/knowledge-bot/jobs/${encodeURIComponent(String(jobId))}/apply`, body);
 
+// R-025: verification against the original sources.
+const kbJob = (jobId) => `/api/owner/knowledge-bot/jobs/${encodeURIComponent(String(jobId))}`;
+export const getKnowledgeBotVerification = (jobId) => get(`${kbJob(jobId)}/verification`);
+export const verifyKnowledgeBotJob = (jobId, body) => post(`${kbJob(jobId)}/verification`, body);
+export const rejectKnowledgeBotJob = (jobId, reason) => post(`${kbJob(jobId)}/reject`, { reason });
+export const reprocessKnowledgeBotSource = (jobId, evidenceId) =>
+  post(`${kbJob(jobId)}/sources/${encodeURIComponent(String(evidenceId))}/reprocess`, {});
+export const fetchKnowledgeBotSource = (jobId, sha256) =>
+  ownerAnalyticsDownload(`${kbJob(jobId)}/source-evidence/${encodeURIComponent(sha256)}`);
+
 export const retryKnowledgeBotFailed = (jobId) =>
   post(`/api/owner/knowledge-bot/jobs/${encodeURIComponent(String(jobId))}/retry-failed`, {});
 
