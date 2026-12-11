@@ -21,9 +21,9 @@ const NO_VIBE_ENTRY = Object.freeze({ value: DEFAULT_CURRENT_VIBE, label: "No vi
 
 /** Fallback catalog if profile payload has no catalog yet (offline / stale session). */
 export const FALLBACK_CURRENT_VIBE_CATALOG = Object.freeze([
-  { value: "open_for_lunch", label: "Open for lunch", icon: "🥪", badgeTone: "inviting", searchEligible: true, exclusive: false },
-  { value: "coffee", label: "Open for coffee", icon: "☕", badgeTone: "warm", searchEligible: true, exclusive: false },
-  { value: "open_for_dinner", label: "Open for dinner", icon: "🍝", badgeTone: "inviting", searchEligible: true, exclusive: false },
+  { value: "open_for_lunch", label: "Down for lunch", icon: "🥪", badgeTone: "inviting", searchEligible: true, exclusive: false },
+  { value: "coffee", label: "Down for coffee", icon: "☕", badgeTone: "warm", searchEligible: true, exclusive: false },
+  { value: "open_for_dinner", label: "Down for dinner", icon: "🍝", badgeTone: "inviting", searchEligible: true, exclusive: false },
   { value: "hungry", label: "Hungry", icon: "🍽️", badgeTone: "warm", searchEligible: true, exclusive: false },
   { value: "eating_at_home", label: "Eating at home", icon: "🏠", badgeTone: "warm", searchEligible: false, exclusive: false },
 ]);

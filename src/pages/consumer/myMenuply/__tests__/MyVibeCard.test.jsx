@@ -63,14 +63,14 @@ describe("MyVibeCard", () => {
     expect(document.body.textContent).not.toMatch(/Me time|Not sure today/);
   });
 
-  it("active rows report Open for X · Day, with Remove (2026-11-28: no Change; a later day is a plan)", async () => {
+  it("active rows report Down for X · Day, with Remove (2026-11-28: no Change; a later day is a plan)", async () => {
     api.getAvailability.mockResolvedValue(avail({ hungry: true, up_for: [{ date: today, window: "lunch" }, { date: tomorrow, window: "coffee" }] }));
     api.listMySocialPlans.mockResolvedValue({
       plans: [{ key: "eating_plan-5", source: "eating_plan", id: 5, date: tomorrow, time: null, at_home: true, my_status: "organizer", visibility: "circle", circle_id: 7 }],
     });
     render(<MyVibeCard discover="connects" />);
     expect(await screen.findByTestId("my-vibe-hungry")).toBeTruthy();
-    expect(screen.getByTestId(`my-vibe-upfor-${today}-lunch`).textContent).toMatch(/^Open for lunch · TodayRemove$/);
+    expect(screen.getByTestId(`my-vibe-upfor-${today}-lunch`).textContent).toMatch(/^Down for lunch · TodayRemove$/);
     expect(screen.getByTestId(`my-vibe-upfor-${tomorrow}-coffee`).textContent).toMatch(/^Up for coffee · TomorrowRemove$/);
     await waitFor(() => expect(screen.getByTestId("my-vibe-home-5").textContent).toMatch(/Eating at home · Tomorrow · Roommates can ask/));
     expect(screen.queryByTestId("my-vibe-set-hungry")).toBeNull();
