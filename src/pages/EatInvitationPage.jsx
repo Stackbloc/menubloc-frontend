@@ -178,7 +178,7 @@ export default function EatInvitationPage() {
   const { isAuthenticated } = useConsumer();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  // 404 (invite gone) or 410 (expired): show the EXPIRED stamp instead of a raw error.
+  // 404 (invite gone) or 410 (expired): show a red "Expired" note instead of a raw error.
   const [expiredGone, setExpiredGone] = useState(false);
   const [invitation, setInvitation] = useState(null);
   const [openInvite, setOpenInvite] = useState(null);
@@ -658,30 +658,9 @@ export default function EatInvitationPage() {
         ) : null}
 
         {expiredGone && !invitation && !loading ? (
-          <div data-testid="invite-expired-stamp-wrap" style={{ margin: "28px 0 8px", textAlign: "center" }}>
-            <div
-              data-testid="invite-expired-stamp"
-              role="status"
-              style={{
-                display: "inline-block",
-                transform: "rotate(-8deg)",
-                border: "4px solid #b91c1c",
-                borderRadius: 8,
-                outline: "2px solid #b91c1c",
-                outlineOffset: 3,
-                color: "#b91c1c",
-                padding: "6px 22px",
-                fontSize: 34,
-                fontWeight: 900,
-                letterSpacing: 4,
-                textTransform: "uppercase",
-                opacity: 0.85,
-                fontFamily: "Impact, 'Arial Black', system-ui, sans-serif",
-              }}
-            >
-              Expired
-            </div>
-            <div style={{ marginTop: 14, fontSize: 14, color: "#57534e" }}>This invite is no longer available.</div>
+          <div data-testid="invite-expired-note" role="status" style={{ marginTop: 16 }}>
+            <span style={{ color: "#b91c1c", fontWeight: 800, fontSize: 18 }}>Expired</span>
+            <div style={{ marginTop: 6, fontSize: 14, color: "#57534e" }}>This invite is no longer available.</div>
           </div>
         ) : null}
 
