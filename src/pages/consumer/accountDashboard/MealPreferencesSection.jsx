@@ -12,18 +12,17 @@ import { anyLabel, applyChoice, cellLabel, cellOptions, cellValues, columnTones,
 // definition Today uses). Changes save automatically (one queued request at a time, so taps never overwrite each other).
 
 const TONES = columnTones(MEAL_WINDOWS);
-// The whole matrix fits one phone screen (Andre 2026-12-12): the four mealtimes share the width, no sideways scroll.
-const LABEL_W = 84;
+// The whole matrix fits one phone screen and uses its space (Andre 2026-12-12): the four mealtimes share the full width,
+// each row's name sits on its own line above them, and the buttons are large. No sideways scroll.
 /** A long cuisine name is shortened inside a narrow cell only; the dropdown and screen readers keep the full name. */
 const CELL_SHORT = { Mediterranean: "Medit." };
 const g = {
   wrap: { border: "1px solid #dce0e4", borderRadius: 12, background: "#fff" },
-  grid: (n) => ({ display: "grid", gridTemplateColumns: `${LABEL_W}px repeat(${n}, minmax(0, 1fr))` }),
-  corner: { background: "#fff" },
-  head: (ink) => ({ background: ink, color: "#fff", fontWeight: 700, fontSize: 11, lineHeight: 1.2, textAlign: "center", padding: "8px 1px", display: "flex", alignItems: "center", justifyContent: "center" }),
-  label: { background: "#fff", borderTop: "1px solid #edf0f2", borderRight: "1px solid #edf0f2", padding: "0 6px", fontSize: 12, lineHeight: 1.25, fontWeight: 600, color: "#18212b", display: "flex", alignItems: "center", minHeight: 46 },
-  cell: (tint) => ({ background: tint, borderTop: "1px solid #edf0f2", padding: "4px 2px", display: "flex", alignItems: "center", minWidth: 0 }),
-  trigger: (ink, active) => ({ appearance: "none", width: "100%", minWidth: 0, minHeight: 38, padding: "2px 1px", display: "flex", alignItems: "center", justifyContent: "center", background: "#fff", color: active ? ink : "#475569", border: `1.5px solid ${active ? ink : "#cdd3d8"}`, borderRadius: 8, fontSize: 12, lineHeight: 1.2, fontWeight: active ? 700 : 500, fontFamily: "inherit", cursor: "pointer", textAlign: "center", overflowWrap: "anywhere" }),
+  grid: (n) => ({ display: "grid", gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }),
+  head: (ink) => ({ background: ink, color: "#fff", fontWeight: 700, fontSize: 14, lineHeight: 1.2, textAlign: "center", padding: "12px 2px", display: "flex", alignItems: "center", justifyContent: "center" }),
+  label: { gridColumn: "1 / -1", background: "#fff", borderTop: "1px solid #edf0f2", padding: "8px 10px 4px", fontSize: 15, fontWeight: 700, color: "#18212b" },
+  cell: (tint) => ({ background: tint, padding: "3px 3px 6px", display: "flex", alignItems: "center", minWidth: 0 }),
+  trigger: (ink, active) => ({ appearance: "none", width: "100%", minWidth: 0, minHeight: 54, padding: "2px", display: "flex", alignItems: "center", justifyContent: "center", background: "#fff", color: active ? ink : "#475569", border: `1.5px solid ${active ? ink : "#cdd3d8"}`, borderRadius: 10, fontSize: 15, lineHeight: 1.2, fontWeight: active ? 700 : 500, fontFamily: "inherit", cursor: "pointer", textAlign: "center", overflowWrap: "anywhere" }),
   pop: { position: "fixed", zIndex: 50, background: "#fff", border: "1px solid #cdd3d8", borderRadius: 10, boxShadow: "0 8px 24px rgba(15,23,42,0.18)", padding: 4, maxHeight: 280, overflowY: "auto", minWidth: 170 },
   opt: { display: "flex", alignItems: "center", gap: 8, width: "100%", appearance: "none", background: "transparent", border: 0, padding: "8px 10px", fontSize: 14, color: "#18212b", cursor: "pointer", fontFamily: "inherit", textAlign: "left", borderRadius: 6 },
   part: { fontSize: 13, fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase", color: "#334155", margin: "18px 0 8px" },
@@ -206,7 +205,6 @@ export default function MealPreferencesSection() {
           <h4 style={{ ...g.part, marginTop: 4 }}>Mealtime preferences</h4>
           <div style={g.wrap} data-testid="preference-matrix">
             <div style={g.grid(meals.length)}>
-              <div style={{ ...g.corner, borderBottom: "1px solid #edf0f2" }} />
               {meals.map((m) => (
                 <div key={m.key} style={g.head(TONES[m.key]?.ink || "#334155")} data-testid={`head-${m.key}`}>
                   {m.label}
@@ -214,6 +212,7 @@ export default function MealPreferencesSection() {
               ))}
               {rows.map((row) => (
                 <React.Fragment key={row.key}>
+                  {/* The row's name sits on its own line above its four buttons. */}
                   <div style={g.label}>{row.label}</div>
                   {meals.map((m) => {
                     const tone = TONES[m.key] || { ink: "#334155", tint: "#f8fafc" };
