@@ -894,6 +894,15 @@ export const getConnectsHome = ({ window: win = null, date = null } = {}) => {
   if (date) q.set("date", date);
   return get(`/api/consumer/connects/home?${q.toString()}`);
 };
+/** R-027: Who's Available, View all: everyone with a vibe for this day + meal, with details. */
+export const getWhosAvailableAll = ({ window: win = null, date = null } = {}) => {
+  const q = new URLSearchParams();
+  const tz = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "";
+  if (tz) q.set("tz", tz);
+  if (win) q.set("window", win);
+  if (date) q.set("date", date);
+  return get(`/api/consumer/connects/whos-available?${q.toString()}`);
+};
 /** R-027 addendum: Meet Someone New, non-Connects open to sharing a meal for this day + meal (server decides who). */
 export const getMeetSomeoneNew = ({ window: win = null, date = null } = {}) => {
   const q = new URLSearchParams();

@@ -246,6 +246,7 @@ import FeedTodayPage from "./pages/consumer/feed/FeedTodayPage.jsx";
 import FeedConnectsPage from "./pages/consumer/feed/FeedConnectsPage.jsx";
 import FeedConnectsDashboardPage from "./pages/consumer/feed/FeedConnectsDashboardPage.jsx";
 import FeedMeetSomeoneNewPage from "./pages/consumer/feed/FeedMeetSomeoneNewPage.jsx";
+import FeedWhosAvailablePage from "./pages/consumer/feed/FeedWhosAvailablePage.jsx";
 import FeedMyConnectsPage from "./pages/consumer/feed/FeedMyConnectsPage.jsx";
 import FeedConnectsEatingPage from "./pages/consumer/feed/FeedConnectsEatingPage.jsx";
 import FeedPeopleYouMayKnowPage from "./pages/consumer/feed/FeedPeopleYouMayKnowPage.jsx";
@@ -896,6 +897,7 @@ function AppShell({ easyMenu, crmHost, venuesHost }) {
           <Route path="connects/all" element={<FeedConnectsPage />} />
           <Route path="connects/my" element={<FeedMyConnectsPage />} />
           <Route path="connects/meet-new" element={<FeedMeetSomeoneNewPage />} />
+          <Route path="connects/available" element={<FeedWhosAvailablePage />} />
           <Route path="connects/eating" element={<FeedConnectsEatingPage />} />
           <Route path="connects/may-know" element={<FeedPeopleYouMayKnowPage />} />
           <Route path="search" element={<FeedSearchPage />} />

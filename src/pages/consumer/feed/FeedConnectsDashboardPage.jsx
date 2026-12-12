@@ -15,7 +15,7 @@ import { getConnectsHome } from "../../../lib/consumerApi.js";
 import { FEED_SHELL_LOGIN_PATH } from "../../../lib/feedShellLinks.js";
 import { useFeedShellDesktop } from "../../../lib/useFeedShellDesktop.js";
 import FeedConnectsPage from "./FeedConnectsPage.jsx";
-import CardPager from "./CardPager.jsx";
+import AvailableCard from "./AvailableCard.jsx";
 import { C, COMPACT_CSS, downFor, EMPTY_AVAILABLE, MEALS, eatingHeadline, sharedStyles as styles } from "./connectsShared.js";
 import SocialPlanActionButton from "../myMenuply/SocialPlanActionButton.jsx";
 
@@ -23,6 +23,8 @@ const GREEN = "#1f9d3a";
 const GREEN_DARK = "#17852f";
 const PANEL = "#ecf8ea";
 const BUTTON = "#d9f0d4";
+/** Cards on the dashboard (3 x 2); everyone else is on View all. */
+const SHOWN = 6;
 const mealOf = (key) => MEALS.find((m) => m.key === key) || MEALS[1];
 const vibeOn = (status) => status && status !== "none" && status !== "paused";
 
@@ -149,9 +151,14 @@ export default function FeedConnectsDashboardPage() {
             <h2 style={styles.panelTitle}>Who&apos;s Available</h2>
             <span style={{ ...styles.count, background: tint.color }} data-testid="whos-available-count" aria-label={`${wa.count} with a vibe on`}>{wa.count}</span>
           </div>
+          {wa.count > SHOWN ? (
+            <Link to={`/feed/connects/available?${new URLSearchParams({ meal: shownMeal || "", ...(day ? { day } : {}) }).toString()}`} style={{ ...styles.seeAll, color: tint.color }} data-testid="whos-available-all">View all ›</Link>
+          ) : null}
         </div>
         {wa.people.length ? (
-          <CardPager people={wa.people} tint={tint} />
+          <div style={styles.grid} className="wa-grid">
+            {wa.people.slice(0, SHOWN).map((p) => <AvailableCard key={p.user_id} p={p} tint={tint} />)}
+          </div>
         ) : (
           <p style={styles.empty} data-testid="whos-available-empty">{EMPTY_AVAILABLE}</p>
         )}

@@ -12,6 +12,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
 let home;
 let meet;
+let all;
 let homeFails = false;
 const HOME = () => ({
   ok: true,
@@ -37,6 +38,7 @@ vi.mock("../../../../lib/consumerApi.js", () => ({
     return home;
   }),
   getMeetSomeoneNew: vi.fn(async () => meet),
+  getWhosAvailableAll: vi.fn(async () => all),
   listConnections: async () => ({ accepted: [], pending_incoming: [], pending_outgoing: [] }),
   acceptConnection: vi.fn(),
   declineConnection: vi.fn(),
@@ -47,6 +49,7 @@ import FeedConnectsDashboardPage from "../FeedConnectsDashboardPage.jsx";
 import FeedMyConnectsPage from "../FeedMyConnectsPage.jsx";
 import { MY_CONNECTS_ROWS } from "../connectsShared.js";
 import FeedMeetSomeoneNewPage from "../FeedMeetSomeoneNewPage.jsx";
+import FeedWhosAvailablePage from "../FeedWhosAvailablePage.jsx";
 
 const Where = () => <span data-testid="where">{useLocation().pathname + useLocation().search}</span>;
 const app = (path = "/feed/connects") =>
@@ -56,6 +59,7 @@ const app = (path = "/feed/connects") =>
         <Route path="/feed/connects" element={<FeedConnectsDashboardPage />} />
         <Route path="/feed/connects/my" element={<FeedMyConnectsPage />} />
         <Route path="/feed/connects/meet-new" element={<FeedMeetSomeoneNewPage />} />
+        <Route path="/feed/connects/available" element={<FeedWhosAvailablePage />} />
         <Route path="*" element={<Where />} />
       </Routes>
       <Where />
@@ -140,23 +144,49 @@ describe("Connects dashboard (website)", () => {
     const panel = await screen.findByTestId("meet-new-panel");
     expect(panel.style.background).toBe("rgb(231, 238, 252)"); // Dinner soft
   });
-  it("Who's Available is a swipe pager: six per page, dots, prev/next; no 'See all' anywhere; the eating section says More; the late tab reads Late night", async () => {
+  it("Who's Available: first six + View all (carrying meal); no 'See all'; the eating section says More; the late tab reads Late night", async () => {
     home.whos_available = {
       count: 100,
-      people: Array.from({ length: 14 }, (_, i) => ({ user_id: 100 + i, name: `Pat${i}`, short_name: `Pat${i}`, kind: "custom", label: "Boba run", short_label: "Boba run" })),
+      people: Array.from({ length: 8 }, (_, i) => ({ user_id: 100 + i, name: `Pat${i}`, short_name: `Pat${i}`, kind: "custom", label: "Boba run", short_label: "Boba run" })),
     };
     app();
-    expect(await screen.findByTestId("whos-available-pager")).toBeTruthy();
-    expect(screen.getByTestId("whos-available-count").textContent).toBe("100"); // the total, not 14
-    for (const i of [0, 1, 2]) expect(screen.getByTestId(`whos-available-dot-${i}`)).toBeTruthy(); // 14 people = 3 pages
-    expect(screen.getByTestId("whos-available-pager").getAttribute("aria-label")).toBe("Connects with a vibe, page 1 of 3");
-    expect(screen.getByTestId("whos-available-prev").disabled).toBe(true);
-    expect(screen.getByTestId("whos-available-next").disabled).toBe(false);
-    fireEvent.click(screen.getByTestId("whos-available-next"));
-    await waitFor(() => expect(screen.getByTestId("whos-available-pager").getAttribute("aria-label")).toBe("Connects with a vibe, page 2 of 3"));
+    expect((await screen.findByTestId("whos-available-all")).getAttribute("href")).toBe("/feed/connects/available?meal=lunch");
+    expect(screen.getByTestId("whos-available-count").textContent).toBe("100"); // the total, not the cards
+    expect(screen.getByTestId("whos-available-105")).toBeTruthy();
+    expect(screen.queryByTestId("whos-available-106")).toBeNull();
+    expect(screen.queryByTestId("whos-available-pager")).toBeNull();
     expect(document.body.textContent).not.toMatch(/See all/i);
-    expect(screen.queryByTestId("whos-available-all")).toBeNull();
     expect(screen.getByTestId("connects-meals-late").textContent).toBe("Late night");
+  });
+  it("a card with an empty short label (just down for this meal) is the profile alone; six or fewer has no View all", async () => {
+    home.whos_available = { count: 1, people: [{ user_id: 4, name: "Kevin", short_name: "Kevin", kind: "up_for", label: "Down for lunch", short_label: "" }] };
+    app();
+    expect((await screen.findByTestId("whos-available-4")).getAttribute("href")).toBe("/account/connections/4");
+    expect(screen.queryByTestId("whos-available-vibe-4")).toBeNull();
+    expect(screen.queryByTestId("whos-available-all")).toBeNull();
+  });
+  it("View all page: everyone with details; On the Way links the restaurant and its address; plain statuses are the profile alone; Show more", async () => {
+    all = {
+      ok: true,
+      window: { key: "lunch" },
+      whos_available: {
+        count: 33,
+        people: [
+          { user_id: 8, name: "Marcus", kind: "on_the_way", label: "OTW", short_label: "OTW", on_the_way: { id: 5, restaurant_id: 77, restaurant_name: "Casa Verde", item_name: "Birria", address: "1 Main St, Los Angeles, CA", join: "ask" } },
+          { user_id: 9, name: "Kevin", kind: "up_for", label: "Down for lunch", short_label: "" },
+          ...Array.from({ length: 31 }, (_, i) => ({ user_id: 200 + i, name: `Pat${i}`, kind: "custom", label: "Boba run", short_label: "Boba run" })),
+        ],
+      },
+    };
+    app("/feed/connects/available?meal=lunch");
+    expect((await screen.findByTestId("who-available-heading")).textContent).toContain("33");
+    expect(screen.getByTestId("otw-place-5").getAttribute("href")).toBe("/restaurants/77");
+    expect(screen.getByTestId("who-available-address-8").getAttribute("href")).toContain("google.com/maps");
+    expect(screen.queryByTestId("who-available-vibe-9")).toBeNull();
+    expect(screen.getByTestId("who-available-profile-9").getAttribute("href")).toBe("/account/connections/9");
+    expect(screen.queryByTestId("who-available-row-230")).toBeNull();
+    fireEvent.click(screen.getByTestId("who-available-more"));
+    expect(screen.getByTestId("who-available-row-230")).toBeTruthy();
   });
   it("My Vibe shows the smiling face while a vibe is on", async () => {
     home.tiles.availability = { status: "vibe", line: "Boba run" };

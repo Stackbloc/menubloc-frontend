@@ -62,12 +62,6 @@ export const sharedStyles = {
   count: { minWidth: 30, height: 30, borderRadius: 15, background: GREEN_DARK, color: "#fff", fontSize: 16, fontWeight: 800, display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "0 8px", boxSizing: "border-box" },
   seeAll: { color: GREEN, fontSize: 15, fontWeight: 700, textDecoration: "none", minHeight: 44, display: "inline-flex", alignItems: "center" },
   grid: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 12 },
-  pager: { display: "flex", overflowX: "auto", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch" },
-  pagerPage: { flex: "0 0 100%", scrollSnapAlign: "start", minWidth: 0, boxSizing: "border-box" },
-  dots: { display: "flex", justifyContent: "center", alignItems: "center", gap: 8, marginTop: 14, minHeight: 28 },
-  pagerDot: { width: 8, height: 8, borderRadius: 4, border: "none", padding: 0, cursor: "pointer" },
-  pageText: { fontSize: 13, fontWeight: 700 },
-  pagerBtn: { background: "none", border: "none", fontSize: 22, lineHeight: "22px", width: 32, height: 32, cursor: "pointer", fontWeight: 700 },
   // Identical cards: fixed height, two single-line rows with real space between them. The whole card is one link.
   card: { boxSizing: "border-box", height: 96, background: "#fff", borderRadius: 12, padding: "14px 10px", display: "flex", flexDirection: "column", justifyContent: "space-between", minWidth: 0, textDecoration: "none", color: C.ink },
   line: { display: "flex", alignItems: "center", gap: 5, minWidth: 0, minHeight: 26 },
@@ -113,6 +107,3 @@ export const COMPACT_CSS = `
   .wa-line { gap: 3px !important; }
   .wa-fit { --wa-min: 11.5; }
 }`;
-
-/** Hides the pager's scrollbar (it is a swipe / button pager). */
-export const PAGER_CSS = `.wa-pager { scrollbar-width: none; } .wa-pager::-webkit-scrollbar { display: none; }`;
