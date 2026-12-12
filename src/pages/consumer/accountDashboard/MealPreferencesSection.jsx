@@ -201,7 +201,7 @@ export default function MealPreferencesSection() {
       id="meal-preferences"
       title="Customize Today"
       summary={summary}
-      description="Choose what you want at each time of day. Today shows matches first, then other ideas."
+      description="Choose what you want at each time of day. Today shows only the restaurant types you choose, with cuisine and price matches first."
       editing={editing}
       onEdit={() => setEditing(true)}
       onDone={() => {
