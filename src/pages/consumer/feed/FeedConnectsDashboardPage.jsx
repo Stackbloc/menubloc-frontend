@@ -179,7 +179,9 @@ export default function FeedConnectsDashboardPage() {
                 <span style={styles.muted}>{[mealOf(mealKeyOfTime(p.time) || shownMeal).label, p.date === data.days?.[0]?.date ? "Today" : p.date].filter(Boolean).join(" · ")}</span>
               </Link>
               {/* Join / Ask to Join: the existing plan button, so the existing participation rules apply. */}
-              <SocialPlanActionButton plan={{ source: p.source, ref: p.ref, action: p.action, href: "/account/social-plans" }} testId={`open-plan-join-${p.ref}`} />
+              <span style={styles.eatAction} data-testid={`open-plan-${p.ref}-action`}>
+                <SocialPlanActionButton plan={{ source: p.source, ref: p.ref, action: p.action, href: "/account/social-plans" }} testId={`open-plan-join-${p.ref}`} />
+              </span>
             </div>
           ))
         ) : (

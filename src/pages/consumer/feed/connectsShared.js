@@ -82,6 +82,8 @@ export const sharedStyles = {
   eatLine: { fontSize: 16, lineHeight: "21px", fontWeight: 700 },
   join: { minWidth: 76, minHeight: 40, borderRadius: 12, border: "1.5px solid", background: "#fff", fontSize: 15, fontWeight: 700, cursor: "pointer", padding: "0 12px" },
   muted: { margin: 0, fontSize: 13, color: C.muted },
+  // One fixed column for Join / Ask to Join / Requested on every eating row, so they line up (Andre 2026-12-11).
+  eatAction: { width: 112, flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "stretch", textAlign: "center" },
   meetRow: { display: "flex", alignItems: "center", gap: 12, border: `1px solid ${C.border}`, borderRadius: 16, padding: 14, textDecoration: "none", color: C.ink },
 };
 

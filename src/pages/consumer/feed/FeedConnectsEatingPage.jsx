@@ -10,7 +10,7 @@ import { useConsumer } from "../../../context/ConsumerContext.jsx";
 import { getConnectsHome } from "../../../lib/consumerApi.js";
 import { useFeedShellDesktop } from "../../../lib/useFeedShellDesktop.js";
 import SocialPlanActionButton from "../myMenuply/SocialPlanActionButton.jsx";
-import { eatingHeadline } from "./connectsShared.js";
+import { eatingHeadline, sharedStyles } from "./connectsShared.js";
 
 export default function FeedConnectsEatingPage() {
   const { isAuthenticated } = useConsumer();
@@ -41,7 +41,9 @@ export default function FeedConnectsEatingPage() {
             <span style={styles.line}>{eatingHeadline(p)}</span>
             <span style={styles.muted}>{[p.time, p.date].filter(Boolean).join(" · ")}</span>
           </span>
-          <SocialPlanActionButton plan={{ source: p.source, ref: p.ref, action: p.action, href: "/account/social-plans" }} testId={`eating-${p.ref}-action`} />
+          <span style={sharedStyles.eatAction}>
+            <SocialPlanActionButton plan={{ source: p.source, ref: p.ref, action: p.action, href: "/account/social-plans" }} testId={`eating-${p.ref}-action`} />
+          </span>
         </div>
       ))}
     </div>
