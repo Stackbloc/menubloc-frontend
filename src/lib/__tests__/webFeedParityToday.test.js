@@ -32,10 +32,13 @@ test("Today parses the server's reply like the app", () => {
   assert.throws(() => parseToday({}));
 });
 
-test("Today meal windows: 12–4 AM opens on last night's Late night", () => {
+test("Today meal windows: tabs keep their set order; 12–4 AM still selects Late night", () => {
   const twoAm = new Date(2026, 10, 13, 2, 0);
   assert.equal(currentWindowKey(twoAm), "late");
-  assert.equal(mealTabs(twoAm)[0].key, "late");
+  for (const hour of [0, 2, 4, 8, 12, 19, 23]) {
+    assert.deepEqual(mealTabs(new Date(2026, 10, 13, hour)).map((w) => w.key), ["breakfast", "lunch", "dinner", "late"]);
+  }
+  assert.equal(mealTabs(twoAm)[3].hours, "until 4 AM");
   assert.equal(currentWindowKey(new Date(2026, 10, 13, 12, 0)), "lunch");
   assert.match(todayQuery("dinner", { lat: 1, lng: 2 }, { key: "fast", kind: "style" }, "2026-11-14"), /window=dinner&date=2026-11-14&style=fast&lat=1&lng=2/);
 });

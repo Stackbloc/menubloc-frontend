@@ -40,11 +40,13 @@ export function windowMinutes(now, w) {
   return w?.key === "late" && m < DAY_START ? m + 1440 : m;
 }
 
-/** The meal tabs, in clock order from now: 12–4 AM opens with last night's Late night. */
+/**
+ * The meal tabs, always Breakfast, Lunch, Dinner, Late night (Andre 2026-12-12: the order never follows the clock).
+ * 12–4 AM today, Late night reads "until 4 AM": last night's is still going.
+ */
 export function mealTabs(now, isToday = true) {
   if (!isToday || !lateCarry(now)) return MEAL_WINDOWS;
-  const late = MEAL_WINDOWS.find((w) => w.key === "late");
-  return [{ ...late, hours: "until 4 AM" }, ...MEAL_WINDOWS.filter((w) => w.key !== "late")];
+  return MEAL_WINDOWS.map((w) => (w.key === "late" ? { ...w, hours: "until 4 AM" } : w));
 }
 
 /** The window we're in, else the next one today, else tomorrow's breakfast. */
