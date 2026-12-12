@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useLanguage } from "../../context/LanguageContext.jsx";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useOwner } from "../../context/OwnerContext.jsx";
 import { AuthPageFrame, FormError, PasswordField, styles } from "../../components/consumer/ConsumerAuthShared.jsx";
 
@@ -10,6 +10,8 @@ export default function OwnerLogin() {
   const { t } = useLanguage();
   const { login, verify2FA, isAuthenticated, loading } = useOwner();
   const navigate = useNavigate();
+  const from = useLocation().state?.from;
+  const next = from?.startsWith("/owner/held-menus") ? from : "/owner";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -17,7 +19,7 @@ export default function OwnerLogin() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  if (!loading && isAuthenticated) return <Navigate to="/owner" replace />;
+  if (!loading && isAuthenticated) return <Navigate to={next} replace />;
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -28,7 +30,7 @@ export default function OwnerLogin() {
       if (result?.two_factor_required) {
         setPending2FA(true);
       } else {
-        navigate("/owner", { replace: true });
+        navigate(next, { replace: true });
       }
     } catch {
       setError(GENERIC_ERROR);
@@ -43,7 +45,7 @@ export default function OwnerLogin() {
     setBusy(true);
     try {
       await verify2FA(code.trim());
-      navigate("/owner", { replace: true });
+      navigate(next, { replace: true });
     } catch (err) {
       const msg = err?.status === 401 ? "Invalid or expired verification code." : GENERIC_ERROR;
       setError(msg);

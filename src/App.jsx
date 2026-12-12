@@ -189,6 +189,7 @@ import OwnerErrors from "./pages/owner/OwnerErrors.jsx";
 import OwnerTechHealth from "./pages/owner/OwnerTechHealth.jsx";
 import FoodIntelligence from "./pages/owner/foodIntelligence/FoodIntelligence.jsx";
 import OwnerContentReports from "./pages/owner/OwnerContentReports.jsx";
+import OwnerHeldMenus from "./pages/owner/OwnerHeldMenus.jsx";
 import OwnerMenuDesigns from "./pages/owner/OwnerMenuDesigns.jsx";
 import OwnerMenuCleanup from "./pages/owner/OwnerMenuCleanup.jsx"; // 2026-12-06 Menu Cleanup
 import AccountDeletePage from "./pages/consumer/safety/AccountDeletePage.jsx";
@@ -440,8 +441,10 @@ export function ConsumerLegacyRedirect({ nextPath }) {
 
 function OwnerRoute({ children }) {
   const { isAuthenticated, loading } = useOwner();
+  const { pathname, search } = useLocation();
   if (loading) return <div style={{ minHeight: "100vh", background: "linear-gradient(180deg, #f7f1ea 0%, #efe5db 100%)" }} />;
-  if (!isAuthenticated) return <Navigate to="/owner/login" replace />;
+  // The held-menu email link survives signing in.
+  if (!isAuthenticated) return <Navigate to="/owner/login" replace state={{ from: `${pathname}${search}` }} />;
   return <ErrorBoundary>{children}</ErrorBoundary>;
 }
 
@@ -1243,6 +1246,7 @@ function AppShell({ easyMenu, crmHost, venuesHost }) {
         <Route path="/owner/feedback" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerFeedback /></OwnerRoute>} />
         <Route path="/owner/food-intelligence/*" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><FoodIntelligence /></OwnerRoute>} />
         <Route path="/owner/reports" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerContentReports /></OwnerRoute>} />
+        <Route path="/owner/held-menus" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerHeldMenus /></OwnerRoute>} />
         <Route path="/owner/menu-designs" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerMenuDesigns /></OwnerRoute>} />
         <Route path="/owner/menu-cleanup" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerMenuCleanup /></OwnerRoute>} />
         <Route path="/owner/support" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerSupportTickets /></OwnerRoute>} />

@@ -37,6 +37,7 @@ export const OWNER_ROUTE_SCOPES = [
   ["/owner/qr-stickers", "filter", 3],
   ["/owner/ads", "filter", 3],
   ["/owner/reports", "filter", 3],
+  ["/owner/held-menus", "filter", 3],
   ["/owner/videos", "filter", 4],
   ["/owner/bots/franchise-bot", "chain"],
   ["/owner/bots/location-bot", "chain"],

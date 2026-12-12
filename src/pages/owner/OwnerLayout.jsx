@@ -83,6 +83,7 @@ const NAV_SECTIONS_STATIC = [
       { to: "/owner/health", label: "User Experience & Technical Health" },
       { to: "/owner/errors", label: "Errors" },
       { to: "/owner/feedback", label: "Feedback" },
+      { to: "/owner/held-menus", label: "Held menus" },
       { to: "/owner/reports", label: "Reports" },
       { to: "/owner/homepage", label: "Homepage Controls" },
       { to: "/owner/deployments", label: "Deployment Operations" },
