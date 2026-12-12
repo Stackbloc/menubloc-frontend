@@ -9,7 +9,7 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MEAL_WINDOWS } from "../../../../lib/todayHome.js";
+import { MEAL_WINDOWS, todayQuery, viewedPlace } from "../../../../lib/todayHome.js";
 import { applyChoice, cellLabel, cellValues, columnTones, resetMeal, visibleRows } from "../customizeMatrixModel.js";
 
 const empty = () => ({ cuisine: [], category: [], diet: [], nutrition: [], restaurant_type: [], budget: null, distance: null, beverages_only: false, beverage_types: [], fav_dishes: true, fav_places: true });
@@ -19,8 +19,11 @@ const opt = (...labels) => labels.map((l) => ({ key: l.toLowerCase().replace(/\W
 // tests; only operational rows are ever rendered.
 const MATRIX = [
   { key: "cuisine", label: "Cuisine", control: "multi", operational: true, stored: "cuisine", options: [{ key: "american", label: "American" }, { key: "asian", label: "Asian" }, { key: "italian", label: "Italian" }] },
-  { key: "budget", label: "Budget", control: "single", operational: true, stored: "budget", options: [5, 10, 15].map((n) => ({ key: String(n), label: `$${n}` })) },
+  { key: "budget", label: "Budget", control: "single", operational: true, stored: "budget", options: [10, 15, 20].map((n) => ({ key: String(n), label: `$${n}` })) },
   { key: "restaurant_type", label: "Restaurant Type", control: "multi", operational: true, stored: "restaurant_type", options: [{ key: "full_service", label: "Table service" }, { key: "fast_food", label: "Fast food" }, { key: "cafe", label: "Café" }] },
+  { key: "fav_dishes", label: "Fav Dishes", control: "single", operational: true, stored: "fav_dishes", any_label: "Included", options: [{ key: "off", label: "Not included" }] },
+  { key: "fav_places", label: "Fav Restaurants", control: "single", operational: true, stored: "fav_places", any_label: "Included", options: [{ key: "off", label: "Not included" }] },
+  { key: "distance", label: "Max Distance", control: "single", operational: true, stored: "distance", default_key: "3", options: [1, 2, 3].map((n) => ({ key: String(n), label: `${n} miles` })) },
   { key: "food_type", label: "Food Type", control: "multi", operational: false, stored: "category", options: [] },
   { key: "meal_style", label: "Meal Style", control: "single", operational: false, options: [] },
   { key: "sugar_level", label: "Sugar Level", control: "single", operational: false, options: [] },
@@ -76,12 +79,26 @@ describe("matrix model", () => {
     expect(cellLabel({ ...empty(), budget: 12 }, row)).toBe("$12");
   });
   it("only operational rows are visible", () => {
-    expect(visibleRows({ matrix: MATRIX }).map((r) => r.key)).toEqual(["cuisine", "budget", "restaurant_type"]);
+    expect(visibleRows({ matrix: MATRIX }).map((r) => r.key)).toEqual(["cuisine", "budget", "restaurant_type", "fav_dishes", "fav_places", "distance"]);
   });
   it("Reset clears what the screen shows and keeps saved choices it does not show", () => {
     const m = resetMeal({ ...empty(), cuisine: ["asian"], budget: 10, restaurant_type: ["cafe"], distance: 3, fav_dishes: false, beverages_only: true }, visibleRows({ matrix: MATRIX }));
+    expect(m.fav_dishes).toBe(true); // Fav is on the screen: Reset returns it to Included
     expect([m.cuisine, m.budget, m.restaurant_type]).toEqual([[], null, []]);
-    expect([m.distance, m.fav_dishes, m.beverages_only]).toEqual([3, false, true]);
+    expect([m.distance, m.beverages_only]).toEqual([null, true]); // distance is on the screen (back to the default); beverages are not (kept)
+  });
+});
+
+describe("the city the diner is viewing (market for per-market defaults)", () => {
+  const store = (v) => ({ getItem: () => (v ? JSON.stringify(v) : null) });
+  it("Today's request carries the viewed city and state; nothing when unknown", () => {
+    expect(viewedPlace(store({ lat: 34, lng: -118, city: "Los Angeles", state: "ca" }))).toBe("Los Angeles, CA");
+    expect(viewedPlace(store({ lat: 34, lng: -118, city: "Los Angeles", state: "" }))).toBeNull();
+    expect(viewedPlace(store(null))).toBeNull();
+    const q = new URLSearchParams(todayQuery("lunch", null, null, null, "Los Angeles, CA"));
+    expect([q.get("city"), q.get("state")]).toEqual(["Los Angeles", "CA"]);
+    const none = new URLSearchParams(todayQuery("lunch", null, null, null, null));
+    expect([none.get("city"), none.get("state")]).toEqual([null, null]);
   });
 });
 
@@ -138,6 +155,36 @@ describe("screen", () => {
     expect((await lastSave()).dinner.restaurant_type).toEqual(["cafe", "fast_food"]);
   });
 
+  it("Fav is a matrix choice: Included by default, Not included per mealtime, and independent", async () => {
+    await open();
+    expect(cell("fav_dishes", "lunch").getByRole("button").textContent).toContain("Included");
+    fireEvent.click(cell("fav_dishes", "lunch").getByRole("button"));
+    const list = within(screen.getByRole("listbox"));
+    expect(list.getByRole("option", { name: /Included/ })).toBeTruthy();
+    fireEvent.click(list.getByRole("option", { name: /Not included/ }));
+    expect(cell("fav_dishes", "lunch").getByRole("button").textContent).toContain("Not included");
+    expect(cell("fav_dishes", "dinner").getByRole("button").textContent).toContain("Included");
+    expect(cell("fav_places", "lunch").getByRole("button").textContent).toContain("Included");
+    const sent = await lastSave();
+    expect([sent.lunch.fav_dishes, "fav_dishes" in sent.dinner, "fav_places" in sent.lunch]).toEqual([false, false, false]);
+    fireEvent.click(cell("fav_dishes", "lunch").getByRole("button"));
+    fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: /Included/ }));
+    expect(cell("fav_dishes", "lunch").getByRole("button").textContent).toContain("Included");
+  });
+
+  it("Max Distance shows the market default, Any is explicit and saved, a number is kept, Reset returns to the default", async () => {
+    await open();
+    expect(cell("distance", "lunch").getByRole("button").textContent).toContain("3 miles");
+    fireEvent.click(cell("distance", "lunch").getByRole("button"));
+    fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: /Any/ }));
+    expect(cell("distance", "lunch").getByRole("button").textContent).toContain("Any");
+    expect((await lastSave()).lunch.distance).toBe("any");
+    fireEvent.click(cell("distance", "lunch").getByRole("button"));
+    fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: /2 miles/ }));
+    expect((await lastSave(2)).lunch.distance).toBe(2);
+    expect(cell("distance", "dinner").getByRole("button").textContent).toContain("3 miles");
+  });
+
   it("Any in a multi-select clears the others", async () => {
     await open();
     fireEvent.click(cell("cuisine", "dinner").getByRole("button"));
@@ -163,7 +210,7 @@ describe("screen", () => {
   });
 
   it("Reset asks first, then clears every mealtime to Any and keeps hidden saved choices", async () => {
-    serverPrefs = withPrefs({ lunch: { ...empty(), cuisine: ["asian"], budget: 15, distance: 4, fav_places: false } });
+    serverPrefs = withPrefs({ lunch: { ...empty(), cuisine: ["asian"], budget: 15, distance: 4, fav_places: false, beverages_only: true } });
     await open();
     fireEvent.click(screen.getByText("Reset preferences"));
     expect(mockPut).not.toHaveBeenCalled();
@@ -173,7 +220,8 @@ describe("screen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
     const sent = await lastSave();
     expect([sent.lunch.cuisine, sent.lunch.budget]).toEqual([[], null]);
-    expect(sent.lunch.distance).toBe(4);
-    expect(sent.lunch.fav_places).toBe(false);
+    expect(sent.lunch.distance).toBeNull(); // Max Distance is on the screen: Reset returns it to the market default
+    expect(sent.lunch.beverages_only).toBe(true); // hidden saved choice kept
+    expect("fav_places" in sent.lunch).toBe(false); // Fav back to Included
   });
 });

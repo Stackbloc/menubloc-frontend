@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getMealPreferences, updateMealPreferences } from "../../../lib/consumerApi.js";
-import { MEAL_WINDOWS } from "../../../lib/todayHome.js";
+import { MEAL_WINDOWS, viewedPlace } from "../../../lib/todayHome.js";
 import { accountStyles as styles } from "./accountDashboardStyles.js";
 import SummaryEditSection from "./SummaryEditSection.jsx";
 import { toPayload, normalizeMeal } from "./mealPreferencesModel.js";
-import { applyChoice, cellLabel, cellOptions, cellValues, columnTones, resetAll, visibleRows } from "./customizeMatrixModel.js";
+import { anyLabel, applyChoice, cellLabel, cellOptions, cellValues, columnTones, resetAll, visibleRows } from "./customizeMatrixModel.js";
 
 // Customize Today (R-020 matrix). One screen: a matrix of preferences (rows) by mealtime (columns), then the global
 // sections. Rows and options come from the server (options.matrix), so website and app show the same thing; a row
@@ -82,7 +82,7 @@ function CellDropdown({ row, meal, mealLabel, ink, onChoose }) {
         <div ref={pop} role="listbox" aria-multiselectable={multi} aria-label={`${row.label}, ${mealLabel}`} style={{ ...g.pop, left: rect.left, top: rect.top }}>
           <button type="button" role="option" aria-selected={values.length === 0} style={g.opt} onClick={() => choose(null)}>
             <Mark on={values.length === 0} ink={ink} multi={multi} />
-            Any
+            {anyLabel(row)}
           </button>
           {options.map((o) => (
             <button key={o.key} type="button" role="option" aria-selected={values.includes(o.key)} style={g.opt} onClick={() => choose(o.key)}>
@@ -124,7 +124,7 @@ export default function MealPreferencesSection() {
 
   useEffect(() => {
     mounted.current = true;
-    getMealPreferences()
+    getMealPreferences(typeof window !== "undefined" ? viewedPlace(window.localStorage) : null)
       .then((res) => {
         if (!mounted.current) return;
         latest.current = res?.preferences || {};

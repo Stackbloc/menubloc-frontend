@@ -791,7 +791,11 @@ export const getFoodsToAvoid     = ()     => get("/api/consumer/foods-to-avoid")
 export const updateFoodsToAvoid  = (keys) => put("/api/consumer/foods-to-avoid", { foods_to_avoid: keys });
 
 // ── Mealtime Preferences (R-020) ──────────────────────────────────────────
-export const getMealPreferences    = ()      => get("/api/consumer/meal-preferences");
+export const getMealPreferences    = (place = null) => {
+  // The city the diner is viewing: the server returns that market's defaults (e.g. Max Distance).
+  const m = /^\s*(.+?)\s*,\s*([A-Za-z]{2})\s*$/.exec(place || "");
+  return get(m ? `/api/consumer/meal-preferences?city=${encodeURIComponent(m[1])}&state=${encodeURIComponent(m[2].toUpperCase())}` : "/api/consumer/meal-preferences");
+};
 export const updateMealPreferences = (prefs) => put("/api/consumer/meal-preferences", { preferences: prefs });
 
 // ── Restaurant Follows ─────────────────────────────────────────────────────

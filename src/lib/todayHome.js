@@ -12,6 +12,7 @@ import {
   postTodayYes,
 } from "./consumerApi.js";
 import { API_BASE } from "./api.js";
+import { readDetectedLocation } from "./discoveryLocationPersistence.js";
 import { getAnalyticsSessionId, getAnalyticsVisitorId, isAnalyticsStaffSession } from "./analyticsSessionId.js";
 
 const text = (v) => (typeof v === "string" && v.trim() ? v.trim() : null);
@@ -280,13 +281,27 @@ function timeZone() {
   }
 }
 
-export function todayQuery(windowKey, where, chip, day = null) {
+/** The city the diner is viewing as "City, ST" (from the detected/chosen location), or null when the state is unknown. */
+export function viewedPlace(storage) {
+  const d = readDetectedLocation(storage);
+  const city = String(d?.city || "").trim();
+  const state = String(d?.state || "").trim();
+  return city && /^[A-Za-z]{2}$/.test(state) ? `${city}, ${state.toUpperCase()}` : null;
+}
+
+export function todayQuery(windowKey, where, chip, day = null, place = null) {
   const q = new URLSearchParams({ window: windowKey });
   if (day) q.set("date", day);
   if (chip) q.set(chip.kind === "style" ? "style" : "food", chip.key);
   if (where && Number.isFinite(where.lat) && Number.isFinite(where.lng)) {
     q.set("lat", String(where.lat));
     q.set("lng", String(where.lng));
+  }
+  // The city the diner is viewing: the server sets some Customize Today defaults per market.
+  const m = /^\s*(.+?)\s*,\s*([A-Za-z]{2})\s*$/.exec(place || "");
+  if (m) {
+    q.set("city", m[1]);
+    q.set("state", m[2].toUpperCase());
   }
   const tz = timeZone();
   if (tz) q.set("tz", tz);
@@ -300,7 +315,7 @@ export const TODAY_TIMEOUT_MS = 15_000;
  * One Today read. It always ends: answered, failed, cancelled by `signal` (the diner moved to another
  * meal) or timed out. Never left pending, so the page can never be stuck on "Loading…".
  */
-export async function fetchToday(windowKey, where, chip, day = null, { signal = null, timeoutMs = TODAY_TIMEOUT_MS } = {}) {
+export async function fetchToday(windowKey, where, chip, day = null, { signal = null, timeoutMs = TODAY_TIMEOUT_MS, place = null } = {}) {
   const controller = new AbortController();
   const onOuter = () => controller.abort();
   if (signal) {
@@ -315,7 +330,7 @@ export async function fetchToday(windowKey, where, chip, day = null, { signal = 
     }, timeoutMs);
   });
   try {
-    const body = await Promise.race([getTodayHome(todayQuery(windowKey, where, chip, day), { signal: controller.signal }), gaveUp]);
+    const body = await Promise.race([getTodayHome(todayQuery(windowKey, where, chip, day, place), { signal: controller.signal }), gaveUp]);
     return parseToday(body);
   } finally {
     clearTimeout(timer);

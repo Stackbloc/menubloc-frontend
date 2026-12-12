@@ -11,19 +11,26 @@ export const visibleRows = (options) => (options?.matrix || []).filter((r) => r.
 export function cellValues(meal, row) {
   const m = normalizeMeal(meal);
   if (row.stored === "budget") return m.budget == null ? [] : [String(m.budget)];
+  // Max distance: nothing saved reads as the row's default (3 miles); "any" is an explicit choice.
+  if (row.stored === "distance") return m.distance === "any" ? [] : m.distance == null ? (row.default_key ? [String(row.default_key)] : []) : [String(m.distance)];
+  // A switch that is on by default (Fav): only "off" is a choice; Any (the default) means included.
+  if (typeof m[row.stored] === "boolean") return m[row.stored] === false ? ["off"] : [];
   return [...(m[row.stored] || [])];
 }
+
+/** What the default (nothing chosen) is called: "Any", or the row's own word (Fav rows read "Included"). */
+export const anyLabel = (row) => row.any_label || "Any";
 
 /** The options of a row for a meal; a budget the diner saved earlier (e.g. $12) stays listed so it is never dropped. */
 export function cellOptions(meal, row) {
   const own = cellValues(meal, row).filter((k) => !row.options.some((o) => o.key === k));
-  return [...row.options, ...own.map((k) => ({ key: k, label: row.stored === "budget" ? `$${k}` : k }))];
+  return [...row.options, ...own.map((k) => ({ key: k, label: row.stored === "budget" ? `$${k}` : row.stored === "distance" ? `${k} mi` : k }))];
 }
 
 /** Any / the one chosen option / "N selected". */
 export function cellLabel(meal, row) {
   const have = cellValues(meal, row);
-  if (have.length === 0) return "Any";
+  if (have.length === 0) return anyLabel(row);
   if (have.length === 1) return cellOptions(meal, row).find((o) => o.key === have[0])?.label ?? have[0];
   return `${have.length} selected`;
 }
@@ -42,6 +49,8 @@ export function toggleMulti(meal, row, key) {
 export function pickSingle(meal, row, key) {
   const m = normalizeMeal(meal);
   if (row.stored === "budget") return { ...m, budget: key === null ? null : Number(key) };
+  if (row.stored === "distance") return { ...m, distance: key === null ? "any" : Number(key) };
+  if (typeof m[row.stored] === "boolean") return { ...m, [row.stored]: key !== "off" };
   return { ...m, [row.stored]: key === null ? [] : [key] };
 }
 
@@ -52,7 +61,12 @@ export const applyChoice = (meal, row, key) => (row.control === "multi" ? toggle
  * distance, beverages, per-meal diet and nutrition) are kept: existing preferences are preserved.
  */
 export function resetMeal(meal, rows) {
-  return rows.reduce((m, row) => (row.control === "multi" ? { ...m, [row.stored]: [] } : row.stored === "budget" ? { ...m, budget: null } : { ...m, [row.stored]: [] }), normalizeMeal(meal));
+  return rows.reduce((m, row) => {
+    if (row.stored === "budget") return { ...m, budget: null };
+    if (row.stored === "distance") return { ...m, distance: null }; // back to the default
+    if (typeof m[row.stored] === "boolean") return { ...m, [row.stored]: true }; // Fav switches back to Included
+    return { ...m, [row.stored]: [] };
+  }, normalizeMeal(meal));
 }
 
 export const resetAll = (prefs, meals, rows) => Object.fromEntries(meals.map(({ key }) => [key, resetMeal(prefs?.[key], rows)]));

@@ -45,6 +45,7 @@ import {
   timeLabel,
   todayErrorMessage,
   trackTodaySponsorship,
+  viewedPlace,
 } from "../../../lib/todayHome.js";
 
 const C = {
@@ -386,7 +387,7 @@ export default function FeedTodayPage() {
     const controller = new AbortController();
     // A new request starts clean: the last meal's error is not this meal's (Today Responsiveness Contract).
     setError(null);
-    fetchToday(windowKey, where, null, day, { signal: controller.signal })
+    fetchToday(windowKey, where, null, day, { signal: controller.signal, place: viewedPlace(typeof window !== "undefined" ? window.localStorage : null) })
       .then((d) => {
         if (!alive) return;
         // A dotted later day opens on the meal with something on (Andre 2026-11-14), once per day tap.
