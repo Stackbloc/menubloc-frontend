@@ -23,7 +23,7 @@ const GREEN = "#1f9d3a";
 const GREEN_DARK = "#17852f";
 const PANEL = "#ecf8ea";
 const BUTTON = "#d9f0d4";
-/** Cards on the dashboard (3 x 2); everyone else is on View all. */
+/** Cards on the dashboard (3 x 2); everyone else is behind More. */
 const SHOWN = 6;
 const mealOf = (key) => MEALS.find((m) => m.key === key) || MEALS[1];
 const vibeOn = (status) => status && status !== "none" && status !== "paused";
@@ -149,10 +149,11 @@ export default function FeedConnectsDashboardPage() {
         <div style={styles.panelHead}>
           <div style={styles.panelTitleRow}>
             <h2 style={styles.panelTitle}>Who&apos;s Available</h2>
-            <span style={{ ...styles.count, background: tint.color }} data-testid="whos-available-count" aria-label={`${wa.count} with a vibe on`}>{wa.count}</span>
+            {/* Nobody with a vibe: no "0" box, the empty message says it (Andre 2026-12-11). */}
+            {wa.count > 0 ? <span style={{ ...styles.count, background: tint.color }} data-testid="whos-available-count" aria-label={`${wa.count} with a vibe on`}>{wa.count}</span> : null}
           </div>
           {wa.count > SHOWN ? (
-            <Link to={`/feed/connects/available?${new URLSearchParams({ meal: shownMeal || "", ...(day ? { day } : {}) }).toString()}`} style={{ ...styles.seeAll, color: tint.color }} data-testid="whos-available-all">View all ›</Link>
+            <Link to={`/feed/connects/available?${new URLSearchParams({ meal: shownMeal || "", ...(day ? { day } : {}) }).toString()}`} style={{ ...styles.seeAll, color: tint.color }} data-testid="whos-available-all">More ›</Link>
           ) : null}
         </div>
         {wa.people.length ? (

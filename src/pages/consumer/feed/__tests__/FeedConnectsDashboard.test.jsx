@@ -144,7 +144,7 @@ describe("Connects dashboard (website)", () => {
     const panel = await screen.findByTestId("meet-new-panel");
     expect(panel.style.background).toBe("rgb(231, 238, 252)"); // Dinner soft
   });
-  it("Who's Available: first six + View all (carrying meal); no 'See all'; the eating section says More; the late tab reads Late night", async () => {
+  it("Who's Available: first six + More (carrying meal); no 'See all'; the eating section says More; the late tab reads Late night", async () => {
     home.whos_available = {
       count: 100,
       people: Array.from({ length: 8 }, (_, i) => ({ user_id: 100 + i, name: `Pat${i}`, short_name: `Pat${i}`, kind: "custom", label: "Boba run", short_label: "Boba run" })),
@@ -158,7 +158,7 @@ describe("Connects dashboard (website)", () => {
     expect(document.body.textContent).not.toMatch(/See all/i);
     expect(screen.getByTestId("connects-meals-late").textContent).toBe("Late night");
   });
-  it("a card with an empty short label (just down for this meal) is the profile alone; six or fewer has no View all", async () => {
+  it("a card with an empty short label (just down for this meal) is the profile alone; six or fewer has no More link", async () => {
     home.whos_available = { count: 1, people: [{ user_id: 4, name: "Kevin", short_name: "Kevin", kind: "up_for", label: "Down for lunch", short_label: "" }] };
     app();
     expect((await screen.findByTestId("whos-available-4")).getAttribute("href")).toBe("/account/connections/4");
@@ -193,11 +193,11 @@ describe("Connects dashboard (website)", () => {
     app();
     expect((await screen.findByTestId("tile-availability-icon")).textContent).toContain("🙂");
   });
-  it("empty: nobody with a vibe → the message and a 0 badge", async () => {
+  it("empty: nobody with a vibe → the message only, no 0 badge", async () => {
     home.whos_available = { count: 0, people: [] };
     app();
     expect((await screen.findByTestId("whos-available-empty")).textContent).toContain("No Connects have set a vibe for this mealtime yet.");
-    expect(screen.getByTestId("whos-available-count").textContent).toContain("0");
+    expect(screen.queryByTestId("whos-available-count")).toBeNull();
   });
   it("What Your Connects Are Eating: headline per design, Join (existing button), See all", async () => {
     app();
