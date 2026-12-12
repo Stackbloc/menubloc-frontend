@@ -229,7 +229,7 @@ describe("Meet Someone New (website)", () => {
   it("empty state message; the row stays", async () => {
     meet = { ok: true, count: 0, people: [] };
     app("/feed/connects/meet-new?meal=lunch");
-    expect((await screen.findByTestId("meet-new-empty")).textContent).toContain("No new people are available for this mealtime yet.");
+    expect((await screen.findByTestId("meet-new-empty")).textContent).toContain("No new people are available right now.");
   });
 });
 

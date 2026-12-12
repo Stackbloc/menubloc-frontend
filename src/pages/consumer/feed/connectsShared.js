@@ -6,7 +6,7 @@ export const MEALS = [
   { key: "late", label: "Late night", color: "#6b2bc9", soft: "#f1eafd" },
 ];
 export const EMPTY_AVAILABLE = "No Connects have set a vibe for this mealtime yet.";
-export const EMPTY_MEET_NEW = "No new people are available for this mealtime yet.";
+export const EMPTY_MEET_NEW = "No new people are available right now.";
 export const C = { accent: "#0f7a24", ink: "#111613", text: "#111613", muted: "#5c665f", border: "#e1e6e1", surface: "#f5f7f4", bg: "#ffffff", blue: "#2563EB" };
 export const VIBE_EMOJI = { hungry: "🍽️", up_for: "🕒", feeling_social: "😊", custom: "💬", treat_me: "😋", my_treat: "🎁", on_the_way: "🚶" };
 
