@@ -80,6 +80,28 @@ export default function ConsumerNotificationsPage() {
                   }}
                   onClick={() => onOpen(n)}
                 >
+                  {n.invite_expired ? (
+                    <span
+                      data-testid="notification-expired-stamp"
+                      style={{
+                        float: "right",
+                        transform: "rotate(-8deg)",
+                        border: "2px solid #b91c1c",
+                        borderRadius: 4,
+                        color: "#b91c1c",
+                        padding: "1px 8px",
+                        marginLeft: 8,
+                        fontSize: 13,
+                        fontWeight: 900,
+                        letterSpacing: 2,
+                        textTransform: "uppercase",
+                        opacity: 0.85,
+                        fontFamily: "Impact, 'Arial Black', system-ui, sans-serif",
+                      }}
+                    >
+                      Expired
+                    </span>
+                  ) : null}
                   <strong>{n.title}</strong>
                   {n.body ? <div style={styles.body}>{n.body}</div> : null}
                   <div style={styles.time}>

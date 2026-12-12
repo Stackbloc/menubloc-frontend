@@ -178,6 +178,8 @@ export default function EatInvitationPage() {
   const { isAuthenticated } = useConsumer();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // 404 (invite gone) or 410 (expired): show the EXPIRED stamp instead of a raw error.
+  const [expiredGone, setExpiredGone] = useState(false);
   const [invitation, setInvitation] = useState(null);
   const [openInvite, setOpenInvite] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -203,6 +205,7 @@ export default function EatInvitationPage() {
     let cancelled = false;
     setLoading(true);
     setError("");
+    setExpiredGone(false);
     const guestKey = getOrganizerGuestKeyForToken(token);
     fetchPublicEatInvitation(token, { guestKey })
       .then((data) => {
@@ -224,6 +227,8 @@ export default function EatInvitationPage() {
       })
       .catch((err) => {
         if (!cancelled) {
+          const st = Number(err?.status);
+          setExpiredGone(st === 404 || st === 410 || /not found|does not exist|expired/i.test(err?.message || ""));
           setError(err?.message || "Invitation not found");
           setInvitation(null);
         }
@@ -652,7 +657,35 @@ export default function EatInvitationPage() {
           <div style={{ marginTop: 16, fontSize: 14, color: "#78716c" }}>Loading invitation…</div>
         ) : null}
 
-        {error && !invitation ? (
+        {expiredGone && !invitation && !loading ? (
+          <div data-testid="invite-expired-stamp-wrap" style={{ margin: "28px 0 8px", textAlign: "center" }}>
+            <div
+              data-testid="invite-expired-stamp"
+              role="status"
+              style={{
+                display: "inline-block",
+                transform: "rotate(-8deg)",
+                border: "4px solid #b91c1c",
+                borderRadius: 8,
+                outline: "2px solid #b91c1c",
+                outlineOffset: 3,
+                color: "#b91c1c",
+                padding: "6px 22px",
+                fontSize: 34,
+                fontWeight: 900,
+                letterSpacing: 4,
+                textTransform: "uppercase",
+                opacity: 0.85,
+                fontFamily: "Impact, 'Arial Black', system-ui, sans-serif",
+              }}
+            >
+              Expired
+            </div>
+            <div style={{ marginTop: 14, fontSize: 14, color: "#57534e" }}>This invite is no longer available.</div>
+          </div>
+        ) : null}
+
+        {error && !invitation && !expiredGone ? (
           <div role="alert" style={{ marginTop: 16, color: "#b91c1c", fontSize: 14 }}>
             {error}
             {!isAuthenticated ? (
