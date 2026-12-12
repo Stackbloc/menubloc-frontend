@@ -118,3 +118,48 @@ test("mixed accept lists are split into photos and documents", () => {
 test("a failed or in-flight Menubot upload never drops newer picks", () => {
   assert.match(read("src/pages/owner/OwnerKnowledgeBot.jsx"), /setFiles\(\(prev\) => prev\.filter\(\(f\) => !saved\.has\(f\)\)\)/);
 });
+
+/* ── Menu uploads, every role (File Picker Contract, extended 2026-12-11) ───────────────── */
+
+// Every screen that uploads a menu, and the shared piece it must use.
+const MENU_UPLOAD_SCREENS = {
+  "src/pages/MenuCapturePage.jsx": /<MenuPagePicker\b/, // diners
+  "src/pages/PdfUploadPage.jsx": /<MenuPagePicker\b[\s\S]*<SelectedFileList\b|<SelectedFileList\b[\s\S]*<MenuPagePicker\b/, // restaurant signup, operator
+  "src/pages/SpreadsheetUploadPage.jsx": /<SelectedFileList\b/,
+  "src/pages/RestaurantProfile.jsx": /<OwnerFilePicker\b/,
+  "src/pages/operator/OperatorMenuCameraUpload.jsx": /<SelectedFileList\b/,
+  "src/pages/owner/OwnerMenuCreateWorkspace.jsx": /<SelectedFileList\b/,
+  "src/pages/owner/OwnerMenuEditorPage.jsx": /<OwnerFilePicker\b/,
+  "src/pages/owner/OwnerKnowledgeBot.jsx": /<OwnerFilePicker\b/, // Menubot
+};
+
+const MENU_UPLOAD_CALL =
+  /submitOwnerMenuFilePdf\(|uploadMenuCameraPage\(|\/uploads\/menu-session\/|capture-session\/[^`"']*\/page|\/menu-upload\/(pdf|spreadsheet)|\/menus\/parse-file/;
+
+function sources(dir) {
+  return fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((e) => {
+    const rel = `${dir}/${e.name}`;
+    if (e.isDirectory()) return e.name === "__tests__" ? [] : sources(rel);
+    return /\.jsx?$/.test(e.name) && !/\.test\./.test(e.name) ? [rel] : [];
+  });
+}
+
+test("a new menu upload screen must be registered here", () => {
+  for (const rel of [...sources("src/pages"), ...sources("src/components")]) {
+    if (MENU_UPLOAD_CALL.test(read(rel))) assert.ok(MENU_UPLOAD_SCREENS[rel], `${rel} uploads a menu but is not registered`);
+  }
+});
+
+test("every menu upload screen uses the shared picker pieces", () => {
+  for (const [rel, piece] of Object.entries(MENU_UPLOAD_SCREENS)) assert.match(read(rel), piece, rel);
+});
+
+test("no menu upload screen takes a single file or forces the camera", () => {
+  for (const rel of Object.keys(MENU_UPLOAD_SCREENS)) {
+    const tags = rawInputs(read(rel)).filter((t) => !/onRestaurantInfoChange|setNewFile/.test(t));
+    for (const tag of tags) {
+      assert.match(tag, /\smultiple\b/, `${rel}: ${tag}`);
+      assert.doesNotMatch(tag, /\scapture=/, `${rel}: ${tag}`);
+    }
+  }
+});

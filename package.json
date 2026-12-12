@@ -17,7 +17,7 @@
     "test": "node test/siteFooterNavigationContract.test.js && npm run test:file-picker-contract && npm run test:location-contract && node --test tests/*.test.js test/manualMenuEntryModel.test.cjs && npx vitest run src/pages/__tests__/ManualMenuEntryPage.test.jsx && npm run test:today-responsiveness && npm run test:restaurant-context && npm run verify:geo-routes && npm run verify:discovery-state-and-chip-rails",
     "test:restaurant-context": "npx vitest run src/pages/owner/__tests__/OwnerRestaurantContext.test.jsx src/pages/owner/__tests__/OwnerMenuCleanup.test.jsx",
     "test:today-responsiveness": "npx vitest run src/pages/consumer/feed/__tests__/FeedTodayResponsiveness.test.jsx src/pages/consumer/feed/__tests__/FeedTodayPlanState.test.jsx",
-    "test:file-picker-contract": "node --test test/ownerFilePickerContract.test.js test/ownerMenuUploadAccumulateFilesContract.test.js",
+    "test:file-picker-contract": "node --test test/ownerFilePickerContract.test.js test/ownerMenuUploadAccumulateFilesContract.test.js && vitest run src/pages/__tests__/MenuUploadMultiSelect.test.jsx",
     "test:location-contract": "node --test test/detectedLocationPersistenceContract.test.js",
     "test:menu-experience-contract": "node test/menuPurchaseWaiterHintContract.test.js && node test/consumerPreferenceFilterContract.test.js && node test/menuCatalogBrowsePreferences.test.js",
     "test:data-attribution-contract": "node --test test/aboutDataAttributionContract.test.js",

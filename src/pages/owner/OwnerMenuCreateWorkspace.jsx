@@ -11,6 +11,8 @@ import OwnerProfileManager from "./OwnerProfileManager.jsx";
 import OwnerRestaurantDealsPanel from "./OwnerRestaurantDealsPanel.jsx";
 import OwnerRestaurantReservationsPanel from "./OwnerRestaurantReservationsPanel.jsx";
 import OwnerRestaurantEventsPanel from "./OwnerRestaurantEventsPanel.jsx";
+import { SelectedFileList } from "../../components/files/OwnerFilePicker.jsx";
+import { moveFile } from "../../lib/ownerFileSelection.js";
 import {
   BusinessTypeConvertPanel,
   BusinessTypeCreateField,
@@ -2127,49 +2129,11 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
                 Clear all
               </button>
             </div>
-            <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
-              {files.map((f, idx) => (
-                <li
-                  key={`${ownerUploadFileKey(f)}-${idx}`}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 10,
-                    padding: "8px 10px",
-                    borderRadius: 9,
-                    border: `1px solid ${OWNER_COLORS.line}`,
-                    background: "#fff",
-                    fontSize: 12,
-                  }}
-                >
-                  <span style={{ color: OWNER_COLORS.ink, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }}>
-                    {f.name}
-                    <span style={{ color: OWNER_COLORS.muted, fontWeight: 500 }}> · {formatOwnerUploadBytes(f.size)}</span>
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${f.name}`}
-                    onClick={() => setFiles((prev) => prev.filter((_, i) => i !== idx))}
-                    style={{
-                      flexShrink: 0,
-                      border: `1px solid ${OWNER_COLORS.line}`,
-                      background: "#fff",
-                      color: OWNER_COLORS.muted,
-                      borderRadius: 8,
-                      padding: "4px 8px",
-                      fontSize: 11,
-                      fontWeight: 700,
-                      cursor: "pointer",
-                      fontFamily: "inherit",
-                    }}
-                    data-testid="owner-menu-upload-remove-file"
-                  >
-                    Remove
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <SelectedFileList
+              files={files}
+              onRemove={(idx) => setFiles((prev) => prev.filter((_, i) => i !== idx))}
+              onMove={(from, to) => setFiles((prev) => moveFile(prev, from, to))}
+            />
             <div style={{ marginTop: 8, fontSize: 12, color: OWNER_COLORS.muted }}>
               Need more pages? Use Photos again to append, or add a PDF, then{" "}
               {selectedMenuNeedsContent ? "Upload & Parse" : "Update OCR"}.

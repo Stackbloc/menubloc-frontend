@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useLanguage } from "../context/LanguageContext.jsx";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { HomeButton } from "../components/NavButton.jsx";
+import OwnerFilePicker from "../components/files/OwnerFilePicker.jsx";
 
 const API = (import.meta.env.VITE_API_BASE_URL || "http://localhost:3001").replace(/\/$/, "");
 
@@ -83,7 +84,7 @@ export default function RestaurantProfile() {
       .catch(() => {});
   }, [routeId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [file, setFile] = useState(null);
+  const [menuFiles, setMenuFiles] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [uploadErr, setUploadErr] = useState("");
   const [uploadOk, setUploadOk] = useState(false);
@@ -157,33 +158,36 @@ export default function RestaurantProfile() {
       setUploadErr("Save your restaurant profile first.");
       return;
     }
-    if (!file) {
+    if (!menuFiles.length) {
       setUploadErr("Choose a PDF file first.");
       return;
     }
 
     setUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("restaurant_id", String(restaurantId));
+    // One request per PDF. A failed file stays selected and is named.
+    const failed = [];
+    for (const file of menuFiles) {
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("restaurant_id", String(restaurantId));
 
-      const res = await fetch(`${API}/menus/parse-file`, {
-        method: "POST",
-        body: fd,
-        credentials: "include",
-      });
+        const res = await fetch(`${API}/menus/parse-file`, {
+          method: "POST",
+          body: fd,
+          credentials: "include",
+        });
 
-      const json = await res.json().catch(() => null);
-      if (!res.ok || !json?.ok) throw new Error(json?.error || json?.detail || `HTTP ${res.status}`);
-
-      setUploadOk(true);
-    } catch (err) {
-      setUploadOk(false);
-      setUploadErr(err?.message || "Upload failed.");
-    } finally {
-      setUploading(false);
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json?.ok) throw new Error(json?.error || json?.detail || `HTTP ${res.status}`);
+      } catch (err) {
+        failed.push({ file, reason: err?.message || "Upload failed." });
+      }
     }
+    setMenuFiles(failed.map((f) => f.file));
+    setUploadOk(!failed.length);
+    setUploadErr(failed.length ? `Not uploaded: ${failed.map((f) => `${f.file.name} (${f.reason})`).join("; ")}` : "");
+    setUploading(false);
   }
 
   const styles = {
@@ -412,14 +416,15 @@ export default function RestaurantProfile() {
 
         <form onSubmit={uploadPdf} style={{ marginTop: 12 }}>
           <div style={styles.row}>
-            <input
-              type="file"
+            <OwnerFilePicker
+              files={menuFiles}
+              onChange={setMenuFiles}
               accept="application/pdf"
               disabled={!restaurantId || uploading}
-              onChange={(e) => setFile(e.target.files?.[0] || null)}
+              label="Menu PDFs"
             />
 
-            <button type="submit" style={styles.btn} disabled={!restaurantId || !file || uploading}>
+            <button type="submit" style={styles.btn} disabled={!restaurantId || !menuFiles.length || uploading}>
               {uploading ? "Uploading…" : "Upload + Parse"}
             </button>
 

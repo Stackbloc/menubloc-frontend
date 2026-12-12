@@ -29,6 +29,15 @@ export function addFiles(existing, incoming, { keyOf = fileKey, maxFiles = Infin
   return { files, duplicates, overLimit };
 }
 
+/** Menu page order: move one file from one position to another. Out-of-range moves change nothing. */
+export function moveFile(files, from, to) {
+  if (from === to || from < 0 || to < 0 || from >= files.length || to >= files.length) return files;
+  const next = [...files];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next;
+}
+
 const IMAGE_ACCEPT = /^(image\/.+|\.(jpe?g|png|webp|gif|heic|heif))$/i;
 
 /**

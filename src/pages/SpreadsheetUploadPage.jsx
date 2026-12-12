@@ -11,6 +11,8 @@ import {
   syncRestaurantOnboardingProgress,
 } from "../lib/restaurantOnboardingState.js";
 import MenuUploadCompletionNextSteps from "../components/menuUpload/MenuUploadCompletionNextSteps.jsx";
+import { SelectedFileList } from "../components/files/OwnerFilePicker.jsx";
+import { addFiles, fileKey, moveFile } from "../lib/ownerFileSelection.js";
 
 const API = (import.meta.env.VITE_API_BASE_URL || "http://localhost:3001").replace(/\/$/, "");
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -516,56 +518,48 @@ export default function SpreadsheetUploadPage() {
   } = state;
 
   const fileInputRef = useRef(null);
-  const [file, setFile] = useState(null);
+  const [csvFiles, setCsvFiles] = useState([]);
   const [isDragOver, setIsDragOver] = useState(false);
   const [fileError, setFileError] = useState("");
-  const [items, setItems] = useState(null);
-  const [warnings, setWarnings] = useState([]);
+  const items = csvFiles.flatMap((c) => c.items);
+  const warnings = csvFiles.flatMap((c) => c.warnings);
   const [uploading, setUploading] = useState(false);
   const [uploadErr, setUploadErr] = useState("");
   const [result, setResult] = useState(null);
 
   const missingState = isOperatorFlow ? !selectedRestaurant?.id : recovery.missing;
 
-  function validateAndSetFile(chosen) {
+  /** Appends every chosen CSV; rows are sent in the order the files are listed. */
+  async function addCsvFiles(list) {
+    const picked = Array.from(list || []);
+    if (!picked.length) return;
     setFileError("");
     setUploadErr("");
-    setItems(null);
-    setWarnings([]);
-
-    if (!chosen) return;
-
-    const isCsv = chosen.type === "text/csv" || chosen.name.toLowerCase().endsWith(".csv");
-    if (!isCsv) {
-      setFileError("Only CSV files are accepted. Download the template below, fill it in, and save as CSV.");
-      return;
-    }
-    if (chosen.size > MAX_FILE_BYTES) {
-      setFileError(`File is too large (${formatBytes(chosen.size)}). Maximum is 5 MB.`);
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      try {
-        const text = event.target.result;
-        const records = parseCSV(text);
-        const { items: parsed, warnings: nextWarnings } = csvToItems(records);
-
-        if (parsed.length === 0) {
-          setFileError(nextWarnings.length ? nextWarnings[0] : "No valid rows found in this file.");
-          return;
-        }
-
-        setFile(chosen);
-        setItems(parsed);
-        setWarnings(nextWarnings);
-      } catch (error) {
-        setFileError(`Could not parse CSV: ${error.message}`);
+    const problems = [];
+    const added = [];
+    for (const chosen of addFiles(csvFiles.map((c) => c.file), picked).files.slice(csvFiles.length)) {
+      const isCsv = chosen.type === "text/csv" || chosen.name.toLowerCase().endsWith(".csv");
+      if (!isCsv) {
+        problems.push(`${chosen.name}: only CSV files are accepted.`);
+        continue;
       }
-    };
-    reader.onerror = () => setFileError("Could not read the file.");
-    reader.readAsText(chosen, "utf-8");
+      if (chosen.size > MAX_FILE_BYTES) {
+        problems.push(`${chosen.name}: too large (${formatBytes(chosen.size)}). Maximum is 5 MB.`);
+        continue;
+      }
+      try {
+        const { items: parsed, warnings: nextWarnings } = csvToItems(parseCSV(await chosen.text()));
+        if (parsed.length === 0) {
+          problems.push(`${chosen.name}: ${nextWarnings[0] || "No valid rows found in this file."}`);
+          continue;
+        }
+        added.push({ file: chosen, items: parsed, warnings: nextWarnings.map((w) => `${chosen.name}: ${w}`) });
+      } catch (error) {
+        problems.push(`${chosen.name}: could not parse CSV: ${error.message}`);
+      }
+    }
+    setCsvFiles((prev) => [...prev, ...added.filter((a) => !prev.some((p) => fileKey(p.file) === fileKey(a.file)))]);
+    if (problems.length) setFileError(`Not added. ${problems.join(" ")}`);
   }
 
   function onDragOver(event) {
@@ -580,7 +574,7 @@ export default function SpreadsheetUploadPage() {
   function onDrop(event) {
     event.preventDefault();
     setIsDragOver(false);
-    validateAndSetFile(event.dataTransfer.files?.[0] || null);
+    addCsvFiles(event.dataTransfer.files);
   }
 
   function onDropZoneClick() {
@@ -588,7 +582,7 @@ export default function SpreadsheetUploadPage() {
   }
 
   function onFileChange(event) {
-    validateAndSetFile(event.target.files?.[0] || null);
+    addCsvFiles(event.target.files);
     event.target.value = "";
   }
 
@@ -753,14 +747,14 @@ export default function SpreadsheetUploadPage() {
 
       <form onSubmit={handleSubmit} noValidate>
         <div
-          style={s.dropZone(isDragOver, !!file, !!fileError)}
+          style={s.dropZone(isDragOver, csvFiles.length > 0, !!fileError)}
           onDragOver={onDragOver}
           onDragLeave={onDragLeave}
           onDrop={onDrop}
           onClick={onDropZoneClick}
           role="button"
           tabIndex={0}
-          aria-label="Click or drag to upload CSV"
+          aria-label="Click or drag to upload CSV files"
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
@@ -769,26 +763,24 @@ export default function SpreadsheetUploadPage() {
           }}
         >
           <div style={s.dropIcon}>📊</div>
-          <div style={s.dropTitle}>Upload your CSV menu file</div>
-          <div style={s.dropSub}>Drag and drop the file here or tap to browse.</div>
+          <div style={s.dropTitle}>Upload your CSV menu files</div>
+          <div style={s.dropSub}>Drag and drop one or more files here or tap to browse.</div>
           <input
             ref={fileInputRef}
             type="file"
             accept=".csv,text/csv"
+            multiple
             style={{ display: "none" }}
             onChange={onFileChange}
           />
         </div>
 
-        {file ? (
-          <div style={s.fileInfo}>
-            <span style={s.fileName}>{file.name}</span>
-            <span style={s.fileSize}>{formatBytes(file.size)}</span>
-            <button type="button" style={s.clearBtn} onClick={() => setFile(null)} aria-label="Clear selected file">
-              ×
-            </button>
-          </div>
-        ) : null}
+        <SelectedFileList
+          files={csvFiles.map((c) => c.file)}
+          disabled={uploading}
+          onRemove={(i) => setCsvFiles((prev) => prev.filter((_, j) => j !== i))}
+          onMove={(from, to) => setCsvFiles((prev) => moveFile(prev, from, to))}
+        />
 
         {fileError ? <div style={s.error}>{fileError}</div> : null}
         {uploadErr ? <div style={s.error}>{uploadErr}</div> : null}

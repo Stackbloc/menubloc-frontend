@@ -16,7 +16,9 @@ import {
   finalizeMenuCameraSession,
   API_BASE,
 } from "../../lib/operatorApi.js";
-import { convertImageFileToPdf, buildCapturePreviewUrl } from "../../lib/menuCaptureImagePdf.js";
+import { convertImageFileToPdf } from "../../lib/menuCaptureImagePdf.js";
+import { SelectedFileList } from "../../components/files/OwnerFilePicker.jsx";
+import { moveFile } from "../../lib/ownerFileSelection.js";
 
 const FONT = "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial";
 
@@ -169,7 +171,6 @@ export default function OperatorMenuCameraUpload() {
   const [activePage, setActivePage] = useState(null);
   const [editItems, setEditItems] = useState([]);
   const [queuedFiles, setQueuedFiles] = useState([]);
-  const [queuePreviewUrls, setQueuePreviewUrls] = useState([]);
   const fileRef = useRef(null);
 
   const nextPageNumber = useMemo(() => {
@@ -194,14 +195,6 @@ export default function OperatorMenuCameraUpload() {
     if (!sessionId || !restaurantId) return;
     refreshSession().catch((err) => setError(err.message || "Could not load session"));
   }, [sessionId, restaurantId, refreshSession]);
-
-  useEffect(() => {
-    const urls = queuedFiles.map((file) => buildCapturePreviewUrl(file));
-    setQueuePreviewUrls(urls);
-    return () => {
-      urls.forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, [queuedFiles]);
 
   const ensureSession = async () => {
     if (sessionId) return sessionId;
@@ -554,53 +547,12 @@ export default function OperatorMenuCameraUpload() {
                 data-testid="operator-camera-upload-file-list"
                 style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 12 }}
               >
-                {queuedFiles.map((file, index) => (
-                  <div
-                    key={`${cameraUploadFileKey(file)}-${index}`}
-                    style={{
-                      display: "flex",
-                      gap: 10,
-                      alignItems: "center",
-                      padding: 8,
-                      borderRadius: 10,
-                      border: "1px solid #e2e8f0",
-                      background: "#fff",
-                    }}
-                  >
-                    {queuePreviewUrls[index] ? (
-                      <img
-                        src={queuePreviewUrls[index]}
-                        alt=""
-                        style={{ width: 48, height: 48, objectFit: "cover", borderRadius: 8, flexShrink: 0 }}
-                      />
-                    ) : null}
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontWeight: 600, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        Page {nextPageNumber + index}: {file.name}
-                      </div>
-                      <div style={{ fontSize: 11, color: "#94a3b8" }}>
-                        {Math.max(1, Math.round(file.size / 1024))} KB
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      data-testid="operator-camera-upload-remove-file"
-                      onClick={() => removeQueuedFile(index)}
-                      style={{
-                        background: "transparent",
-                        border: "none",
-                        color: "#b91c1c",
-                        fontSize: 13,
-                        fontWeight: 600,
-                        cursor: "pointer",
-                        flexShrink: 0,
-                      }}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                ))}
+                <SelectedFileList
+                  files={queuedFiles}
+                  disabled={busy}
+                  onRemove={removeQueuedFile}
+                  onMove={(from, to) => setQueuedFiles((prev) => moveFile(prev, from, to))}
+                />
                 <button
                   type="button"
                   disabled={busy}

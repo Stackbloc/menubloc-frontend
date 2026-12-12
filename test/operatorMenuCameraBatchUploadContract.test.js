@@ -24,7 +24,8 @@ assert.match(src, /Uploading \$\{/);
 assert.match(src, /Reading \$\{/);
 assert.match(src, /data-testid="operator-camera-upload-file-list"/);
 assert.match(src, /data-testid="operator-camera-upload-clear-files"/);
-assert.match(src, /data-testid="operator-camera-upload-remove-file"/);
+// Remove, previews and page order come from the shared list (File Picker Contract).
+assert.match(src, /<SelectedFileList[\s\S]*?onRemove=\{removeQueuedFile\}[\s\S]*?onMove=/);
 assert.match(src, /data-testid="operator-camera-upload-and-read"/);
 assert.match(src, /Confirm this page/);
 assert.match(src, /handleFinalize/);

@@ -14,6 +14,9 @@ import {
 import { markOnboardingStage } from "../lib/operatorApi.js";
 import MenuUploadCompletionNextSteps from "../components/menuUpload/MenuUploadCompletionNextSteps.jsx";
 import { uploadHasDishes } from "../lib/ownerUploadHeld.js";
+import { convertImageFileToPdf } from "../lib/menuCaptureImagePdf.js";
+import { MenuPagePicker, SelectedFileList } from "../components/files/OwnerFilePicker.jsx";
+import { addFiles, moveFile } from "../lib/ownerFileSelection.js";
 
 const API = (import.meta.env.VITE_API_BASE_URL || "http://localhost:3001").replace(/\/$/, "");
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
@@ -484,122 +487,6 @@ function isImageFile(file) {
   return Boolean(file?.type?.startsWith("image/"));
 }
 
-async function loadImageElement(file) {
-  const objectUrl = URL.createObjectURL(file);
-
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve({ image, objectUrl });
-    image.onerror = () => reject(new Error("Could not read this image. Try a JPG, PNG, or a PDF instead."));
-    image.src = objectUrl;
-  });
-}
-
-function base64ToUint8Array(base64) {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index += 1) {
-    bytes[index] = binary.charCodeAt(index);
-  }
-  return bytes;
-}
-
-function buildSingleImagePdfBlob(jpegBytes, width, height) {
-  const encoder = new TextEncoder();
-  const parts = [];
-  const offsets = [0];
-  let length = 0;
-
-  function pushText(text) {
-    const bytes = encoder.encode(text);
-    parts.push(bytes);
-    length += bytes.length;
-  }
-
-  function pushBytes(bytes) {
-    parts.push(bytes);
-    length += bytes.length;
-  }
-
-  pushText("%PDF-1.3\n");
-
-  offsets[1] = length;
-  pushText("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-
-  offsets[2] = length;
-  pushText("2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n");
-
-  offsets[3] = length;
-  pushText(
-    `3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`
-  );
-
-  offsets[4] = length;
-  pushText(
-    `4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`
-  );
-  pushBytes(jpegBytes);
-  pushText("\nendstream\nendobj\n");
-
-  const contents = `q\n${width} 0 0 ${height} 0 0 cm\n/Im0 Do\nQ\n`;
-  offsets[5] = length;
-  pushText(`5 0 obj\n<< /Length ${contents.length} >>\nstream\n${contents}endstream\nendobj\n`);
-
-  const xrefOffset = length;
-  pushText("xref\n0 6\n0000000000 65535 f \n");
-  for (let index = 1; index <= 5; index += 1) {
-    pushText(`${String(offsets[index]).padStart(10, "0")} 00000 n \n`);
-  }
-  pushText(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
-
-  return new Blob(parts, { type: "application/pdf" });
-}
-
-async function convertImageFileToPdf(file) {
-  const { image, objectUrl } = await loadImageElement(file);
-
-  try {
-    const maxDimension = 2200;
-    const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
-    const width = Math.max(1, Math.round(image.naturalWidth * scale));
-    const height = Math.max(1, Math.round(image.naturalHeight * scale));
-
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-
-    const context = canvas.getContext("2d");
-    if (!context) {
-      throw new Error("Could not prepare your image for upload on this device.");
-    }
-
-    context.fillStyle = "#ffffff";
-    context.fillRect(0, 0, width, height);
-    context.drawImage(image, 0, 0, width, height);
-
-    const jpegDataUrl = canvas.toDataURL("image/jpeg", 0.92);
-    const base64 = jpegDataUrl.split(",")[1];
-    if (!base64) {
-      throw new Error("Could not prepare your image for upload.");
-    }
-
-    const jpegBytes = base64ToUint8Array(base64);
-    const pdfBlob = buildSingleImagePdfBlob(jpegBytes, width, height);
-    const baseName = file.name.replace(/\.[^.]+$/, "") || "menu-scan";
-
-    return new File([pdfBlob], `${baseName}.pdf`, {
-      type: "application/pdf",
-      lastModified: Date.now(),
-    });
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-  }
-}
-
-function buildPreviewUrl(file) {
-  return URL.createObjectURL(file);
-}
-
 export default function PdfUploadPage() {
   const location = useLocation();
   const nav = useNavigate();
@@ -645,10 +532,14 @@ export default function PdfUploadPage() {
   /** Same as uploadSessionId state, updated synchronously so "Finish" never uses a stale empty id. */
   const uploadSessionIdRef = useRef("");
   const ocrTimerRefs = useRef([]);
-  const ocrPageWorkRef = useRef(false);
-  const [file, setFile] = useState(null);
+  /** PDF route: every selected PDF, in the order shown. */
+  const [pdfFiles, setPdfFiles] = useState([]);
+  /** Photo route: every selected menu page, in page order. Uploaded together on Submit. */
+  const [menuFiles, setMenuFiles] = useState([]);
+  const [infoFile, setInfoFile] = useState(null);
+  /** True once pages reached the current session, so a changed selection needs a fresh session. */
+  const sessionUsedRef = useRef(false);
   const [uploadSessionId, setUploadSessionId] = useState("");
-  const [capturedPages, setCapturedPages] = useState([]);
   /**
    * Optional first step on the operator phone flow:
    *   null      – user has not chosen yet (show the choice block)
@@ -818,7 +709,10 @@ export default function PdfUploadPage() {
       uploadSessionIdRef.current = uploadSessionId;
       return uploadSessionId;
     }
+    return startUploadSession();
+  }
 
+  async function startUploadSession() {
     const formData = new FormData();
     formData.append("restaurant_id", String(restaurant_id));
     formData.append("email", email);
@@ -841,63 +735,77 @@ export default function PdfUploadPage() {
     return data.upload_session_id;
   }
 
-  async function uploadCapturedPage(imageFile, { pageRole = "menu_items" } = {}) {
-    ocrPageWorkRef.current = true;
-    clearOcrPhaseTimers();
-    setUploadErr("");
-    const pageIndex = capturedPages.length + 1;
-    setOcrActivePageNumber(pageIndex);
-    setOcrProgressPhase("uploading_photo");
+  async function uploadCapturedPage(sessionId, imageFile, pageNumber, pageRole) {
+    const pdfFile = await convertImageFileToPdf(imageFile);
+    const formData = new FormData();
+    formData.append("restaurant_id", String(restaurant_id));
+    formData.append("email", email);
+    formData.append("owner_token", owner_token);
+    formData.append("page_number", String(pageNumber));
+    formData.append("page_role", pageRole);
+    formData.append("image_file", imageFile, imageFile.name);
+    formData.append("pdf_file", pdfFile, pdfFile.name);
 
-    try {
-      const sessionId = await ensureUploadSession();
-      const pdfFile = await convertImageFileToPdf(imageFile);
-      const nextPageNumber = capturedPages.length + 1;
-
-      const formData = new FormData();
-      formData.append("restaurant_id", String(restaurant_id));
-      formData.append("email", email);
-      formData.append("owner_token", owner_token);
-      formData.append("page_number", String(nextPageNumber));
-      formData.append("page_role", pageRole);
-      formData.append("image_file", imageFile, imageFile.name);
-      formData.append("pdf_file", pdfFile, pdfFile.name);
-
-      const res = await fetch(`${API}/uploads/menu-session/${sessionId}/page`, {
-        method: "POST",
-        credentials: "include",
-        body: formData,
-      });
-      const data = await res.json().catch(() => null);
-
-      if (!res.ok || !data?.ok) {
-        const err = new Error(data?.error || `Page upload failed (${res.status})`);
-        err.status = res.status;
-        throw err;
-      }
-
-      setCapturedPages((pages) => [
-        ...pages,
-        {
-          pageNumber: data.page_number,
-          previewUrl: buildPreviewUrl(imageFile),
-          imageUrl: data.image_url,
-          ocrText: data.ocr_text || "",
-          preview: data.preview || { captured: true, accepted: true },
-          status: data.status,
-          pageRole,
-        },
-      ]);
-    } catch (error) {
-      const status = error?.status ?? error?.cause?.status;
-      setUploadErr(formatOcrFlowError(error?.message, status));
-      throw error;
-    } finally {
-      ocrPageWorkRef.current = false;
-      clearOcrPhaseTimers();
-      setOcrProgressPhase(null);
-      setOcrActivePageNumber(null);
+    const res = await fetch(`${API}/uploads/menu-session/${sessionId}/page`, {
+      method: "POST",
+      credentials: "include",
+      body: formData,
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.ok) {
+      const err = new Error(data?.error || `Page upload failed (${res.status})`);
+      err.status = res.status;
+      throw err;
     }
+  }
+
+  /** Sends every selected photo, in the order shown. Any failure stops before the menu is finished. */
+  async function uploadSelectedPages() {
+    const sessionId = sessionUsedRef.current ? await startUploadSession() : await ensureUploadSession();
+    const queue = [
+      ...(infoFile ? [{ file: infoFile, role: "restaurant_info" }] : []),
+      ...menuFiles.map((f) => ({ file: f, role: "menu_items" })),
+    ];
+    for (let i = 0; i < queue.length; i += 1) {
+      setOcrActivePageNumber(i + 1);
+      setOcrProgressPhase("uploading_photo");
+      sessionUsedRef.current = true;
+      try {
+        await uploadCapturedPage(sessionId, queue[i].file, i + 1, queue[i].role);
+      } catch (error) {
+        throw Object.assign(
+          new Error(`Photo ${queue[i].file.name} did not upload, so nothing was submitted. ${error.message}`),
+          { status: error.status }
+        );
+      }
+    }
+    setOcrActivePageNumber(null);
+    return sessionId;
+  }
+
+  /** PDF route: appends, and names anything that is not a PDF or is too large. */
+  function addPdfFiles(list) {
+    const picked = Array.from(list || []);
+    if (!picked.length) return;
+    setUploadErr("");
+    const notPdf = picked.filter((f) => !isPdfFile(f));
+    const tooBig = picked.filter((f) => isPdfFile(f) && f.size > MAX_FILE_BYTES);
+    const { files } = addFiles(pdfFiles, picked.filter((f) => isPdfFile(f) && f.size <= MAX_FILE_BYTES));
+    setPdfFiles(files);
+    setFileError(
+      [
+        notPdf.length ? `Only PDF files are accepted. Not added: ${notPdf.map((f) => f.name).join(", ")}.` : "",
+        tooBig.length ? `Too large (maximum 100 MB). Not added: ${tooBig.map((f) => f.name).join(", ")}.` : "",
+      ].filter(Boolean).join(" ")
+    );
+  }
+
+  function addDroppedPhotos(list) {
+    const picked = Array.from(list || []);
+    const images = picked.filter((f) => isImageFile(f) && f.size <= MAX_FILE_BYTES);
+    const skipped = picked.filter((f) => !images.includes(f));
+    setMenuFiles((prev) => addFiles(prev, images).files);
+    setFileError(skipped.length ? `Not added (not a photo, or too large): ${skipped.map((f) => f.name).join(", ")}.` : "");
   }
 
   function onDragOver(event) {
@@ -912,17 +820,8 @@ export default function PdfUploadPage() {
   function onDrop(event) {
     event.preventDefault();
     setIsDragOver(false);
-    const chosen = event.dataTransfer.files?.[0] || null;
-    const validation = validateChosenFile(chosen);
-    if (!validation.ok || !chosen) return;
-    if (isOcrFlow && isImageFile(chosen)) {
-      setUploading(true);
-      uploadCapturedPage(chosen)
-        .catch(() => {})
-        .finally(() => setUploading(false));
-      return;
-    }
-    setFile(chosen);
+    if (isOcrFlow) addDroppedPhotos(event.dataTransfer.files);
+    else addPdfFiles(event.dataTransfer.files);
   }
 
   function onDropZoneClick() {
@@ -930,18 +829,7 @@ export default function PdfUploadPage() {
   }
 
   function onFileChange(event) {
-    const chosen = event.target.files?.[0] || null;
-    const validation = validateChosenFile(chosen);
-    if (validation.ok && chosen) {
-      if (isOcrFlow) {
-        setUploading(true);
-        uploadCapturedPage(chosen)
-          .catch(() => {})
-          .finally(() => setUploading(false));
-      } else {
-        setFile(chosen);
-      }
-    }
+    addPdfFiles(event.target.files);
     event.target.value = "";
   }
 
@@ -949,11 +837,8 @@ export default function PdfUploadPage() {
     const chosen = event.target.files?.[0] || null;
     const validation = validateChosenFile(chosen);
     if (validation.ok && chosen) {
-      setUploading(true);
-      uploadCapturedPage(chosen, { pageRole: "restaurant_info" })
-        .then(() => setRestaurantInfoChoice("captured"))
-        .catch(() => {})
-        .finally(() => setUploading(false));
+      setInfoFile(chosen);
+      setRestaurantInfoChoice("captured");
     }
     event.target.value = "";
   }
@@ -968,19 +853,14 @@ export default function PdfUploadPage() {
       return;
     }
 
-    if (isOcrFlow && capturedPages.length > 0) {
+    if (isOcrFlow && menuFiles.length > 0) {
       setUploading(true);
-      setOcrProgressPhase("processing");
       setUploadErr("");
-      setFinishProgress({ processed: 0, total: capturedPages.length });
 
       try {
-        const sessionForFinish = String(uploadSessionIdRef.current || uploadSessionId || "").trim();
-        if (!sessionForFinish) {
-          throw new Error(
-            "Upload session is not ready yet. Wait for the photo to finish processing, or capture another page."
-          );
-        }
+        const sessionForFinish = await uploadSelectedPages();
+        setOcrProgressPhase("processing");
+        setFinishProgress({ processed: 0, total: menuFiles.length });
 
         const formData = new FormData();
         formData.append("restaurant_id", String(restaurant_id));
@@ -1071,55 +951,56 @@ export default function PdfUploadPage() {
       }
     }
 
-    if (!file) {
-      setFileError(isOcrFlow ? "Add at least one photo of a menu page (text and prices)." : "Please select a PDF file to upload.");
+    if (isOcrFlow) {
+      setFileError("Add at least one photo of a menu page (text and prices).");
       return;
     }
-
-    if (isOcrFlow) {
-      setFileError("Use the camera flow for OCR uploads. This route now submits pages only through the upload session.");
+    if (!pdfFiles.length) {
+      setFileError("Please select a PDF file to upload.");
       return;
     }
 
     setUploading(true);
+    // One request per PDF. A failed file stays selected and is named; the rest still upload.
+    let last = null;
+    let itemsFound = 0;
+    const failed = [];
+    for (const pdf of pdfFiles) {
+      try {
+        const formData = new FormData();
+        formData.append("file", pdf, pdf.name);
+        formData.append("restaurant_id", String(restaurant_id));
+        formData.append("email", email);
+        formData.append("owner_token", owner_token);
+        if (plan) formData.append("plan", plan);
 
-    try {
-      const uploadFile = isOcrFlow && isImageFile(file)
-        ? await convertImageFileToPdf(file)
-        : file;
-
-      if (uploadFile.size > MAX_FILE_BYTES) {
-        throw new Error(`Prepared upload is too large (${formatBytes(uploadFile.size)}). Try a closer crop or a smaller PDF.`);
+        const res = await fetch(`${API}/menu-upload/pdf`, {
+          method: "POST",
+          credentials: "include",
+          body: formData,
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.ok) {
+          const err = new Error(data?.error || `Upload failed (${res.status})`);
+          err.status = res.status;
+          throw err;
+        }
+        last = data;
+        itemsFound += Number(data.items_found) || 0;
+      } catch (error) {
+        failed.push({ pdf, reason: formatOcrFlowError(error.message || "", error.status) });
       }
-
-      const formData = new FormData();
-      formData.append("file", uploadFile, uploadFile.name);
-      formData.append("restaurant_id", String(restaurant_id));
-      formData.append("email", email);
-      formData.append("owner_token", owner_token);
-      if (plan) formData.append("plan", plan);
-
-      const res = await fetch(`${API}/menu-upload/pdf`, {
-        method: "POST",
-        credentials: "include",
-        body: formData,
-      });
-      const data = await res.json().catch(() => null);
-
-      if (!res.ok || !data?.ok) {
-        const err = new Error(data?.error || `Upload failed (${res.status})`);
-        err.status = res.status;
-        throw err;
-      }
-
-      setResult(data);
-    } catch (error) {
-      const raw = error.message || "";
-      const status = error?.status;
-      setUploadErr(formatOcrFlowError(raw, status));
-    } finally {
-      setUploading(false);
     }
+    setUploading(false);
+    if (failed.length) {
+      setPdfFiles(failed.map((f) => f.pdf));
+      const sent = pdfFiles.length - failed.length;
+      setUploadErr(
+        `${sent ? `${sent} of ${pdfFiles.length} PDFs were received. ` : ""}Not uploaded: ${failed.map((f) => `${f.pdf.name} (${f.reason})`).join("; ")}. Submit again to retry.`
+      );
+      return;
+    }
+    if (last) setResult(last.held_for_ck && pdfFiles.length > 1 ? { ...last, items_found: itemsFound, parsed_item_count: itemsFound } : last);
   }
 
   if (missingState) {
@@ -1148,11 +1029,18 @@ export default function PdfUploadPage() {
   }
 
   if (result) {
+    const unreadNotice = result.unread_pages?.length ? (
+      <div role="alert" style={s.error}>
+        We could not read page{result.unread_pages.length === 1 ? "" : "s"} {result.unread_pages.join(", ")}. Send{" "}
+        {result.unread_pages.length === 1 ? "it" : "them"} again with a clearer photo.
+      </div>
+    ) : null;
     if (isFoodTruckOnboarding) {
       return (
         <OperatorLayout title="Upload Menu">
           <div style={s.page}>
             <div style={s.successBox}>
+              {unreadNotice}
               <div style={s.successIcon}>✓</div>
               <div style={s.successTitle}>Your menu is uploading.</div>
               <p style={s.successSub}>
@@ -1191,6 +1079,7 @@ export default function PdfUploadPage() {
         <OperatorLayout title="Upload Menu">
           <div style={s.page}>
             <div style={s.successBox}>
+              {unreadNotice}
               <div style={s.successIcon}>✓</div>
               {worksheetHref ? (
                 <>
@@ -1225,6 +1114,7 @@ export default function PdfUploadPage() {
         <BrandLogo height={48} radius={14} matchPageBackground={false} />
 
         <div style={s.successBox}>
+          {unreadNotice}
           <div style={s.successIcon}>✓</div>
           {(() => {
             const pageCount = Number(result.page_count || result.pages || 0) || 0;
@@ -1359,8 +1249,7 @@ export default function PdfUploadPage() {
   const submitDisabled =
     uploading ||
     restaurantValidation.status !== "valid" ||
-    !!fileError ||
-    (!file && capturedPages.length === 0);
+    (isOcrFlow ? menuFiles.length === 0 : pdfFiles.length === 0);
 
   return (
     <div style={s.page}>
@@ -1418,7 +1307,7 @@ export default function PdfUploadPage() {
       </div>
 
       <form onSubmit={handleSubmit} noValidate aria-busy={uploading ? "true" : "false"}>
-        {isOcrFlow && capturedPages.length === 0 && restaurantInfoChoice === null ? (
+        {isOcrFlow && menuFiles.length === 0 && restaurantInfoChoice === null ? (
           <div style={s.infoStepCard}>
             <div style={s.infoStepBadge}>Optional · Step 1 of 2</div>
             <div style={s.infoStepTitle}>Photo of your restaurant name or address</div>
@@ -1460,106 +1349,67 @@ export default function PdfUploadPage() {
           </div>
         ) : null}
 
-        <div
-          style={{
-            ...s.dropZone(isDragOver, !!file, !!fileError),
-            ...(isOcrFlow && uploading ? s.dropZoneDisabled : {}),
-            ...(isOcrFlow && capturedPages.length === 0 && restaurantInfoChoice === null
-              ? { display: "none" }
-              : {}),
-          }}
-          onDragOver={onDragOver}
-          onDragLeave={onDragLeave}
-          onDrop={onDrop}
-          onClick={onDropZoneClick}
-          role="button"
-          tabIndex={0}
-          aria-busy={isOcrFlow && uploading ? "true" : "false"}
-          aria-label={isOcrFlow ? "Tap to add a photo of menu text" : "Click or drag to upload PDF"}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              onDropZoneClick();
-            }
-          }}
-        >
-          <div style={s.dropIcon}>{isOcrFlow ? "📷" : "📄"}</div>
-          <div style={s.dropTitle}>
-            {isOcrFlow
-              ? capturedPages.length === 0
-                ? restaurantInfoChoice === "captured"
-                  ? "Now photograph your first menu page"
-                  : "Tap to photograph menu text"
-                : "Tap to add the next menu page"
-              : "Click or drag to upload your menu PDF"}
-          </div>
-          <div style={s.dropSub}>
-            {isOcrFlow
-              ? "On phones, the camera opens when supported. Add one menu page per menu photo—show prices and dish names, not plated food."
-              : "Select a PDF from your device or drag it into this box. Multi-page PDFs are supported."}
-          </div>
-          <div style={s.dropHint}>
-            {isOcrFlow ? "Accepted: menu page photos (PNG/JPG/WEBP)" : "Accepted format: PDF only · Max file size: 100 MB"}
-          </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept={accept}
-            capture={isOcrFlow ? "environment" : undefined}
-            style={{ display: "none" }}
-            onChange={onFileChange}
-          />
-        </div>
-
-        {capturedPages.length > 0 ? (
-          <div>
-            {capturedPages.map((page) => {
-              const role = page.pageRole === "restaurant_info" ? "restaurant_info" : "menu_items";
-              const headerLabel =
-                role === "restaurant_info"
-                  ? "Restaurant info photo"
-                  : `Page ${page.pageNumber} captured`;
-              const statusLine =
-                page.preview?.captured || !page.ocrText
-                  ? role === "restaurant_info"
-                    ? "Saved. We'll use this on Finish."
-                    : "Saved. We'll read this page when you click Submit menu."
-                  : page.preview?.readable
-                    ? "Readable text detected."
-                    : "Text preview is weak.";
-              return (
-                <div
-                  key={page.pageNumber}
-                  style={{ marginBottom: 16, border: "1px solid #e5e5e5", borderRadius: 12, padding: 12 }}
-                >
-                  <div style={{ fontWeight: 700, marginBottom: 8 }}>{headerLabel}</div>
-                  <img
-                    src={page.previewUrl}
-                    alt={`Menu page ${page.pageNumber}`}
-                    style={{ width: "100%", borderRadius: 10, marginBottom: 8 }}
+        {isOcrFlow ? (
+          restaurantInfoChoice === null && menuFiles.length === 0 ? null : (
+            <div onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop} style={{ display: "grid", gap: 8 }}>
+              {infoFile ? (
+                <div>
+                  <div style={s.dropSub}>Restaurant info photo</div>
+                  <SelectedFileList
+                    files={[infoFile]}
+                    disabled={uploading}
+                    onRemove={() => {
+                      setInfoFile(null);
+                      setRestaurantInfoChoice(null);
+                    }}
                   />
-                  <div style={{ fontSize: 13, color: "#444", marginBottom: 6 }}>
-                    {statusLine}
-                    {page.preview?.item_count > 0
-                      ? ` Menu-like items found: ${page.preview.item_count}.`
-                      : ""}
-                  </div>
-                  {page.ocrText ? (
-                    <div style={{ fontSize: 12, color: "#666" }}>{page.ocrText.slice(0, 180)}</div>
-                  ) : null}
                 </div>
-              );
-            })}
-          </div>
-        ) : file ? (
-          <div style={s.fileInfo}>
-            <span style={s.fileName}>{file.name}</span>
-            <span style={s.fileSize}>{formatBytes(file.size)}</span>
-            <button type="button" style={s.clearBtn} onClick={() => setFile(null)} aria-label="Clear selected file">
-              ×
-            </button>
-          </div>
-        ) : null}
+              ) : null}
+              <div style={s.dropSub}>
+                Select all your menu pages at once, or add them one by one. Show prices and dish names, not plated food.
+              </div>
+              <MenuPagePicker files={menuFiles} onChange={setMenuFiles} disabled={uploading} maxFileBytes={MAX_FILE_BYTES} />
+            </div>
+          )
+        ) : (
+          <>
+            <div
+              style={s.dropZone(isDragOver, pdfFiles.length > 0, !!fileError)}
+              onDragOver={onDragOver}
+              onDragLeave={onDragLeave}
+              onDrop={onDrop}
+              onClick={onDropZoneClick}
+              role="button"
+              tabIndex={0}
+              aria-label="Click or drag to upload PDFs"
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onDropZoneClick();
+                }
+              }}
+            >
+              <div style={s.dropIcon}>📄</div>
+              <div style={s.dropTitle}>Click or drag to add your menu PDFs</div>
+              <div style={s.dropSub}>Select one or more PDFs. Multi-page PDFs are supported.</div>
+              <div style={s.dropHint}>Accepted format: PDF only · Max file size: 100 MB each</div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={accept}
+                multiple
+                style={{ display: "none" }}
+                onChange={onFileChange}
+              />
+            </div>
+            <SelectedFileList
+              files={pdfFiles}
+              disabled={uploading}
+              onRemove={(i) => setPdfFiles((prev) => prev.filter((_, j) => j !== i))}
+              onMove={(from, to) => setPdfFiles((prev) => moveFile(prev, from, to))}
+            />
+          </>
+        )}
 
         {fileError ? <div style={s.error}>{fileError}</div> : null}
         {uploadErr ? <div style={s.error}>{uploadErr}</div> : null}
@@ -1581,8 +1431,8 @@ export default function PdfUploadPage() {
                 </div>
               ) : (
                 <div style={s.ocrProgressMeta}>
-                  {ocrProgressPhase === "finalizing" && capturedPages.length > 0
-                    ? `${capturedPages.length} page${capturedPages.length === 1 ? "" : "s"} ready · `
+                  {ocrProgressPhase === "finalizing" && menuFiles.length > 0
+                    ? `${menuFiles.length} page${menuFiles.length === 1 ? "" : "s"} ready · `
                     : ""}
                   Almost done · Please keep this screen open
                 </div>
@@ -1601,33 +1451,19 @@ export default function PdfUploadPage() {
           </div>
         ) : null}
 
-        {isOcrFlow && capturedPages.length > 0 ? (
-          <div style={{ display: "grid", gap: 12 }}>
-            <button
-              type="button"
-              style={s.submitBtn(uploading)}
-              disabled={uploading}
-              onClick={onDropZoneClick}
-            >
-              Add another page
-            </button>
-            <button type="submit" style={s.submitBtn(submitDisabled)} disabled={submitDisabled}>
-              {uploading && ocrProgressPhase === "processing"
-                ? finishProgress.total > 0
-                  ? `Processing ${Math.min(finishProgress.processed, finishProgress.total)} of ${finishProgress.total}…`
-                  : "Processing…"
-                : uploading && ocrProgressPhase === "finalizing"
-                  ? "Finalizing…"
-                  : uploading
-                    ? "Working…"
-                    : "Submit menu"}
-            </button>
-          </div>
-        ) : (
-          <button type="submit" style={s.submitBtn(submitDisabled)} disabled={submitDisabled}>
-            {uploading ? "Working…" : isOcrFlow ? "Start menu page upload" : "Upload PDF"}
-          </button>
-        )}
+        <button type="submit" style={s.submitBtn(submitDisabled)} disabled={submitDisabled}>
+          {isOcrFlow && uploading && ocrProgressPhase === "processing"
+            ? finishProgress.total > 0
+              ? `Processing ${Math.min(finishProgress.processed, finishProgress.total)} of ${finishProgress.total}…`
+              : "Processing…"
+            : uploading && ocrProgressPhase === "finalizing"
+              ? "Finalizing…"
+              : uploading
+                ? "Working…"
+                : isOcrFlow
+                  ? "Submit menu"
+                  : "Upload PDF"}
+        </button>
       </form>
     </div>
   );

@@ -29,7 +29,7 @@ assert.match(src, /mergeOwnerUploadFiles\(prev, ok\)/);
 assert.match(src, /event\.target\.value = ""/);
 assert.match(src, /data-testid="owner-menu-upload-file-list"/);
 assert.match(src, /data-testid="owner-menu-upload-clear-files"/);
-assert.match(src, /data-testid="owner-menu-upload-remove-file"/);
+assert.match(src, /<SelectedFileList[\s\S]*?onRemove=[\s\S]*?onMove=/);
 assert.doesNotMatch(src, /onChange=\{\(e\) => setFiles\(Array\.from\(e\.target\.files/);
 assert.doesNotMatch(src, /setFiles\(ok\)/);
 

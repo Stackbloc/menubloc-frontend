@@ -2,14 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLanguage } from "../context/LanguageContext.jsx";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import StickyPageHeader from "../components/StickyPageHeader.jsx";
+import { MenuPagePicker } from "../components/files/OwnerFilePicker.jsx";
 import { useConsumer } from "../context/ConsumerContext.jsx";
 import { API_BASE, apiPost, apiPostForm } from "../lib/api.js";
 import { buildAddMenuLoginPath } from "../lib/addMenuContribution.js";
-import {
-  buildCapturePreviewUrl,
-  convertImageFileToPdf,
-  isCaptureImageFile,
-} from "../lib/menuCaptureImagePdf.js";
+import { convertImageFileToPdf } from "../lib/menuCaptureImagePdf.js";
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 function OcrProgressSpinner() {
   return (
@@ -224,7 +221,8 @@ export default function MenuCapturePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { isAuthenticated, loading: authLoading, consumer } = useConsumer();
-  const menuInputRef = useRef(null);
+  /** True once pages reached the current session, so a changed selection needs a fresh session. */
+  const sessionUsedRef = useRef(false);
   const location = useLocation();
   const signInRedirected = useRef(false);
   const lockedRestaurantId = Number(searchParams.get("restaurant_id") || "");
@@ -233,9 +231,9 @@ export default function MenuCapturePage() {
   const [phase, setPhase] = useState("guide");
   const [captureSessionId, setCaptureSessionId] = useState("");
   const [sessionStartError, setSessionStartError] = useState("");
-  const [nextPageNumber, setNextPageNumber] = useState(1);
-  const [menuPageCount, setMenuPageCount] = useState(0);
-  const [menuThumbUrls, setMenuThumbUrls] = useState([]);
+  const [menuFiles, setMenuFiles] = useState([]);
+  const [uploadProgress, setUploadProgress] = useState("");
+  const menuPageCount = menuFiles.length;
 
   const [restaurantName, setRestaurantName] = useState(() => String(searchParams.get("name") || ""));
   const [phone, setPhone] = useState("");
@@ -250,33 +248,30 @@ export default function MenuCapturePage() {
   const [submitting, setSubmitting] = useState(false);
   const [captureStatus, setCaptureStatus] = useState(null);
 
-  const postPage = useCallback(
-    async (file, pageRole, pageNumber) => {
-      if (!captureSessionId) throw new Error("Session not ready.");
-      const pdfFile = await convertImageFileToPdf(file);
-      const fd = new FormData();
-      fd.append("page_number", String(pageNumber));
-      fd.append("page_role", pageRole);
-      fd.append("image_file", file, file.name);
-      fd.append("pdf_file", pdfFile, pdfFile.name);
+  const postPage = useCallback(async (sessionId, file, pageRole, pageNumber) => {
+    const pdfFile = await convertImageFileToPdf(file);
+    const fd = new FormData();
+    fd.append("page_number", String(pageNumber));
+    fd.append("page_role", pageRole);
+    fd.append("image_file", file, file.name);
+    fd.append("pdf_file", pdfFile, pdfFile.name);
+    const json = await apiPostForm(`/menus-claim-upload-clean/capture-session/${sessionId}/page`, fd);
+    if (!json?.ok) throw new Error(json?.error || "Upload failed");
+    return json;
+  }, []);
 
-      setSavingPhoto(true);
-      try {
-        const json = await apiPostForm(
-          `/menus-claim-upload-clean/capture-session/${captureSessionId}/page`,
-          fd
-        );
-        if (!json?.ok) {
-          const err = new Error(json?.error || "Upload failed");
-          throw err;
-        }
-        return json;
-      } finally {
-        setSavingPhoto(false);
-      }
-    },
-    [captureSessionId]
-  );
+  function sessionStartBody() {
+    return {
+      email: email.trim() || consumer?.email || "",
+      restaurant_id: restaurantLocked ? lockedRestaurantId : undefined,
+      restaurant_name_input: restaurantName.trim(),
+      restaurant_address_input: address.trim(),
+      locked_city: city.trim(),
+      locked_state: stateField.trim(),
+      phone: phone.trim(),
+      website: website.trim(),
+    };
+  }
 
   async function startCaptureSession({ skipIdentityValidation = false } = {}) {
     if (!skipIdentityValidation) {
@@ -301,22 +296,12 @@ export default function MenuCapturePage() {
     }
     setSavingPhoto(true);
     try {
-      const data = await apiPost("/menus-claim-upload-clean/capture-session/start", {
-        email: email.trim() || consumer?.email || "",
-        restaurant_id: restaurantLocked ? lockedRestaurantId : undefined,
-        restaurant_name_input: restaurantName.trim(),
-        restaurant_address_input: address.trim(),
-        locked_city: city.trim(),
-        locked_state: stateField.trim(),
-        phone: phone.trim(),
-        website: website.trim(),
-      });
+      const data = await apiPost("/menus-claim-upload-clean/capture-session/start", sessionStartBody());
       if (!data?.ok || !data.capture_session_id) {
         setSessionStartError(data?.error || "Could not start upload session.");
         return false;
       }
       setCaptureSessionId(data.capture_session_id);
-      setNextPageNumber(1);
       if (data.restaurant_name_input && !restaurantName.trim()) {
         setRestaurantName(String(data.restaurant_name_input));
       }
@@ -339,39 +324,6 @@ export default function MenuCapturePage() {
 
   async function startCaptureSessionFromIdentity() {
     await startCaptureSession({ skipIdentityValidation: restaurantLocked });
-  }
-
-  function validateImageFile(f) {
-    if (!f) return "No file selected.";
-    if (!isCaptureImageFile(f)) return "Please choose a photo (JPG or PNG).";
-    if (f.size > MAX_FILE_BYTES) {
-      return `File too large (max 25 MB). Yours is ${(f.size / 1024 / 1024).toFixed(1)} MB.`;
-    }
-    return "";
-  }
-
-  async function onMenuPhotoChosen(e) {
-    const f = e.target.files?.[0];
-    e.target.value = "";
-    const v = validateImageFile(f);
-    if (v) {
-      setErrorMsg(v);
-      return;
-    }
-    if (!captureSessionId) {
-      setErrorMsg(sessionStartError || "Session not ready.");
-      return;
-    }
-    setErrorMsg("");
-    const pn = nextPageNumber;
-    try {
-      await postPage(f, "menu_items", pn);
-      setMenuPageCount((c) => c + 1);
-      setNextPageNumber((n) => n + 1);
-      setMenuThumbUrls((prev) => [...prev, buildCapturePreviewUrl(f)]);
-    } catch (err) {
-      setErrorMsg(formatFlowError(err.message, err.status));
-    }
   }
 
   function goReview() {
@@ -402,8 +354,31 @@ export default function MenuCapturePage() {
     setErrorMsg("");
     setSubmitting(true);
     try {
+      // Every selected photo is sent, in the order shown, before the menu is queued.
+      let sessionId = captureSessionId;
+      if (sessionUsedRef.current) {
+        const started = await apiPost("/menus-claim-upload-clean/capture-session/start", sessionStartBody());
+        if (!started?.ok || !started.capture_session_id) {
+          throw new Error(started?.error || "Could not start upload session.");
+        }
+        sessionId = started.capture_session_id;
+        setCaptureSessionId(sessionId);
+      }
+      for (let i = 0; i < menuFiles.length; i += 1) {
+        setUploadProgress(`Uploading photo ${i + 1} of ${menuFiles.length}…`);
+        sessionUsedRef.current = true;
+        try {
+          await postPage(sessionId, menuFiles[i], "menu_items", i + 1);
+        } catch (err) {
+          throw Object.assign(
+            new Error(`Photo ${i + 1} (${menuFiles[i].name}) did not upload, so nothing was submitted. ${formatFlowError(err.message, err.status)}`),
+            { status: err.status }
+          );
+        }
+      }
+      setUploadProgress("");
       const json = await apiPost(
-        `/menus-claim-upload-clean/capture-session/${captureSessionId}/finish`,
+        `/menus-claim-upload-clean/capture-session/${sessionId}/finish`,
         {
           restaurant_name: restaurantName.trim(),
           phone: phone.trim(),
@@ -425,6 +400,7 @@ export default function MenuCapturePage() {
     } catch (err) {
       setErrorMsg(formatFlowError(err.message, err.status));
     } finally {
+      setUploadProgress("");
       setSubmitting(false);
     }
   }
@@ -448,6 +424,9 @@ export default function MenuCapturePage() {
             review_pending_count: json.review_pending_count,
             item_total: json.item_total,
             job_error: json.job_error,
+            unread_pages: (json.pages || [])
+              .filter((p) => p.page_role === "menu_items" && p.status !== "accepted")
+              .map((p) => p.page_number),
           });
         }
       } catch {
@@ -491,7 +470,7 @@ export default function MenuCapturePage() {
     );
   }
 
-  const progressCard = savingPhoto ? (
+  const progressCard = savingPhoto || uploadProgress ? (
     <div
       style={{
         display: "flex",
@@ -507,10 +486,10 @@ export default function MenuCapturePage() {
       <OcrProgressSpinner />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 15, fontWeight: 700, color: "#111", marginBottom: 4 }}>
-          Saving photo…
+          {uploadProgress || "One moment…"}
         </div>
         <div style={{ fontSize: 13, color: "#5a6578", lineHeight: 1.45 }}>
-          Uploading securely. You can add another page as soon as this finishes.
+          Uploading securely. Please keep this screen open.
         </div>
       </div>
     </div>
@@ -600,6 +579,11 @@ export default function MenuCapturePage() {
                 {captureStatus.item_total !== 1 ? "s" : ""} published.
               </div>
             )}
+          {captureStatus?.processing_complete && captureStatus?.unread_pages?.length > 0 && (
+            <div role="alert" style={{ marginBottom: 16, padding: "12px 14px", borderRadius: 8, background: "#fff7ed", border: "1px solid #fed7aa", color: "#9a3412", fontSize: 13 }}>
+              We could not read photo{captureStatus.unread_pages.length === 1 ? "" : "s"} {captureStatus.unread_pages.join(", ")}. Please send {captureStatus.unread_pages.length === 1 ? "it" : "them"} again with a clearer shot.
+            </div>
+          )}
           {!captureStatus?.processing_complete && captureStatus?.session_status !== "failed" && (
             <div
               style={{
@@ -824,17 +808,8 @@ export default function MenuCapturePage() {
         {phase === "menu" && (
           <>
             <p style={{ fontSize: 14, color: "#64748b", lineHeight: 1.6, marginBottom: 16 }}>
-              Add one photo per menu section. Tap below when each shot is straight-on, in focus, and shows names with
-              prices.
+              Add every menu page at once, one photo per section, straight-on and in focus with names and prices.
             </p>
-            <input
-              ref={menuInputRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              onChange={onMenuPhotoChosen}
-              style={{ display: "none" }}
-            />
             <div
               style={{
                 padding: "12px 14px",
@@ -847,50 +822,11 @@ export default function MenuCapturePage() {
                 fontWeight: 600,
               }}
             >
-              Menu pages added: {menuPageCount}
+              Menu pages selected: {menuPageCount}
             </div>
-            {menuThumbUrls.length > 0 && (
-              <div style={{ display: "flex", gap: 8, overflowX: "auto", marginBottom: 14, paddingBottom: 4 }}>
-                {menuThumbUrls.map((url, i) => (
-                  <img
-                    key={url}
-                    src={url}
-                    alt=""
-                    style={{
-                      width: 56,
-                      height: 56,
-                      objectFit: "cover",
-                      borderRadius: 8,
-                      border: "1px solid #e2e8f0",
-                      flexShrink: 0,
-                    }}
-                  />
-                ))}
-              </div>
-            )}
-            <button
-              type="button"
-              disabled={!captureSessionId || savingPhoto}
-              onClick={() => menuInputRef.current?.click()}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 8,
-                width: "100%",
-                height: 50,
-                border: "2px dashed #cbd5e1",
-                borderRadius: 10,
-                background: "#f8fafc",
-                cursor: !captureSessionId || savingPhoto ? "not-allowed" : "pointer",
-                fontSize: 15,
-                fontWeight: 700,
-                color: "#334155",
-                marginBottom: 10,
-              }}
-            >
-              + Add menu page (text and prices)
-            </button>
+            <div style={{ marginBottom: 10 }}>
+              <MenuPagePicker files={menuFiles} onChange={setMenuFiles} maxFileBytes={MAX_FILE_BYTES} />
+            </div>
             <button
               type="button"
               disabled={menuPageCount < 1 || savingPhoto}
@@ -1065,7 +1001,7 @@ export default function MenuCapturePage() {
                   cursor: submitting || savingPhoto ? "not-allowed" : "pointer",
                 }}
               >
-                Submit menu
+                {uploadProgress || "Submit menu"}
               </button>
             </div>
           </>
