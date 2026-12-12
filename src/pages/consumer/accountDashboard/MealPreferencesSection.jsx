@@ -12,16 +12,18 @@ import { anyLabel, applyChoice, cellLabel, cellOptions, cellValues, columnTones,
 // definition Today uses). Changes save automatically (one queued request at a time, so taps never overwrite each other).
 
 const TONES = columnTones(MEAL_WINDOWS);
-const LABEL_W = 108;
-const COL_W = 118;
+// The whole matrix fits one phone screen (Andre 2026-12-12): the four mealtimes share the width, no sideways scroll.
+const LABEL_W = 84;
+/** A long cuisine name is shortened inside a narrow cell only; the dropdown and screen readers keep the full name. */
+const CELL_SHORT = { Mediterranean: "Medit." };
 const g = {
-  wrap: { overflowX: "auto", border: "1px solid #dce0e4", borderRadius: 12, background: "#fff" },
-  grid: (n) => ({ display: "grid", gridTemplateColumns: `${LABEL_W}px repeat(${n}, minmax(${COL_W}px, 1fr))`, minWidth: LABEL_W + n * COL_W }),
-  corner: { position: "sticky", left: 0, zIndex: 3, background: "#fff" },
-  head: (ink) => ({ background: ink, color: "#fff", fontWeight: 700, fontSize: 13, textAlign: "center", padding: "9px 4px" }),
-  label: { position: "sticky", left: 0, zIndex: 2, background: "#fff", borderTop: "1px solid #edf0f2", borderRight: "1px solid #edf0f2", padding: "0 10px", fontSize: 13, fontWeight: 600, color: "#18212b", display: "flex", alignItems: "center", minHeight: 46 },
-  cell: (tint) => ({ background: tint, borderTop: "1px solid #edf0f2", padding: 6, display: "flex", alignItems: "center" }),
-  trigger: (ink, active) => ({ appearance: "none", width: "100%", minHeight: 34, padding: "4px 8px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4, background: "#fff", color: active ? ink : "#475569", border: `1.5px solid ${active ? ink : "#cdd3d8"}`, borderRadius: 8, fontSize: 13, fontWeight: active ? 700 : 500, fontFamily: "inherit", cursor: "pointer", textAlign: "left" }),
+  wrap: { border: "1px solid #dce0e4", borderRadius: 12, background: "#fff" },
+  grid: (n) => ({ display: "grid", gridTemplateColumns: `${LABEL_W}px repeat(${n}, minmax(0, 1fr))` }),
+  corner: { background: "#fff" },
+  head: (ink) => ({ background: ink, color: "#fff", fontWeight: 700, fontSize: 11, lineHeight: 1.2, textAlign: "center", padding: "8px 1px", display: "flex", alignItems: "center", justifyContent: "center" }),
+  label: { background: "#fff", borderTop: "1px solid #edf0f2", borderRight: "1px solid #edf0f2", padding: "0 6px", fontSize: 12, lineHeight: 1.25, fontWeight: 600, color: "#18212b", display: "flex", alignItems: "center", minHeight: 46 },
+  cell: (tint) => ({ background: tint, borderTop: "1px solid #edf0f2", padding: "4px 2px", display: "flex", alignItems: "center", minWidth: 0 }),
+  trigger: (ink, active) => ({ appearance: "none", width: "100%", minWidth: 0, minHeight: 38, padding: "2px 1px", display: "flex", alignItems: "center", justifyContent: "center", background: "#fff", color: active ? ink : "#475569", border: `1.5px solid ${active ? ink : "#cdd3d8"}`, borderRadius: 8, fontSize: 12, lineHeight: 1.2, fontWeight: active ? 700 : 500, fontFamily: "inherit", cursor: "pointer", textAlign: "center", overflowWrap: "anywhere" }),
   pop: { position: "fixed", zIndex: 50, background: "#fff", border: "1px solid #cdd3d8", borderRadius: 10, boxShadow: "0 8px 24px rgba(15,23,42,0.18)", padding: 4, maxHeight: 280, overflowY: "auto", minWidth: 170 },
   opt: { display: "flex", alignItems: "center", gap: 8, width: "100%", appearance: "none", background: "transparent", border: 0, padding: "8px 10px", fontSize: 14, color: "#18212b", cursor: "pointer", fontFamily: "inherit", textAlign: "left", borderRadius: 6 },
   part: { fontSize: 13, fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase", color: "#334155", margin: "18px 0 8px" },
@@ -75,8 +77,7 @@ function CellDropdown({ row, meal, mealLabel, ink, onChoose }) {
   return (
     <>
       <button ref={btn} type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={`${row.label}, ${mealLabel}: ${cellLabel(meal, row)}`} style={g.trigger(ink, values.length > 0)} onClick={toggle}>
-        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{cellLabel(meal, row)}</span>
-        <span aria-hidden="true" style={{ fontSize: 10 }}>▾</span>
+        <span>{CELL_SHORT[cellLabel(meal, row)] || cellLabel(meal, row)}</span>
       </button>
       {open && rect ? (
         <div ref={pop} role="listbox" aria-multiselectable={multi} aria-label={`${row.label}, ${mealLabel}`} style={{ ...g.pop, left: rect.left, top: rect.top }}>
