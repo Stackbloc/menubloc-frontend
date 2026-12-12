@@ -144,7 +144,7 @@ export function dayLabel(date, now) {
 /** The active row: "Open for lunch · Today" (set with "Up for", report with "Open for"). */
 export function upForLine(u, now) {
   // Happy Hour is its own vibe: "Happy Hour bound 🍸 · The Varnish · Today" (Andre 2026-11-28).
-  const head = u.window === "happy_hour" ? happyHourLine(u.place) : u.window === "coffee" ? "Up for coffee" : `Down for ${upForWord(u.window)}`;
+  const head = u.window === "happy_hour" ? happyHourLine(u.place) : u.window === "coffee" ? "Up for coffee" : `Up for ${upForWord(u.window)}`;
   return `${head} · ${dayLabel(u.date, now)}`;
 }
 

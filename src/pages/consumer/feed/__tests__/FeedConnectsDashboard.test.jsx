@@ -107,7 +107,7 @@ describe("Connects dashboard (website)", () => {
     expect(screen.queryByText("Available")).toBeNull();
     expect(card.textContent).not.toContain("›");
   });
-  it("wording: 'Open for lunch' displays 'Down for lunch'; On the Way is OTW; never generic 'Available'/'Open' text for a vibe", async () => {
+  it("wording: 'Open for lunch' displays 'Up for lunch'; On the Way is OTW; never generic 'Available'/'Open' text for a vibe", async () => {
     home.tiles.availability = { status: "up_for", line: "Open for lunch" };
     home.whos_available = {
       count: 2,
@@ -118,8 +118,8 @@ describe("Connects dashboard (website)", () => {
     };
     app();
     expect((await screen.findByTestId("whos-available-vibe-8")).textContent).toBe("OTW");
-    expect(screen.getByTestId("whos-available-4").getAttribute("aria-label")).toBe("Kevin, Down for lunch");
-    expect(screen.getByTestId("tile-availability").textContent).toContain("Down for lunch");
+    expect(screen.getByTestId("whos-available-4").getAttribute("aria-label")).toBe("Kevin, Up for lunch");
+    expect(screen.getByTestId("tile-availability").textContent).toContain("Up for lunch");
     expect(screen.getByTestId("whos-available-count").getAttribute("aria-label")).toBe("2 with a vibe on");
     const text = document.body.textContent;
     expect(text).not.toContain("Open for");
@@ -158,8 +158,8 @@ describe("Connects dashboard (website)", () => {
     expect(document.body.textContent).not.toMatch(/See all/i);
     expect(screen.getByTestId("connects-meals-late").textContent).toBe("Late night");
   });
-  it("a card with an empty short label (just down for this meal) is the profile alone; six or fewer has no More link", async () => {
-    home.whos_available = { count: 1, people: [{ user_id: 4, name: "Kevin", short_name: "Kevin", kind: "up_for", label: "Down for lunch", short_label: "" }] };
+  it("a card with an empty short label (just up for this meal) is the profile alone; six or fewer has no More link", async () => {
+    home.whos_available = { count: 1, people: [{ user_id: 4, name: "Kevin", short_name: "Kevin", kind: "up_for", label: "Up for lunch", short_label: "" }] };
     app();
     expect((await screen.findByTestId("whos-available-4")).getAttribute("href")).toBe("/account/connections/4");
     expect(screen.queryByTestId("whos-available-vibe-4")).toBeNull();
@@ -173,7 +173,7 @@ describe("Connects dashboard (website)", () => {
         count: 33,
         people: [
           { user_id: 8, name: "Marcus", kind: "on_the_way", label: "OTW", short_label: "OTW", on_the_way: { id: 5, restaurant_id: 77, restaurant_name: "Casa Verde", item_name: "Birria", address: "1 Main St, Los Angeles, CA", join: "ask" } },
-          { user_id: 9, name: "Kevin", kind: "up_for", label: "Down for lunch", short_label: "" },
+          { user_id: 9, name: "Kevin", kind: "up_for", label: "Up for lunch", short_label: "" },
           ...Array.from({ length: 31 }, (_, i) => ({ user_id: 200 + i, name: `Pat${i}`, kind: "custom", label: "Boba run", short_label: "Boba run" })),
         ],
       },

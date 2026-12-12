@@ -2,7 +2,7 @@
  * One Who's Available / Meet Someone New card (R-027, approved presentation). The WHOLE card is one link to the
  * diner's existing profile (full name, actual vibe, Invite live there). Two single-line rows: photo + first name,
  * vibe icon + short vibe label. Short name / label are the server's presentation aliases (one mapping for website and
- * app); an empty short label (just down for the tab's meal) shows the profile alone. No Invite button, no chevron; text is sized to fit its line: no wrapping, no ellipsis.
+ * app); an empty short label (just up for the tab's meal) shows the profile alone. No Invite button, no chevron; text is sized to fit its line: no wrapping, no ellipsis.
  */
 import { useLayoutEffect, useRef } from "react";
 import { Link } from "react-router-dom";

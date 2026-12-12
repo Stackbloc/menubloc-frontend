@@ -410,7 +410,7 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
             ))}
             <Choice
               label="Write your own vibe"
-              note="Like “Down for late night tacos”"
+              note="Like “Up for late night tacos”"
               action="Write ›"
               busy={busy}
               onClick={() => openVibe("custom", custom?.label || "")}
@@ -662,7 +662,7 @@ function VibePicker({ start, replacing, busy, onCancel, onSet, onOnTheWay }) {
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Down for late night tacos"
+            placeholder="Up for late night tacos"
             maxLength={CUSTOM_VIBE_MAX}
             autoFocus
             aria-label="Your vibe"

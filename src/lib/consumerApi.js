@@ -763,7 +763,7 @@ export const searchDiners = (query, cityId = null, filter = {}) => {
   if (filter.vibe && filter.vibeExact) q.set("vibe_exact", "1");
   return get(`/api/consumer/diners/search?${q}`);
 };
-/** Plan 58: live vibes I may see that match what I type: { suggestions: ["Down for tacos", …] }, text only. */
+/** Plan 58: live vibes I may see that match what I type: { suggestions: ["Up for tacos", …] }, text only. */
 export const suggestVibes = (q) => get(`/api/consumer/diners/vibes/suggest?${new URLSearchParams({ q }).toString()}`);
 /** 2026-11-30: the vibes people have on right now, before anything is typed. */
 export const browseVibes = () => get("/api/consumer/diners/vibes/suggest?browse=1");

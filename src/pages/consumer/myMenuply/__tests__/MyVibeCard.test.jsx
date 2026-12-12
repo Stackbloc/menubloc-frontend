@@ -63,14 +63,14 @@ describe("MyVibeCard", () => {
     expect(document.body.textContent).not.toMatch(/Me time|Not sure today/);
   });
 
-  it("active rows report Down for X · Day, with Remove (2026-11-28: no Change; a later day is a plan)", async () => {
+  it("active rows report Up for X · Day, with Remove (2026-11-28: no Change; a later day is a plan)", async () => {
     api.getAvailability.mockResolvedValue(avail({ hungry: true, up_for: [{ date: today, window: "lunch" }, { date: tomorrow, window: "coffee" }] }));
     api.listMySocialPlans.mockResolvedValue({
       plans: [{ key: "eating_plan-5", source: "eating_plan", id: 5, date: tomorrow, time: null, at_home: true, my_status: "organizer", visibility: "circle", circle_id: 7 }],
     });
     render(<MyVibeCard discover="connects" />);
     expect(await screen.findByTestId("my-vibe-hungry")).toBeTruthy();
-    expect(screen.getByTestId(`my-vibe-upfor-${today}-lunch`).textContent).toMatch(/^Down for lunch · TodayRemove$/);
+    expect(screen.getByTestId(`my-vibe-upfor-${today}-lunch`).textContent).toMatch(/^Up for lunch · TodayRemove$/);
     expect(screen.getByTestId(`my-vibe-upfor-${tomorrow}-coffee`).textContent).toMatch(/^Up for coffee · TomorrowRemove$/);
     await waitFor(() => expect(screen.getByTestId("my-vibe-home-5").textContent).toMatch(/Eating at home · Tomorrow · Roommates can ask/));
     expect(screen.queryByTestId("my-vibe-set-hungry")).toBeNull();
@@ -237,16 +237,16 @@ describe("MyVibeCard", () => {
     fireEvent.click(await screen.findByTestId("my-vibe-set-custom"));
     expect(screen.getByTestId("vibe-custom-input").getAttribute("maxLength")).toBe("80");
     expect(screen.getByTestId("vibe-set").disabled).toBe(true);
-    fireEvent.change(screen.getByTestId("vibe-custom-input"), { target: { value: "  Down for   tacos " } });
-    expect(screen.getByTestId("vibe-custom-count").textContent).toBe("19/80");
+    fireEvent.change(screen.getByTestId("vibe-custom-input"), { target: { value: "  Up for   tacos " } });
+    expect(screen.getByTestId("vibe-custom-count").textContent).toBe("17/80");
     fireEvent.click(screen.getByTestId("vibe-hours-2"));
     const until = new Date(Date.now() + 2 * 3600 * 1000).toISOString();
-    api.getAvailability.mockResolvedValue(avail({ active_vibe: { kind: "custom", label: "Down for tacos", until } }));
+    api.getAvailability.mockResolvedValue(avail({ active_vibe: { kind: "custom", label: "Up for tacos", until } }));
     fireEvent.click(screen.getByTestId("vibe-set"));
-    await waitFor(() => expect(api.setRightNowVibe).toHaveBeenCalledWith({ kind: "custom", hours: 2, text: "Down for tacos" }));
-    expect((await screen.findByTestId("my-vibe-custom")).textContent).toMatch(/^“Down for tacos”until .*ChangeRemove$/);
+    await waitFor(() => expect(api.setRightNowVibe).toHaveBeenCalledWith({ kind: "custom", hours: 2, text: "Up for tacos" }));
+    expect((await screen.findByTestId("my-vibe-custom")).textContent).toMatch(/^“Up for tacos”until .*ChangeRemove$/);
     fireEvent.click(screen.getByTestId("my-vibe-custom-change"));
-    expect(screen.getByTestId("vibe-custom-input").value).toBe("Down for tacos");
+    expect(screen.getByTestId("vibe-custom-input").value).toBe("Up for tacos");
     fireEvent.click(screen.getByTestId("vibe-cancel"));
     api.getAvailability.mockResolvedValue(avail());
     fireEvent.click(screen.getByTestId("my-vibe-custom-remove"));

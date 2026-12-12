@@ -123,7 +123,7 @@ function PersonRow({ p, meal, onInvite, onPerson, kind }) {
         <span style={s.rowText}>
           <span style={s.rowName}>{p.name}</span>
           <span style={{ ...s.rowLine, ...(p.vibe === "hungry" ? s.rowHungry : null) }}>
-            {p.both ? (p.window === "happy_hour" ? "You’re both Happy Hour bound 🍸" : `You’re both down for ${p.window === "coffee" ? upForWord(p.window) : mealWord}`) : p.label}
+            {p.both ? (p.window === "happy_hour" ? "You’re both Happy Hour bound 🍸" : `You’re both up for ${p.window === "coffee" ? upForWord(p.window) : mealWord}`) : p.label}
           </span>
           {p.both && p.bothLike ? <span style={s.rowLine}>You both like {p.bothLike.name}</span> : null}
         </span>

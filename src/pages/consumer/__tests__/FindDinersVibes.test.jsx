@@ -33,7 +33,7 @@ const page = () =>
 beforeEach(() => {
   vi.clearAllMocks();
   api.searchDiners.mockResolvedValue({ results: [] });
-  api.suggestVibes.mockResolvedValue({ suggestions: ["Down for tacos", "Tacos after class"] });
+  api.suggestVibes.mockResolvedValue({ suggestions: ["Up for tacos", "Tacos after class"] });
   api.browseVibes.mockResolvedValue({ suggestions: ["Hungry now"] });
 });
 afterEach(cleanup);
@@ -50,17 +50,17 @@ describe("Find Connects: People / Vibes", () => {
   });
 
   it("Vibes: suggestions as you type; a pick lists people with that exact vibe, shown on each row", async () => {
-    api.searchDiners.mockResolvedValue({ results: [{ id: 9, display_name: "Maya", active_vibe: "Down for tacos", connection_status: null }] });
+    api.searchDiners.mockResolvedValue({ results: [{ id: 9, display_name: "Maya", active_vibe: "Up for tacos", connection_status: null }] });
     page();
     fireEvent.click(screen.getByTestId("find-diners-mode-vibes"));
     expect(screen.getByTestId("find-diners-input").getAttribute("placeholder")).toBe("A vibe, like tacos");
     // 2026-11-30: before typing, what's on right now.
     expect(await screen.findByTestId("find-diners-vibe-suggestion-Hungry now")).toBeTruthy();
     fireEvent.change(screen.getByTestId("find-diners-input"), { target: { value: "taco" } });
-    fireEvent.click(await screen.findByTestId("find-diners-vibe-suggestion-Down for tacos"));
-    await waitFor(() => expect(api.searchDiners).toHaveBeenCalledWith("", null, { vibe: "Down for tacos", vibeExact: true }));
+    fireEvent.click(await screen.findByTestId("find-diners-vibe-suggestion-Up for tacos"));
+    await waitFor(() => expect(api.searchDiners).toHaveBeenCalledWith("", null, { vibe: "Up for tacos", vibeExact: true }));
     expect(api.suggestVibes).toHaveBeenCalledWith("taco");
-    expect((await screen.findByTestId("find-diner-9-vibe")).textContent).toBe("Down for tacos");
+    expect((await screen.findByTestId("find-diner-9-vibe")).textContent).toBe("Up for tacos");
     expect(screen.queryByTestId("find-diners-vibe-suggestions")).toBeNull();
   });
 
