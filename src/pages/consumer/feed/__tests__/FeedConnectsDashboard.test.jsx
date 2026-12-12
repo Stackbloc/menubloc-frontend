@@ -201,7 +201,8 @@ describe("Connects dashboard (website)", () => {
   });
   it("What Your Connects Are Eating: headline per design, Join (existing button), See all", async () => {
     app();
-    expect(await screen.findByText("Jessica is planning to eat at Chipotle")).toBeTruthy();
+    expect(await screen.findByText("Jessica · Chipotle")).toBeTruthy(); // short here; the sentence is on the More page
+    expect(document.body.textContent).not.toContain("is planning to eat at");
     expect(screen.getByTestId("open-plan-join-9").textContent).toContain("Join");
     expect(screen.getByTestId("connects-open-plans-all").getAttribute("href")).toBe("/feed/connects/eating");
     expect(screen.getByTestId("connects-open-plans-all").textContent).toContain("More");

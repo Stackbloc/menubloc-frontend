@@ -23,7 +23,13 @@ export function vibeText(p) {
   return l; // never generic availability text in place of a vibe
 }
 
-/** "Jessica is planning to eat at Chipotle" (the approved design's row). */
+/** The dashboard's short row (Andre 2026-12-11): "Jessica · Chipotle"; the full story is behind More. */
+export function planLine(p) {
+  const what = p.at_home ? "Eating at home" : p.place_name || p.title;
+  return p.organizer?.name ? `${p.organizer.name} · ${what}` : what;
+}
+
+/** The full story, on the More page: "Jessica is planning to eat at Chipotle". */
 export function eatingHeadline(p) {
   const who = p.organizer?.name || "A Connect";
   if (p.at_home) return `${who} is eating at home`;

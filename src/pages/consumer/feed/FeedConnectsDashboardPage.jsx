@@ -16,7 +16,7 @@ import { FEED_SHELL_LOGIN_PATH } from "../../../lib/feedShellLinks.js";
 import { useFeedShellDesktop } from "../../../lib/useFeedShellDesktop.js";
 import FeedConnectsPage from "./FeedConnectsPage.jsx";
 import AvailableCard from "./AvailableCard.jsx";
-import { C, COMPACT_CSS, upForLabel, EMPTY_AVAILABLE, MEALS, eatingHeadline, sharedStyles as styles } from "./connectsShared.js";
+import { C, COMPACT_CSS, upForLabel, EMPTY_AVAILABLE, MEALS, planLine, sharedStyles as styles } from "./connectsShared.js";
 import SocialPlanActionButton from "../myMenuply/SocialPlanActionButton.jsx";
 
 const GREEN = "#1f9d3a";
@@ -175,7 +175,7 @@ export default function FeedConnectsDashboardPage() {
             <div key={`${p.source}:${p.ref}`} style={styles.eatRow} data-testid={`open-plan-${p.ref}`}>
               <DinerAvatar avatarUrl={p.organizer?.avatar_url} displayName={p.organizer?.name || "A Connect"} size={44} />
               <Link to={`/account/social-plans`} style={styles.eatText}>
-                <span style={styles.eatLine}>{eatingHeadline(p)}</span>
+                <span style={styles.eatLine}>{planLine(p)}</span>
                 <span style={styles.muted}>{[mealOf(mealKeyOfTime(p.time) || shownMeal).label, p.date === data.days?.[0]?.date ? "Today" : p.date].filter(Boolean).join(" · ")}</span>
               </Link>
               {/* Join / Ask to Join: the existing plan button, so the existing participation rules apply. */}
