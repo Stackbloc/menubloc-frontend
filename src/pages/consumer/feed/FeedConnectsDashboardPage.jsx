@@ -93,6 +93,8 @@ export default function FeedConnectsDashboardPage() {
   });
   // What I'm Eating posts for this day and meal (the server picks and orders them); always below the plans.
   const posts = data.eating_posts || [];
+  // The badge counts the rows this section shows for the picked day and meal (Andre 2026-12-13).
+  const eatingCount = eating.length + posts.length;
   const tiles = [
     { id: "my-plans", title: "My Plans", line: t.my_plans?.upcoming ? `${t.my_plans.upcoming} upcoming` : "None yet", to: "/account/social-plans", icon: "📅" },
     { id: "invites", title: "Invites", line: t.invites?.pending ? `${t.invites.pending} pending` : "All caught up", to: "/feed/connects/all", icon: "➕", badge: t.invites?.pending },
@@ -170,7 +172,10 @@ export default function FeedConnectsDashboardPage() {
 
       <section style={styles.eating} data-testid="connects-open-plans">
         <div style={styles.panelHead}>
-          <h2 style={styles.eatTitle}>What Your Connects Are Eating</h2>
+          <div style={styles.panelTitleRow}>
+            <h2 style={styles.eatTitle}>What Your Connects Are Eating</h2>
+            {eatingCount > 0 ? <span style={{ ...styles.count, background: tint.color }} data-testid="connects-open-plans-count" aria-label={`${eatingCount} from your Connects`}>{eatingCount}</span> : null}
+          </div>
           <Link to="/feed/connects/eating" style={{ ...styles.seeAll, color: tint.color }} data-testid="connects-open-plans-all">More ›</Link>
         </div>
         {eating.length || posts.length ? (

@@ -229,6 +229,21 @@ describe("Connects dashboard (website)", () => {
     expect(await screen.findByTestId("eating-post-71")).toBeTruthy();
     expect(screen.queryByTestId("connects-open-plans-empty")).toBeNull();
   });
+  it("What Your Connects Are Eating badge: plans plus posts, in Who's Available's style; none when empty", async () => {
+    home.eating_posts = [{ id: 71, user_id: 2, name: "Maya", food_name: "Tacos" }];
+    const { unmount } = app();
+    const badge = await screen.findByTestId("connects-open-plans-count");
+    expect(badge.textContent).toBe("2");
+    expect(badge.getAttribute("aria-label")).toBe("2 from your Connects");
+    const other = screen.getByTestId("whos-available-count");
+    expect(badge.style.cssText).toBe(other.style.cssText);
+    unmount();
+    home.open_plans = [];
+    home.eating_posts = [];
+    app();
+    await screen.findByTestId("connects-open-plans-empty");
+    expect(screen.queryByTestId("connects-open-plans-count")).toBeNull();
+  });
   it("falls back to the earlier Connects page when the dashboard read isn't available", async () => {
     homeFails = true;
     app();
