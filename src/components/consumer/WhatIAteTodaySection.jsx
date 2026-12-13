@@ -81,6 +81,7 @@ function toMonthLastYmd(viewMonth) {
 export default function WhatIAteTodaySection({
   mode = "owner",
   peerUserId = null,
+  initialDate = null,
   layout = "section",
   last = false,
 }) {
@@ -91,8 +92,10 @@ export default function WhatIAteTodaySection({
   const [visible, setVisible] = useState(false);
   const [entries, setEntries] = useState([]);
   const [calendarDays, setCalendarDays] = useState([]);
-  const [selectedDate, setSelectedDate] = useState(() => whatIAteTodayLocalDate());
-  const [viewMonth, setViewMonth] = useState(() => parseSelectedMonth(whatIAteTodayLocalDate()));
+  // Today, unless a Connects post asked for its own day.
+  const [today] = useState(() => whatIAteTodayLocalDate());
+  const [selectedDate, setSelectedDate] = useState(initialDate || today);
+  const [viewMonth, setViewMonth] = useState(() => parseSelectedMonth(initialDate || today));
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editName, setEditName] = useState("");
