@@ -3,7 +3,7 @@
  */
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import StickyPageHeader from "../../components/StickyPageHeader.jsx";
 import BottomNav from "../../components/BottomNav.jsx";
 import WhatIAteTodaySection from "../../components/consumer/WhatIAteTodaySection.jsx";
@@ -16,6 +16,10 @@ export default function ConnectionPeerWhatIAtePage() {
   const navigate = useNavigate();
   const { peerId: peerIdParam } = useParams();
   const peerId = Number(peerIdParam);
+  const [searchParams] = useSearchParams();
+  // A post opened from Connects lands on its own day; without it the diary opens on today.
+  const dateParam = searchParams.get("date") || "";
+  const initialDate = /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : null;
   const { isAuthenticated, loading: authLoading } = useConsumer();
   const [loading, setLoading] = useState(true);
   const [connection, setConnection] = useState(null);
@@ -61,6 +65,7 @@ export default function ConnectionPeerWhatIAtePage() {
           <WhatIAteTodaySection
             mode="viewer"
             peerUserId={connection.peer.id}
+            initialDate={initialDate}
             layout="page"
             last
           />

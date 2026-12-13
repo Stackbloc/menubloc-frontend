@@ -222,6 +222,20 @@ describe("Connects dashboard (website)", () => {
     expect(first.textContent).toContain("Maya · Tacos");
     expect(screen.getByTestId("eating-post-72").textContent).toContain("Video");
   });
+  it("older posts that fill a thin list say their day; each post opens its own day", async () => {
+    home.eating_posts = [
+      { id: 71, user_id: 2, name: "Maya", food_name: "Tacos", place_name: "Casa Verde", eaten_on: "2026-12-11", day: "2026-12-11", days_ago: 0 },
+      { id: 72, user_id: 4, name: "Kevin", food_name: "Ramen", place_name: "Tatsu", eaten_on: "2026-12-10", day: "2026-12-10", days_ago: 1 },
+      { id: 73, user_id: 5, name: "Pat", food_name: null, place_name: null, eaten_on: "2026-12-08", day: "2026-12-08", days_ago: 3 },
+    ];
+    app();
+    const today = await screen.findByTestId("eating-post-71");
+    expect(today.textContent).not.toContain("Yesterday");
+    expect(today.getAttribute("href")).toBe("/account/connections/2/what-i-ate?date=2026-12-11");
+    expect(screen.getByTestId("eating-post-72").textContent).toContain("Yesterday · Tatsu");
+    expect(screen.getByTestId("eating-post-72").getAttribute("href")).toBe("/account/connections/4/what-i-ate?date=2026-12-10");
+    expect(screen.getByTestId("eating-post-73").textContent).toContain("Tuesday");
+  });
   it("only posts, no plans: the posts show and the empty message doesn't", async () => {
     home.open_plans = [];
     home.eating_posts = [{ id: 71, user_id: 2, name: "Maya", food_name: "Tacos" }];
