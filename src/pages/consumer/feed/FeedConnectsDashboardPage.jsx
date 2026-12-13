@@ -16,6 +16,7 @@ import { FEED_SHELL_LOGIN_PATH } from "../../../lib/feedShellLinks.js";
 import { useFeedShellDesktop } from "../../../lib/useFeedShellDesktop.js";
 import FeedConnectsPage from "./FeedConnectsPage.jsx";
 import AvailableCard from "./AvailableCard.jsx";
+import EatingPostRow from "./EatingPostRow.jsx";
 import { C, COMPACT_CSS, upForLabel, EMPTY_AVAILABLE, MEALS, planLine, sharedStyles as styles } from "./connectsShared.js";
 import SocialPlanActionButton from "../myMenuply/SocialPlanActionButton.jsx";
 
@@ -90,6 +91,8 @@ export default function FeedConnectsDashboardPage() {
     const k = mealKeyOfTime(p.time);
     return !shownMeal || !k || k === shownMeal;
   });
+  // What I'm Eating posts for this day and meal (the server picks and orders them); always below the plans.
+  const posts = data.eating_posts || [];
   const tiles = [
     { id: "my-plans", title: "My Plans", line: t.my_plans?.upcoming ? `${t.my_plans.upcoming} upcoming` : "None yet", to: "/account/social-plans", icon: "📅" },
     { id: "invites", title: "Invites", line: t.invites?.pending ? `${t.invites.pending} pending` : "All caught up", to: "/feed/connects/all", icon: "➕", badge: t.invites?.pending },
@@ -170,8 +173,9 @@ export default function FeedConnectsDashboardPage() {
           <h2 style={styles.eatTitle}>What Your Connects Are Eating</h2>
           <Link to="/feed/connects/eating" style={{ ...styles.seeAll, color: tint.color }} data-testid="connects-open-plans-all">More ›</Link>
         </div>
-        {eating.length ? (
-          eating.map((p) => (
+        {eating.length || posts.length ? (
+          <>
+          {eating.map((p) => (
             <div key={`${p.source}:${p.ref}`} style={styles.eatRow} data-testid={`open-plan-${p.ref}`}>
               <DinerAvatar avatarUrl={p.organizer?.avatar_url} displayName={p.organizer?.name || "A Connect"} size={44} />
               <Link to={`/account/social-plans`} style={styles.eatText}>
@@ -183,7 +187,9 @@ export default function FeedConnectsDashboardPage() {
                 <SocialPlanActionButton plan={{ source: p.source, ref: p.ref, action: p.action, href: "/account/social-plans" }} testId={`open-plan-join-${p.ref}`} />
               </span>
             </div>
-          ))
+          ))}
+          {posts.map((p) => <EatingPostRow key={p.id} post={p} />)}
+          </>
         ) : (
           <p style={styles.muted} data-testid="connects-open-plans-empty">{`No ${mealOf(shownMeal).label.toLowerCase()} plans from your Connects ${day ? "that day" : "today"} yet.`}</p>
         )}

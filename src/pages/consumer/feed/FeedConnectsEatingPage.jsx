@@ -10,18 +10,24 @@ import { useConsumer } from "../../../context/ConsumerContext.jsx";
 import { getConnectsHome } from "../../../lib/consumerApi.js";
 import { useFeedShellDesktop } from "../../../lib/useFeedShellDesktop.js";
 import SocialPlanActionButton from "../myMenuply/SocialPlanActionButton.jsx";
+import EatingPostRow from "./EatingPostRow.jsx";
 import { eatingHeadline, sharedStyles } from "./connectsShared.js";
 
 export default function FeedConnectsEatingPage() {
   const { isAuthenticated } = useConsumer();
   const isDesktop = useFeedShellDesktop();
   const [plans, setPlans] = useState(null);
+  const [posts, setPosts] = useState([]);
   const [error, setError] = useState("");
   useEffect(() => {
     if (!isAuthenticated) return undefined;
     let alive = true;
     getConnectsHome()
-      .then((h) => alive && setPlans(h?.open_plans || []))
+      .then((h) => {
+        if (!alive) return;
+        setPlans(h?.open_plans || []);
+        setPosts(h?.eating_posts || []);
+      })
       .catch((e) => alive && setError(e?.message || "Couldn’t load what your Connects are eating."));
     return () => {
       alive = false;
@@ -33,7 +39,7 @@ export default function FeedConnectsEatingPage() {
       <h1 style={styles.title}>What Connects Are Eating</h1>
       {error ? <p role="alert" style={{ color: "#b42318", margin: 0 }}>{error}</p> : null}
       {!plans && !error ? <p style={styles.muted}>Loading…</p> : null}
-      {plans && !plans.length ? <p style={styles.muted}>Nothing from your Connects yet today.</p> : null}
+      {plans && !plans.length && !posts.length ? <p style={styles.muted}>Nothing from your Connects yet today.</p> : null}
       {(plans || []).map((p) => (
         <div key={`${p.source}:${p.ref}`} style={styles.row} data-testid={`eating-${p.ref}`}>
           <DinerAvatar avatarUrl={p.organizer?.avatar_url} displayName={p.organizer?.name || "A Connect"} size={44} />
@@ -46,6 +52,7 @@ export default function FeedConnectsEatingPage() {
           </span>
         </div>
       ))}
+      {posts.map((p) => <EatingPostRow key={p.id} post={p} />)}
     </div>
   );
 }

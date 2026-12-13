@@ -207,6 +207,28 @@ describe("Connects dashboard (website)", () => {
     expect(screen.getByTestId("connects-open-plans-all").getAttribute("href")).toBe("/feed/connects/eating");
     expect(screen.getByTestId("connects-open-plans-all").textContent).toContain("More");
   });
+  it("What I'm Eating posts follow the joinable plans, in the server's order (video last)", async () => {
+    home.eating_posts = [
+      { id: 71, user_id: 2, name: "Maya", food_name: "Tacos", place_name: "Casa Verde", photo_url: "https://cdn.test/a.jpg", video_url: null },
+      { id: 72, user_id: 4, name: "Kevin", food_name: "Ramen", place_name: null, at_home: true, photo_url: null, video_url: "https://cdn.test/v.mp4" },
+    ];
+    app();
+    const first = await screen.findByTestId("eating-post-71");
+    const html = document.body.innerHTML;
+    const at = (id) => html.indexOf(`data-testid="${id}"`);
+    expect(at("open-plan-9")).toBeLessThan(at("eating-post-71"));
+    expect(at("eating-post-71")).toBeLessThan(at("eating-post-72"));
+    expect(first.getAttribute("href")).toBe("/account/connections/2/what-i-ate");
+    expect(first.textContent).toContain("Maya · Tacos");
+    expect(screen.getByTestId("eating-post-72").textContent).toContain("Video");
+  });
+  it("only posts, no plans: the posts show and the empty message doesn't", async () => {
+    home.open_plans = [];
+    home.eating_posts = [{ id: 71, user_id: 2, name: "Maya", food_name: "Tacos" }];
+    app();
+    expect(await screen.findByTestId("eating-post-71")).toBeTruthy();
+    expect(screen.queryByTestId("connects-open-plans-empty")).toBeNull();
+  });
   it("falls back to the earlier Connects page when the dashboard read isn't available", async () => {
     homeFails = true;
     app();
