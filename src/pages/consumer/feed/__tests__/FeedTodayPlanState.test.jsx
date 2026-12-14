@@ -97,3 +97,23 @@ describe("Today suggestion after the meal is over", () => {
     expect(screen.queryByTestId("today-swap-1")).toBeNull();
   });
 });
+
+// Andre 2026-12-13: at 8:31 PM the Lunch tab must not ask to join anyone's lunch.
+describe("A Connect's plan after the meal is over", () => {
+  afterEach(() => vi.useRealTimers());
+  it("lunch at 8:31 PM: the place stays; no Join question, button, status or time", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 9, 20, 31));
+    window.localStorage.clear();
+    const friend = { ...pick(1, "Grace Spot"), reason: { tag: "group_plan", label: "Group plan", line: "Grace is going" }, plan: { source: "eating_plan", ref: "9", time: "12:30", people: ["Grace"], people_count: 1, action: "ask" } };
+    open({ plan: false, picks: [friend] });
+    fireEvent.click(await screen.findByTestId("today-window-lunch"));
+    await waitFor(() => expect(screen.getByTestId("today-place-1").textContent).toBe("Lunch at Grace Spot"));
+    expect(screen.queryByText(/Join/)).toBeNull();
+    expect(screen.queryByText("Grace is going")).toBeNull();
+    expect(screen.queryByText("Status")).toBeNull();
+    expect(screen.queryByText(/12:30/)).toBeNull();
+    expect(screen.queryByTestId("today-yes-1")).toBeNull();
+    expect(screen.queryByTestId("today-status-ask")).toBeNull();
+  });
+});

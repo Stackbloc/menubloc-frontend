@@ -446,9 +446,17 @@ export default function FeedTodayPage() {
     setData(null);
   };
 
+  // Andre 2026-12-13: once today's meal is over nothing on this screen asks about it, neither our suggestion nor a
+  // Connect's plan (the server is already on tomorrow's, which the day strip shows). The places stay listed.
+  const over = !day && windowState(meal, now) === "done";
   const all = useMemo(
-    () => (data && data.window === windowKey ? [...data.picks, ...data.more].filter((p) => stillOpen(p, now)) : []),
-    [data, windowKey, now],
+    () =>
+      data && data.window === windowKey
+        ? [...data.picks, ...data.more]
+            .filter((p) => stillOpen(p, now))
+            .map((p) => (over && p.plan ? { ...p, plan: null, reason: p.reason.tag === "group_plan" ? { ...p.reason, label: "", line: "" } : p.reason } : p))
+        : [],
+    [data, windowKey, now, over],
   );
   const left = all.filter((p) => !declined.has(p.restaurant.id));
   // Up to 8 ideas per meal (Andre 2026-11-13): 3 first, the rest behind Show more.
@@ -574,7 +582,7 @@ export default function FeedTodayPage() {
   // The planned place itself is already the plan card.
   const options = social && plan ? shown.filter((p) => p.restaurant.id !== plan.restaurantId) : shown;
   const ideaPlans = new Set(options.flatMap((p) => (p.plan ? [`${p.plan.source}:${p.plan.ref}`] : [])));
-  const boxOpen = social?.open ? { ...social.open, plans: social.open.plans.filter((p) => !ideaPlans.has(`${p.source}:${p.ref}`)) } : null;
+  const boxOpen = social?.open ? { ...social.open, plans: over ? [] : social.open.plans.filter((p) => !ideaPlans.has(`${p.source}:${p.ref}`)) } : null;
   const inviteConnect = (p) => {
     logTodayEvent("invite", windowKey, day, { targetUserId: p.userId });
     navigate(quickInvitePath({ code: p.window === "coffee" ? "LHC" : p.window === "happy_hour" ? "LGD" : MEAL_INVITE[meal.key], to: p }));
@@ -684,9 +692,7 @@ export default function FeedTodayPage() {
           const isPlan = i === 0 && !plan;
           const chosenHere = plan?.restaurantId === p.restaurant.id;
           const friends = social && isPlan && p.plan ? p.plan : null;
-          // Andre 2026-12-13: once today's meal is over, the suggestion stays but isn't asked about (it would
-          // only repeat tomorrow). A Connect's real plan keeps its Join.
-          const asks = isPlan && (friends != null || !!day || windowState(meal, now) !== "done");
+          const asks = isPlan && !over;
           const waiting = friends != null && (friends.action === "asked" || asked.has(friends.ref));
           const dishLeads = !friends && p.dish != null && p.kind !== "place";
           const known = p.reason.tag === "fave_wish" || p.reason.tag === "fave" || p.reason.tag === "wish";
@@ -697,7 +703,7 @@ export default function FeedTodayPage() {
             dishLeads && p.dish.price != null && p.dish.price > 0 ? `$${Math.ceil(p.dish.price)}` : null,
             known ? null : p.foodTruck ? p.restaurant.cuisine : p.style ?? p.restaurant.cuisine,
             p.miles != null ? `${p.miles} mi` : null,
-            friends ? timeLabel(friends.time) : isPlan && data?.planTime ? timeLabel(data.planTime) : null,
+            friends ? timeLabel(friends.time) : asks && data?.planTime ? timeLabel(data.planTime) : null,
             p.hoursKnown ? null : "Hours unverified",
           ]
             .filter(Boolean)
@@ -714,10 +720,12 @@ export default function FeedTodayPage() {
                 ) : (
                   <span style={s.meta}>Or go here instead</span>
                 )}
-                <span style={{ ...s.tag, color: tone }}>
-                  <span style={{ ...s.tagDot, background: tone }} />
-                  {p.reason.label}
-                </span>
+                {p.reason.label ? (
+                  <span style={{ ...s.tag, color: tone }}>
+                    <span style={{ ...s.tagDot, background: tone }} />
+                    {p.reason.label}
+                  </span>
+                ) : null}
               </div>
               <div style={s.cardBody}>
                 <div style={s.cardText}>
@@ -777,7 +785,7 @@ export default function FeedTodayPage() {
       </div>
 
       {/* Customize Today is reachable in every state (Andre 2026-12-09). */}
-      <div style={{ ...s.status, bottom: `calc(${bottomGap}px + env(safe-area-inset-bottom, 0px))`, ...(plan ? { background: meal.soft } : null) }} data-testid={plan ? "today-status-planned" : top && !(social && top.plan) ? "today-status-ask" : "today-status-customize"}>
+      <div style={{ ...s.status, bottom: `calc(${bottomGap}px + env(safe-area-inset-bottom, 0px))`, ...(plan ? { background: meal.soft } : null) }} data-testid={plan ? "today-status-planned" : top && !over && !(social && top.plan) ? "today-status-ask" : "today-status-customize"}>
         <div style={{ ...s.statusInner, justifyContent: "flex-end" }}>
           {plan ? (
             <>
@@ -787,7 +795,7 @@ export default function FeedTodayPage() {
               </span>
               <Link to={SOCIAL_PLANS_PATH} style={{ ...s.statusLink, color: meal.color }} data-testid="today-view-plan">View plan ›</Link>
             </>
-          ) : top && !(social && top.plan) ? (
+          ) : top && !over && !(social && top.plan) ? (
             // No friend banner here (Andre 2026-11-14): their plan is already on screen once.
             <span style={{ ...s.meta, flex: 1, minWidth: 0 }}>Going here makes it your plan. Your Connects see it and can ask to join.</span>
           ) : null}
