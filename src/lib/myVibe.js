@@ -64,6 +64,22 @@ export function untilLabel(until, now) {
   return sameDay ? `until ${t}` : `until ${end.toLocaleDateString("en-US", { weekday: "short" })} ${t}`;
 }
 
+/**
+ * A meal vibe's timer (Andre 2026-12-14): "starts 5 PM" until the meal tab's start, then the time
+ * left to the meal's end. Null once over, or for a vibe with no meal (coffee, Happy Hour).
+ */
+export function mealTimerLabel(u, now) {
+  if (!u?.startsAt || !u?.endsAt) return null;
+  const start = new Date(u.startsAt);
+  if (now < start.getTime()) {
+    return `starts ${start.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(":00", "")}`;
+  }
+  const mins = Math.ceil((new Date(u.endsAt).getTime() - now) / 60000);
+  if (!(mins > 0)) return null;
+  const h = Math.floor(mins / 60);
+  return `${h ? `${h} h ${mins % 60} m` : `${mins} m`} left`;
+}
+
 /** "I’m up for:" (Andre 2026-11-18): A meal · Coffee · Happy Hour 🍸 are separate choices. */
 export const upForTypeOf = (w) => (w === "coffee" || w === "happy_hour" ? w : "meal");
 
@@ -111,7 +127,10 @@ export function parseAvailability(body) {
       const date = text(u?.date);
       const w = UP_FOR_KEYS.find((m) => m === u?.window);
       if (!date || !w) return [];
-      return w === "happy_hour" ? [{ date, window: w, place: parseHappyHourPlace(u?.place) }] : [{ date, window: w }];
+      if (w === "happy_hour") return [{ date, window: w, place: parseHappyHourPlace(u?.place) }];
+      const startsAt = text(u?.starts_at);
+      const endsAt = text(u?.ends_at);
+      return [{ date, window: w, ...(startsAt && endsAt ? { startsAt, endsAt } : {}) }];
     }),
   };
 }

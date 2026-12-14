@@ -111,16 +111,16 @@ export function CalendarWhoCard() {
 /**
  * Who can come — one radio group (Andre 2026-10-28; "Just me" joined the group 2026-11-10 so it can't
  * be ticked next to another choice): only people I invite, my Connects can ask (I say yes or no to
- * each one), or Just me (plan panel only: only I see it, nobody can join). Older "anyone can join"
- * plans keep working; not offered for new ones.
+ * each one), Any Connect can join (they're in right away, no approval; Andre 2026-12-14; never at
+ * home), or Just me (plan panel only: only I see it, nobody can join).
  */
-export function WhoCanCome({ value, onChange, testId, justMe }) {
+export function WhoCanCome({ value, onChange, testId, justMe, atHome = false }) {
   const current = justMe
     ? "just_me"
     : value === "invite_only" || value === "invite"
       ? "invite"
-      : value === "ask"
-        ? "ask"
+      : value === "ask" || value === "open"
+        ? value
         : null;
   const option = (v, label, hint) => (
     <label key={v} style={styles.radioRow} data-testid={`${testId}-${v}`}>
@@ -135,8 +135,8 @@ export function WhoCanCome({ value, onChange, testId, justMe }) {
     <div style={{ display: "grid", gap: 6 }} data-testid={testId}>
       {option("invite", "Only people I invite", null)}
       {option("ask", "Let my Connects ask", "You’ll say yes or no to each one.")}
+      {atHome ? null : option("open", "Any Connect can join", "They’re in right away. No approval needed.")}
       {justMe !== undefined ? option("just_me", "Just me", "Only you see it. Nobody can join.") : null}
-      {value === "open" && !justMe ? <span style={styles.muted}>Right now any of your Connects can join this plan.</span> : null}
     </div>
   );
 }
@@ -173,7 +173,11 @@ export function PlanPanel({ plan, onSaved, onPickTime, onRemove }) {
 
   // One choice, one save: Just me = only me + nobody joins; the others share it again.
   const choose = (v) =>
-    save(v === "just_me" ? { visibility: "only_me", join_mode: "invite_only" } : { visibility: null, join_mode: v === "invite" ? "invite_only" : "ask" });
+    save(
+      v === "just_me"
+        ? { visibility: "only_me", join_mode: "invite_only" }
+        : { visibility: null, join_mode: v === "invite" ? "invite_only" : v === "open" ? "open" : "ask" }
+    );
 
   if (problem) {
     return (
@@ -206,7 +210,7 @@ export function PlanPanel({ plan, onSaved, onPickTime, onRemove }) {
         </button>
       ) : null}
       <strong style={{ fontSize: 13, color: "#475569" }}>Who can come</strong>
-      <WhoCanCome value={plan.join_mode} justMe={plan.visibility === "only_me"} onChange={choose} testId={`plan-panel-${plan.key}-who`} />
+      <WhoCanCome value={plan.join_mode} justMe={plan.visibility === "only_me"} atHome={plan.at_home === true} onChange={choose} testId={`plan-panel-${plan.key}-who`} />
       <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
         {link && plan.visibility !== "only_me" ? (
           <button

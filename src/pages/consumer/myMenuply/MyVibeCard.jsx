@@ -49,6 +49,7 @@ import {
   HAPPY_HOUR_BOUND,
   HAPPY_HOUR_ENDS,
   mealsAheadToday,
+  mealTimerLabel,
   upForLine,
   untilLabel,
   VIBE_HOURS,
@@ -293,6 +294,7 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
                 <Row
                   key={`${u.date}-${u.window}`}
                   label={upForLine(u, now)}
+                  until={mealTimerLabel(u, now)}
                   testId={`my-vibe-upfor-${u.date}-${u.window}`}
                   changeTestId={`my-vibe-upfor-change-${u.date}-${u.window}`}
                   // Only today's Happy Hour has something to change (where); the rest is Remove.

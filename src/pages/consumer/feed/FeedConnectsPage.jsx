@@ -75,7 +75,7 @@ const STEPPED_AWAY = new Set(["me_time", "eating_at_home", "paused"]);
 const hasEmoji = (label) => /[\u2190-\u2BFF]|\p{Extended_Pictographic}/u.test(label);
 
 /** A vibe that says something, or null (app src/api/connects.ts parseVibeMeta). */
-function parseVibe(p) {
+function parseVibe(p, now) {
   const value = String(p?.current_vibe || "").trim();
   const meta = p?.current_vibe_meta || {};
   const label = String(meta.label || "").trim();
@@ -89,7 +89,9 @@ function parseVibe(p) {
   // Plain "Available" says nothing about them (never a consumer-facing label).
   const plain = meta.available === true && meta.availability?.hungry !== true;
   const upFor = String(meta.up_for_today?.label || "").trim();
-  if (upFor && !social && plain) return { value: "up_for", label: upFor, expiresAt: null };
+  // 2026-12-14 (Andre): the meal's timer doesn't run before the meal starts.
+  const running = Date.parse(meta.up_for_today?.starts_at) <= now;
+  if (upFor && !social && plain) return { value: "up_for", label: upFor, expiresAt: running ? meta.up_for_today?.ends_at || null : null };
   if (social && plain) return { value: "feeling_social", label: "Feeling Social", expiresAt: active?.kind === "feeling_social" ? until : null };
   const shown = label || String(getCurrentVibeEntry(value)?.label || "").trim();
   if (!value || !shown || QUIET_VIBES.has(value) || plain) return null;
@@ -101,7 +103,7 @@ function parseVibe(p) {
 
 /** The vibe with its time left, or null once it has run out. */
 function liveVibe(p, now) {
-  const v = parseVibe(p);
+  const v = parseVibe(p, now);
   if (!v) return null;
   const ms = v.expiresAt ? new Date(v.expiresAt).getTime() - now : null;
   if (ms != null && ms <= 0) return null;
