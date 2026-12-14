@@ -45,7 +45,7 @@ test("client keys fit the backend rule (8-64 safe chars) and differ", () => {
 
 test("API helpers match the backend route contract names and paths", () => {
   const api = read("src/lib/consumerApi.js");
-  for (const name of ["listFeedComments", "listFeedCommentReplies", "createFeedComment", "deleteFeedComment"]) {
+  for (const name of ["listFeedComments", "listFeedCommentReplies", "createFeedComment", "updateFeedComment", "deleteFeedComment"]) {
     assert.match(api, new RegExp(`export const ${name} =`));
   }
   assert.match(api, /\/api\/consumer\/feed-posts\/\$\{encodeURIComponent/);
@@ -82,4 +82,11 @@ test("the sheet logs one comments_open per opening", () => {
   const sheet = read("src/components/consumer/feed/FeedCommentsSheet.jsx");
   assert.match(sheet, /if \(loggedOpenRef\.current !== postId\)/);
   assert.match(sheet, /trackCommentsOpen\(postId, \{ restaurantId: res\.restaurant\?\.id \?\? null, from: focusCommentId \? "link" : "rail" \}\)/);
+});
+
+test("editing: only your own comment has Edit; only the words change; Escape keeps the sheet open", () => {
+  const sheet = read("src/components/consumer/feed/FeedCommentsSheet.jsx");
+  assert.match(sheet, /\{c\.mine \? \(\s*<>\s*<button[^>]*onClick=\{\(\) => onEdit\(c\)\}/);
+  assert.match(sheet, /body: res\.comment\.body, edited: res\.comment\.edited/);
+  assert.match(sheet, /e\.key === "Escape"\) \{\s*e\.stopPropagation\(\);\s*onCancel\(\);/);
 });

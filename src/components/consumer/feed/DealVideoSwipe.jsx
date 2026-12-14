@@ -45,6 +45,9 @@ import { wrapEndlessFeedNext } from "../../../lib/shuffleProfileVideos.js";
 import DealIcon from "../../icons/DealIcon.jsx";
 import DealReportBox from "./DealReportBox.jsx";
 import ReportDealButton from "./ReportDealButton.jsx";
+import FeedCommentsSheet from "./FeedCommentsSheet.jsx";
+import { dealItemCommentPost } from "../../../lib/feedDealVideos.js";
+import { useConsumer } from "../../../context/ConsumerContext.jsx";
 
 const SWIPE_MIN_PX = 56;
 
@@ -56,6 +59,9 @@ export default function DealVideoSwipe({
   containInShell = false,
   /** Optional reorder used when the reel loops (keeps meal-time sort across passes). */
   reshuffle = null,
+  /** { post, commentId } from a comment notification link: open those comments first. */
+  linkedComments = null,
+  onLinkedCommentsClosed = null,
 }) {
   const [index, setIndex] = useState(startIndex);
   // Endless reel: plays the (shuffled) items once each, then reshuffles — no repeats
@@ -66,7 +72,14 @@ export default function DealVideoSwipe({
   const [railShareOpen, setRailShareOpen] = useState(false);
   // Viewer pause + hold while Invite/Share is open (no advancing to another deal mid-share).
   const [userPaused, setUserPaused] = useState(false);
-  const holdPlayback = userPaused || inviteOpen || railShareOpen;
+  // Comments on the clip (backend mig 0509, flag deal_comments): the clip holds while they're open.
+  const { isAuthenticated } = useConsumer();
+  const [openComments, setOpenComments] = useState(linkedComments);
+  const [commentCounts, setCommentCounts] = useState({});
+  const [commentInvite, setCommentInvite] = useState(null);
+  const commentsOpenRef = useRef(false);
+  commentsOpenRef.current = Boolean(openComments);
+  const holdPlayback = userPaused || inviteOpen || railShareOpen || Boolean(openComments) || Boolean(commentInvite);
   const holdPlaybackRef = useRef(holdPlayback);
   holdPlaybackRef.current = holdPlayback;
   const [browseSession, setBrowseSession] = useState(null);
@@ -241,6 +254,8 @@ export default function DealVideoSwipe({
 
   useEffect(() => {
     function onKey(e) {
+      // Typing a comment (j / k / arrows) must never move the reel; the sheet handles its own Escape.
+      if (commentsOpenRef.current) return;
       if (e.key === "Escape") {
         e.preventDefault();
         if (menuBrowserOpen) setBrowseSession(null);
@@ -430,6 +445,38 @@ export default function DealVideoSwipe({
     paddingBottom: safeBottomInset,
   };
 
+  const commentPost = dealItemCommentPost(item);
+  const closeComments = () => {
+    setOpenComments(null);
+    onLinkedCommentsClosed?.();
+  };
+  const commentsLayer = (
+    <>
+      {openComments ? (
+        <FeedCommentsSheet
+          open
+          postId={openComments.post}
+          focusCommentId={openComments.commentId}
+          initialTotal={commentCounts[openComments.post] ?? (openComments.post === commentPost ? item.comment_count : 0)}
+          onClose={closeComments}
+          onCountChange={(n) => setCommentCounts((m) => (m[openComments.post] === n ? m : { ...m, [openComments.post]: n }))}
+          onInvite={isAuthenticated ? (to, restaurant) => setCommentInvite({ to, restaurant }) : null}
+        />
+      ) : null}
+      {commentInvite ? (
+        <InviteToEatModal
+          open
+          onClose={() => setCommentInvite(null)}
+          restaurantId={commentInvite.restaurant.id}
+          restaurantName={commentInvite.restaurant.name || ""}
+          initialInviteeName={commentInvite.to.name || ""}
+          sendInAppTo={commentInvite.to}
+          flowTitle="Invite to Eat"
+        />
+      ) : null}
+    </>
+  );
+
   if (!item) {
     const empty = (
       <div
@@ -444,7 +491,12 @@ export default function DealVideoSwipe({
         <ReportDealButton />
       </div>
     );
-    return containInShell ? empty : createPortal(empty, document.body);
+    return (
+      <>
+        {containInShell ? empty : createPortal(empty, document.body)}
+        {commentsLayer}
+      </>
+    );
   }
 
   // Endless: only a single-video reel has an end.
@@ -750,6 +802,8 @@ export default function DealVideoSwipe({
           onInvite={() => setInviteOpen(true)}
           showMenu={showInvite}
           onMenu={openMenuBrowser}
+          commentCount={commentPost ? (commentCounts[commentPost] ?? item.comment_count) : null}
+          onComments={commentPost ? () => setOpenComments({ post: commentPost, commentId: null }) : undefined}
           shareData={dealShareData}
           shareAnalyticsContext={{ surface: "feed_deals_video", deal_id: item?.deal_id || item?.id }}
           onShareOpenChange={setRailShareOpen}
@@ -839,6 +893,7 @@ export default function DealVideoSwipe({
       <>
         {ui}
         {inviteModal}
+        {commentsLayer}
       </>
     );
   }
@@ -846,6 +901,7 @@ export default function DealVideoSwipe({
     <>
       {createPortal(ui, document.body)}
       {inviteModal}
+      {commentsLayer}
     </>
   );
 }
