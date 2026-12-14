@@ -70,3 +70,30 @@ describe("Today with a plan", () => {
     expect(screen.getByTestId("today-customize")).toBeTruthy();
   });
 });
+
+// Andre 2026-12-13: a meal that's over keeps its suggestion but is not asked about.
+describe("Today suggestion after the meal is over", () => {
+  const at = (hour) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 9, hour, 15));
+    window.localStorage.clear();
+  };
+  afterEach(() => vi.useRealTimers());
+  const tapBreakfast = async () => fireEvent.click(await screen.findByTestId("today-window-breakfast"));
+
+  it("during the meal it asks", async () => {
+    at(8);
+    open({ plan: false });
+    expect((await screen.findByTestId("today-place-1")).textContent).toBe("Breakfast at Old Place?");
+    expect(screen.getByTestId("today-yes-1")).toBeTruthy();
+  });
+  it("after the meal: same suggestion, no question, no answer buttons", async () => {
+    at(12);
+    open({ plan: false });
+    await tapBreakfast();
+    await waitFor(() => expect(screen.getByTestId("today-place-1").textContent).toBe("Breakfast at Old Place"));
+    expect(screen.queryByTestId("today-yes-1")).toBeNull();
+    expect(screen.queryByTestId("today-no-1")).toBeNull();
+    expect(screen.queryByTestId("today-swap-1")).toBeNull();
+  });
+});

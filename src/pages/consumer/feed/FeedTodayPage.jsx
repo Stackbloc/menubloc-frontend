@@ -29,6 +29,7 @@ import {
   MEAL_INVITE,
   MEAL_WINDOWS,
   currentWindowKey,
+  windowState,
   dayDate,
   dayLong,
   dayNumber,
@@ -683,6 +684,9 @@ export default function FeedTodayPage() {
           const isPlan = i === 0 && !plan;
           const chosenHere = plan?.restaurantId === p.restaurant.id;
           const friends = social && isPlan && p.plan ? p.plan : null;
+          // Andre 2026-12-13: once today's meal is over, the suggestion stays but isn't asked about (it would
+          // only repeat tomorrow). A Connect's real plan keeps its Join.
+          const asks = isPlan && (friends != null || !!day || windowState(meal, now) !== "done");
           const waiting = friends != null && (friends.action === "asked" || asked.has(friends.ref));
           const dishLeads = !friends && p.dish != null && p.kind !== "place";
           const known = p.reason.tag === "fave_wish" || p.reason.tag === "fave" || p.reason.tag === "wish";
@@ -724,7 +728,7 @@ export default function FeedTodayPage() {
                       : dishLeads
                         ? p.dish.name
                         : isPlan
-                          ? `${meal.label} at ${p.restaurant.name}?`
+                          ? `${meal.label} at ${p.restaurant.name}${asks ? "?" : ""}`
                           : p.restaurant.name}
                   </Link>
                   {p.foodTruck ? <span style={{ ...s.small, color: C.ink }}>Food truck</span> : null}
@@ -742,7 +746,7 @@ export default function FeedTodayPage() {
                 ) : null}
                 {waiting ? (
                   <span style={s.waiting}>Asked · waiting on {friends.people[0] ?? "them"}</span>
-                ) : isPlan ? (
+                ) : asks ? (
                   <>
                     <button type="button" style={s.goingPill} onClick={() => void yes(p, false)} disabled={busy != null} data-testid={`today-yes-${p.restaurant.id}`}>
                       {friends ? (friends.action === "join" ? "Join" : "Ask to join") : "Going here"}
@@ -753,7 +757,7 @@ export default function FeedTodayPage() {
                       </button>
                     )}
                   </>
-                ) : !chosenHere ? (
+                ) : !isPlan && !chosenHere ? (
                   <button type="button" style={{ ...s.textBtn, color: meal.color }} onClick={() => pickPlace(p, i > 0 || !!plan)} disabled={busy != null} data-testid={`today-swap-${p.restaurant.id}`}>
                     {plan ? "Go here instead" : "Going here"}
                   </button>
