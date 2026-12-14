@@ -263,6 +263,9 @@ export const listFeedCommentReplies = (commentId, { cursor = null } = {}) =>
   get(`/api/consumer/feed-comments/${encodeURIComponent(String(commentId))}/replies${pageQuery(cursor)}`);
 export const createFeedComment = (postId, { body, parentId = null, clientKey }) =>
   post(feedPostPath(postId), { body, parent_id: parentId ?? undefined, client_key: clientKey });
+/** Change the text of your own comment or reply. */
+export const updateFeedComment = (commentId, { body }) =>
+  patch(`/api/consumer/feed-comments/${encodeURIComponent(String(commentId))}`, { body });
 export const deleteFeedComment = (commentId) => del(`/api/consumer/feed-comments/${encodeURIComponent(String(commentId))}`);
 /** Restaurant profile: Feed comments about the place + its dishes; my_items = dishes you commented on (signed in). */
 export const listRestaurantFeedComments = (restaurantId, { limit = 10 } = {}) =>

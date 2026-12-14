@@ -28,6 +28,29 @@ export function formatDealDiscountLabel(deal) {
   return "";
 }
 
+/** The server sends comment_count only when this viewer has comments on deal clips. */
+function commentCountField(row) {
+  return typeof row?.comment_count === "number" ? { comment_count: row.comment_count } : {};
+}
+
+/** The comments thread of a reel item, or null: "deal:12", or a deal report's own clip "ate:34". */
+export function dealItemCommentPost(item) {
+  if (typeof item?.comment_count !== "number") return null;
+  const id = Number(item.is_deal_report ? item.clip_id : item.deal_id);
+  if (!Number.isInteger(id) || id <= 0) return null;
+  return item.is_deal_report ? `ate:${id}` : `deal:${id}`;
+}
+
+/** A comment notification link (/feed/deals?deal=12&comment=34, or report + clip) → what to open. */
+export function dealCommentLink(searchParams) {
+  const commentId = Number(searchParams.get("comment"));
+  if (!Number.isInteger(commentId) || commentId <= 0) return null;
+  const deal = String(searchParams.get("deal") || "").trim();
+  const clip = String(searchParams.get("clip") || "").trim();
+  const post = /^\d+$/.test(deal) ? `deal:${deal}` : /^ate:\d+$/.test(clip) ? clip : null;
+  return post ? { post, commentId } : null;
+}
+
 /** Active deal row with non-empty video_url → Feed swipe item. */
 export function mapDealRowToFeedVideoItem(deal) {
   const videoUrl = String(deal?.video_url || "").trim();
@@ -44,6 +67,7 @@ export function mapDealRowToFeedVideoItem(deal) {
       : null;
   const title = String(deal.title || "").trim() || "Deal";
   return {
+    ...commentCountField(deal),
     id: String(dealId),
     deal_id: dealId,
     video_url: videoUrl,
@@ -135,6 +159,7 @@ export function mapDealReportToFeedVideoItem(row) {
   const state = row.state || null;
   const dish = String(row.dish_name || "").trim();
   return {
+    ...commentCountField(row),
     id: `report:${row.deal_report_id}`,
     deal_id: null,
     deal_report_id: row.deal_report_id,

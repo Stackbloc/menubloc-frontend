@@ -7,6 +7,7 @@ import {
   deleteFeedComment,
   listFeedCommentReplies,
   listFeedComments,
+  updateFeedComment,
 } from "../../../lib/consumerApi.js";
 import { dinerPeerProfilePath } from "../../../lib/liveFeedCategory.js";
 import { COMMENT_MAX, commentsTitle, commentTimeAgo, newCommentClientKey } from "../../../lib/feedComments.js";
@@ -15,7 +16,7 @@ import ClipSafetyMenu from "../../safety/ClipSafetyMenu.jsx";
 
 /**
  * Feed comments sheet (backend mig 0423, flag feed_comments). TikTok-style bottom sheet over the Feed:
- * newest comments first, one level of replies (View n replies / Hide), Reply, Delete your own,
+ * newest comments first, one level of replies (View n replies / Hide), Reply, Edit or Delete your own,
  * Report / Block on others' (ClipSafetyMenu). Sends show at once and can be retried; the client
  * key makes a retry one comment. Comments are plain text (React escapes them; no HTML).
  * The clip keeps its place: the parent holds playback while this is open.
@@ -79,7 +80,65 @@ function Avatar({ author, small, onOpen }) {
   );
 }
 
-function CommentRow({ c, small = false, highlight = false, signedIn, onReply, onDelete, onOpenProfile, onHidden, onRetry, onInvite }) {
+/** Your own comment, being changed in place. Enter saves, Escape cancels (the sheet stays open). */
+function EditBox({ original, onSave, onCancel }) {
+  const [text, setText] = useState(original);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const ready = Boolean(text.trim()) && !saving;
+
+  async function save() {
+    if (!ready) return;
+    setSaving(true);
+    setError("");
+    try {
+      await onSave(text.trim());
+    } catch (err) {
+      setError(err?.message || "Couldn't save that. Try again.");
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div style={{ margin: "4px 0" }}>
+      <textarea
+        autoFocus
+        rows={2}
+        value={text}
+        maxLength={COMMENT_MAX}
+        aria-label="Edit your comment"
+        style={{ ...styles.input, width: "100%", display: "block" }}
+        data-testid="feed-comment-edit-input"
+        onFocus={(e) => e.target.setSelectionRange(e.target.value.length, e.target.value.length)}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            onCancel();
+          } else if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            void save();
+          }
+        }}
+      />
+      <div style={{ ...styles.meta, marginTop: 6 }}>
+        <button type="button" style={{ ...styles.metaBtn, color: C.green, opacity: ready ? 1 : 0.4 }} disabled={!ready} onClick={save} data-testid="feed-comment-save">
+          {saving ? "Saving…" : "Save"}
+        </button>
+        <button type="button" style={styles.metaBtn} disabled={saving} onClick={onCancel} data-testid="feed-comment-cancel-edit">
+          Cancel
+        </button>
+      </div>
+      {error ? (
+        <p style={styles.error} role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function CommentRow({ c, small = false, highlight = false, signedIn, editingId, onEdit, onSaveEdit, onCancelEdit, onReply, onDelete, onOpenProfile, onHidden, onRetry, onInvite }) {
   if (c.deleted) {
     return (
       <div style={styles.row} data-testid="feed-comment-deleted">
@@ -90,6 +149,7 @@ function CommentRow({ c, small = false, highlight = false, signedIn, onReply, on
   }
   const sending = c._state === "sending";
   const failed = c._state === "failed";
+  const editing = editingId === c.id;
   return (
     <div style={{ ...styles.row, ...(highlight ? styles.rowHighlight : null), opacity: sending ? 0.6 : 1 }} data-testid="feed-comment" data-comment-id={c.id}>
       <Avatar author={c.author} small={small} onOpen={() => onOpenProfile(c.author)} />
@@ -101,12 +161,16 @@ function CommentRow({ c, small = false, highlight = false, signedIn, onReply, on
         {c.author?.restaurant ? (
           <span style={styles.restaurantTag} data-testid="feed-comment-restaurant">Restaurant</span>
         ) : null}
-        <p style={styles.body}>
-          {c.reply_to ? <span style={styles.replyTo}>@{c.reply_to.name} </span> : null}
-          {c.body}
-        </p>
+        {editing ? (
+          <EditBox original={c.body} onSave={(body) => onSaveEdit(c, body)} onCancel={onCancelEdit} />
+        ) : (
+          <p style={styles.body}>
+            {c.reply_to ? <span style={styles.replyTo}>@{c.reply_to.name} </span> : null}
+            {c.body}
+          </p>
+        )}
         <div style={styles.meta}>
-          {failed ? (
+          {editing ? null : failed ? (
             <>
               <span style={{ color: C.red }}>Didn&apos;t send.</span>
               <button type="button" style={{ ...styles.metaBtn, color: C.green }} onClick={() => onRetry(c)} data-testid="feed-comment-retry">
@@ -119,6 +183,7 @@ function CommentRow({ c, small = false, highlight = false, signedIn, onReply, on
           ) : (
             <>
               <span>{commentTimeAgo(c.created_at)}</span>
+              {c.edited ? <span data-testid="feed-comment-edited">Edited</span> : null}
               {signedIn ? (
                 <button type="button" style={styles.metaBtn} onClick={() => onReply(c)} data-testid="feed-comment-reply">
                   Reply
@@ -131,9 +196,14 @@ function CommentRow({ c, small = false, highlight = false, signedIn, onReply, on
                 </button>
               ) : null}
               {c.mine ? (
-                <button type="button" style={styles.metaBtn} onClick={() => onDelete(c)} data-testid="feed-comment-delete">
-                  Delete
-                </button>
+                <>
+                  <button type="button" style={styles.metaBtn} onClick={() => onEdit(c)} data-testid="feed-comment-edit">
+                    Edit
+                  </button>
+                  <button type="button" style={styles.metaBtn} onClick={() => onDelete(c)} data-testid="feed-comment-delete">
+                    Delete
+                  </button>
+                </>
               ) : (
                 <ClipSafetyMenu
                   kind="feed_comment"
@@ -171,6 +241,7 @@ export default function FeedCommentsSheet({ open, postId, initialTotal = 0, focu
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState(null); // { parentId, name }
   const [sendError, setSendError] = useState("");
+  const [editingId, setEditingId] = useState(null);
   const inputRef = useRef(null);
   const listRef = useRef(null);
   const sendingRef = useRef(false);
@@ -223,6 +294,7 @@ export default function FeedCommentsSheet({ open, postId, initialTotal = 0, focu
     setThreads({});
     setCursor(null);
     setReplyTo(null);
+    setEditingId(null);
     setSendError("");
     setTotal(initialTotal);
     void loadFirst();
@@ -423,6 +495,16 @@ export default function FeedCommentsSheet({ open, postId, initialTotal = 0, focu
     }
   }
 
+  // Only the words change: the row keeps its replies, Invite and place in the list. A failure
+  // throws to the edit box, which keeps what was typed and says why.
+  async function saveEdit(c, body) {
+    const res = await updateFeedComment(c.id, { body });
+    const apply = (x) => (x.id === c.id ? { ...x, body: res.comment.body, edited: res.comment.edited } : x);
+    setComments((list) => list.map(apply));
+    setThreads((t) => Object.fromEntries(Object.entries(t).map(([k, th]) => [k, { ...th, items: (th.items || []).map(apply) }])));
+    setEditingId(null);
+  }
+
   // Reported or blocked from a comment: it leaves this sheet now (the server leaves it out next time).
   function hide(c) {
     removeItem(c.id, c.parent_id || null);
@@ -432,7 +514,7 @@ export default function FeedCommentsSheet({ open, postId, initialTotal = 0, focu
   const stop = (e) => e.stopPropagation();
   // The Feed opens its invite dialog once this sheet is closed (one dialog at a time).
   const inviteToEat = onInvite && restaurant ? (c) => { onClose?.(); onInvite({ userId: c.author.id, name: c.author.name }, restaurant); } : null;
-  const rowProps = { signedIn: isAuthenticated, onReply: startReply, onDelete: remove, onOpenProfile: openProfile, onHidden: hide, onRetry: retry, onInvite: inviteToEat };
+  const rowProps = { signedIn: isAuthenticated, editingId, onEdit: (c) => setEditingId(c.id), onSaveEdit: saveEdit, onCancelEdit: () => setEditingId(null), onReply: startReply, onDelete: remove, onOpenProfile: openProfile, onHidden: hide, onRetry: retry, onInvite: inviteToEat };
   const loginTo = `/account/login?next=${encodeURIComponent(location.pathname + location.search)}`;
 
   const ui = (

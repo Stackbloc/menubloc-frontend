@@ -9,7 +9,7 @@ import { useSearchParams } from "react-router-dom";
 import DealVideoSwipe from "../../../components/consumer/feed/DealVideoSwipe.jsx";
 import { FEED_PRIMARY_NAV_HEIGHT } from "../../../components/consumer/feed/FeedPrimaryNav.jsx";
 import { apiGet } from "../../../lib/api.js";
-import { mapDealsToFeedVideoItems, orderDealVideosForMeal } from "../../../lib/feedDealVideos.js";
+import { dealCommentLink, mapDealsToFeedVideoItems, orderDealVideosForMeal } from "../../../lib/feedDealVideos.js";
 import {
   DEAL_MEAL_PERIODS,
   defaultDealMealPeriod,
@@ -65,10 +65,12 @@ export default function FeedDealsPage() {
     (list) => orderDealVideosForMeal(list, effectiveMealFilter),
     [effectiveMealFilter]
   );
-  const sharedDealId = useMemo(
-    () => String(searchParams.get("deal") || "").trim(),
-    [searchParams]
-  );
+  const sharedDealId = useMemo(() => {
+    const report = String(searchParams.get("report") || "").trim();
+    return String(searchParams.get("deal") || "").trim() || (report ? `report:${report}` : "");
+  }, [searchParams]);
+  // A comment link opens its comments once; closing them doesn't bring them back.
+  const [linkedComments, setLinkedComments] = useState(() => dealCommentLink(searchParams));
   const startIndex = useMemo(
     () => resolveFeedDealStartIndex(items, sharedDealId),
     [items, sharedDealId]
@@ -169,6 +171,8 @@ export default function FeedDealsPage() {
         items={items}
         reshuffle={reshuffleForMeal}
         startIndex={startIndex}
+        linkedComments={linkedComments}
+        onLinkedCommentsClosed={() => setLinkedComments(null)}
         bottomInset={isDesktop ? 8 : FEED_PRIMARY_NAV_HEIGHT + 8}
         headerSlot={headerSlot}
         containInShell
