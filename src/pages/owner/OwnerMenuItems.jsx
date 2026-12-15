@@ -656,40 +656,64 @@ const FIT_TEXT = { good: "Good fit", ok: "Fits a little", no: "Not a fit", unkno
 function MealTimes({ itemId, version }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState("");
+  const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(0);
+  // Unsaved choices, meal -> "" | "pin" | "hide". Nothing is written until Save (Andre 2026-12-15).
+  const [draft, setDraft] = useState({});
 
   useEffect(() => {
     let live = true;
     getOwnerMimsItemMealTimes(itemId)
-      .then((d) => live && (setData(d), setError("")))
+      .then((d) => {
+        if (!live) return;
+        setData(d);
+        setDraft({});
+        setError("");
+      })
       .catch((e) => live && setError(e.message));
     return () => {
       live = false;
     };
   }, [itemId, version, tick]);
 
-  async function choose(m, action) {
-    const current = m.override?.action || "";
-    if (action === current) return;
-    setBusy(m.meal);
+  const savedAction = (m) => m.override?.action || "";
+  const currentAction = (m) => (Object.prototype.hasOwnProperty.call(draft, m.meal) ? draft[m.meal] : savedAction(m));
+  const changed = data && data.meals ? data.meals.filter((m) => currentAction(m) !== savedAction(m)) : [];
+
+  function choose(m, action) {
+    setDraft((d) => {
+      const next = { ...d };
+      if (action === savedAction(m)) delete next[m.meal];
+      else next[m.meal] = action;
+      return next;
+    });
+  }
+
+  async function save() {
+    if (!changed.length) return;
+    setBusy(true);
     setError("");
     try {
-      if (!action) await removeOwnerMealTimeOverride(m.override.id);
-      else
-        await addOwnerMealTimeOverride({
-          meal: m.meal,
-          target_kind: "dish",
-          restaurant_id: data.restaurant_id,
-          menu_item_id: data.search_id,
-          action,
-          note: "Menu Items",
-        });
+      for (const m of changed) {
+        const action = currentAction(m);
+        if (!action) await removeOwnerMealTimeOverride(m.override.id);
+        else
+          await addOwnerMealTimeOverride({
+            meal: m.meal,
+            target_kind: "dish",
+            restaurant_id: data.restaurant_id,
+            menu_item_id: data.search_id,
+            action,
+            note: "Menu Items",
+          });
+      }
       setTick((t) => t + 1);
     } catch (e) {
+      // Some meals may already be saved; reload so the box shows what is really stored.
       setError(e.message);
+      setTick((t) => t + 1);
     } finally {
-      setBusy("");
+      setBusy(false);
     }
   }
 
@@ -717,7 +741,7 @@ function MealTimes({ itemId, version }) {
           </div>
           <div style={{ display: "grid", gap: 6 }}>
             {data.meals.map((m) => {
-              const cur = m.override?.action || "";
+              const cur = currentAction(m);
               return (
                 <div key={m.meal} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                   <div style={{ width: 82, fontSize: 13, fontWeight: 600, color: C.ink }}>{m.label}</div>
@@ -729,7 +753,7 @@ function MealTimes({ itemId, version }) {
                         type="button"
                         style={seg(cur === a)}
                         aria-pressed={cur === a}
-                        disabled={busy === m.meal}
+                        disabled={busy}
                         onClick={() => choose(m, a)}
                       >
                         {label}
@@ -739,6 +763,21 @@ function MealTimes({ itemId, version }) {
                 </div>
               );
             })}
+          </div>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
+            <button
+              type="button"
+              onClick={save}
+              disabled={busy || !changed.length}
+              style={{ ...buttonStyle, background: C.ink, color: "#fff", borderColor: C.ink, opacity: busy || !changed.length ? 0.5 : 1 }}
+            >
+              {busy ? "Saving…" : changed.length ? `Save ${changed.length} change${changed.length === 1 ? "" : "s"}` : "No changes"}
+            </button>
+            {changed.length ? (
+              <button type="button" onClick={() => setDraft({})} style={buttonStyle} disabled={busy}>
+                Cancel
+              </button>
+            ) : null}
           </div>
           <div style={{ fontSize: 12, marginTop: 8 }}>
             <a href="/owner/search/meal-time" style={{ color: C.accent || C.ink }}>All pins and hides</a>
