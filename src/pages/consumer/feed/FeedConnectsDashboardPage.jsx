@@ -194,8 +194,11 @@ export default function FeedConnectsDashboardPage() {
       <section style={styles.eating} data-testid="connects-open-plans">
         <div style={styles.panelHead}>
           <div style={styles.panelTitleRow}>
-            <h2 style={styles.eatTitle}>What Your Connects Are Eating</h2>
-            {eatingCount > 0 ? <span style={{ ...styles.count, background: tint.color }} data-testid="connects-open-plans-count" aria-label={`${eatingCount} from your Connects`}>{eatingCount}</span> : null}
+            {/* The count sits inline right after "Eating", so when the title wraps it stays with that word, not next to More. */}
+            <h2 style={styles.eatTitle}>
+              What Your Connects Are Eating
+              {eatingCount > 0 ? <span style={{ marginLeft: 8, verticalAlign: "middle", display: "inline-block" }}><span style={{ ...styles.count, background: tint.color }} data-testid="connects-open-plans-count" aria-label={`${eatingCount} from your Connects`}>{eatingCount}</span></span> : null}
+            </h2>
           </div>
           <Link to="/feed/connects/eating" style={{ ...styles.seeAll, color: tint.color }} data-testid="connects-open-plans-all">More ›</Link>
         </div>
