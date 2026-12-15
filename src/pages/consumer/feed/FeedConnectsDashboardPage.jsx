@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import DinerAvatar from "../../../components/social/DinerAvatar.jsx";
 import { useConsumer } from "../../../context/ConsumerContext.jsx";
-import { getConnectsHome } from "../../../lib/consumerApi.js";
+import { getConnectsHome, listConnections } from "../../../lib/consumerApi.js";
 import { FEED_SHELL_LOGIN_PATH } from "../../../lib/feedShellLinks.js";
 import { useFeedShellDesktop } from "../../../lib/useFeedShellDesktop.js";
 import FeedConnectsPage from "./FeedConnectsPage.jsx";
@@ -34,6 +34,14 @@ function dayLabel(date, index) {
   return { week: index === 0 ? "Today" : d.toLocaleDateString(undefined, { weekday: "short" }), num: d.getDate() };
 }
 
+/** "6 Connects", "1 Connect", "1k Connects", "2.5k Connects". */
+export function connectsCountLabel(n) {
+  const c = Math.max(0, Math.floor(Number(n) || 0));
+  const short = (v, unit) => `${String(Math.floor(v * 10) / 10).replace(/\.0$/, "")}${unit}`;
+  const text = c >= 1e6 ? short(c / 1e6, "M") : c >= 1e3 ? short(c / 1e3, "k") : String(c);
+  return `${text} ${c === 1 ? "Connect" : "Connects"}`;
+}
+
 function mealKeyOfTime(time) {
   const m = /^(\d{1,2}):(\d{2})/.exec(time || "");
   if (!m) return null;
@@ -50,6 +58,19 @@ export default function FeedConnectsDashboardPage() {
   const [day, setDay] = useState(null);
   const [data, setData] = useState(null);
   const [unavailable, setUnavailable] = useState(false);
+  // My Connects count: the accepted Connects, the same list as Connect Summary.
+  const [connectCount, setConnectCount] = useState(null);
+
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    let alive = true;
+    listConnections()
+      .then((l) => alive && setConnectCount((l?.accepted || []).length))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [isAuthenticated]);
 
   useEffect(() => {
     if (!isAuthenticated) return undefined;
@@ -98,7 +119,7 @@ export default function FeedConnectsDashboardPage() {
   const tiles = [
     { id: "my-plans", title: "My Plans", line: t.my_plans?.upcoming ? `${t.my_plans.upcoming} upcoming` : "None yet", to: "/account/social-plans", icon: "📅" },
     { id: "invites", title: "Invites", line: t.invites?.pending ? `${t.invites.pending} pending` : "All caught up", to: "/feed/connects/all", icon: "➕", badge: t.invites?.pending },
-    { id: "my-connects", title: "Socialize", line: "Meet & Eat", to: "/feed/connects/my", icon: "👥" },
+    { id: "my-connects", title: "My Connects", line: connectCount === null ? "Connects" : connectCount === 0 ? "Find Connects" : connectsCountLabel(connectCount), to: "/feed/connects/my", icon: "👥" },
     // Neutral face with no vibe (or paused); a smiling face while a vibe is on.
     { id: "availability", title: "My Vibe", line: upForLabel(av.line) || "No vibe set", to: "/feed/profile", icon: vibeOn(av.status) ? "🙂" : "😐", alert: av.status === "none", live: vibeOn(av.status) },
   ];
