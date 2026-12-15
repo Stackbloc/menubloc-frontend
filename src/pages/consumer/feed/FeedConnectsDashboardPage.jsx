@@ -119,7 +119,7 @@ export default function FeedConnectsDashboardPage() {
   const tiles = [
     { id: "my-plans", title: "My Plans", line: t.my_plans?.upcoming ? `${t.my_plans.upcoming} upcoming` : "None yet", to: "/account/social-plans", icon: "📅" },
     { id: "invites", title: "Invites", line: t.invites?.pending ? `${t.invites.pending} pending` : "All caught up", to: "/feed/connects/all", icon: "➕", badge: t.invites?.pending },
-    { id: "my-connects", title: "My Connects", line: connectCount === null ? "Connects" : connectCount === 0 ? "Find Connects" : connectsCountLabel(connectCount), to: "/feed/connects/my", icon: "👥" },
+    { id: "my-connects", title: "Socialize", line: connectCount === null ? "Connects" : connectCount === 0 ? "Find Connects" : connectsCountLabel(connectCount), to: "/feed/connects/my", icon: "👥" },
     // Neutral face with no vibe (or paused); a smiling face while a vibe is on.
     { id: "availability", title: "My Vibe", line: upForLabel(av.line) || "No vibe set", to: "/feed/profile", icon: vibeOn(av.status) ? "🙂" : "😐", alert: av.status === "none", live: vibeOn(av.status) },
   ];
