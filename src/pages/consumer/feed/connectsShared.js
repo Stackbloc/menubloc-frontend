@@ -48,7 +48,7 @@ export const sharedStyles = {
   title: { margin: 0, fontSize: 30, lineHeight: "36px", fontWeight: 800, letterSpacing: -0.5, color: C.ink },
   quick: { display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 14px", borderRadius: 12, fontSize: 15, fontWeight: 700, textDecoration: "none" },
   tiles: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 },
-  tile: { minHeight: 112, borderRadius: 16, border: `1px solid ${C.border}`, background: C.bg, padding: "10px 6px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, textAlign: "center", textDecoration: "none", color: C.ink },
+  tile: { minHeight: 112, borderRadius: 16, border: `1px solid ${C.border}`, background: C.bg, padding: "18px 6px 10px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: 6, textAlign: "center", textDecoration: "none", color: C.ink },
   tileIcon: { position: "relative", fontSize: 28, lineHeight: "30px" },
   tileBadge: { position: "absolute", top: -8, right: -14, minWidth: 20, height: 20, borderRadius: 10, color: "#fff", fontSize: 11, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "0 4px" },
   tileTitle: { fontSize: 13, lineHeight: "17px", fontWeight: 700 },

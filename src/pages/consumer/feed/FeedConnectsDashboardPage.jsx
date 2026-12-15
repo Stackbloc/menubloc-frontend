@@ -34,6 +34,13 @@ function dayLabel(date, index) {
   return { week: index === 0 ? "Today" : d.toLocaleDateString(undefined, { weekday: "short" }), num: d.getDate() };
 }
 
+/** The number beside the Connects icon on the Socialize tile: "25", "1k", "2.5k" (same as the app). */
+export function connectsCountShort(n) {
+  const c = Math.max(0, Math.floor(Number(n) || 0));
+  const short = (v, unit) => `${String(Math.floor(v * 10) / 10).replace(/\.0$/, "")}${unit}`;
+  return c >= 1e6 ? short(c / 1e6, "M") : c >= 1e3 ? short(c / 1e3, "k") : String(c);
+}
+
 /** "6 Connects", "1 Connect", "1k Connects", "2.5k Connects". */
 export function connectsCountLabel(n) {
   const c = Math.max(0, Math.floor(Number(n) || 0));
@@ -119,7 +126,7 @@ export default function FeedConnectsDashboardPage() {
   const tiles = [
     { id: "my-plans", title: "My Plans", line: t.my_plans?.upcoming ? `${t.my_plans.upcoming} upcoming` : "None yet", to: "/account/social-plans", icon: "📅" },
     { id: "invites", title: "Invites", line: t.invites?.pending ? `${t.invites.pending} pending` : "All caught up", to: "/feed/connects/all", icon: "➕", badge: t.invites?.pending },
-    { id: "my-connects", title: "Socialize", line: connectCount === null ? "Connects" : connectCount === 0 ? "Find Connects" : connectsCountLabel(connectCount), to: "/feed/connects/my", icon: "👥" },
+    { id: "my-connects", title: "Socialize", line: connectCount === null ? "Connects" : connectCount === 0 ? "Find Connects" : connectsCountLabel(connectCount), to: "/feed/connects/my", icon: "👥", lineCount: connectCount > 0 ? connectsCountShort(connectCount) : null },
     // Neutral face with no vibe (or paused); a smiling face while a vibe is on.
     { id: "availability", title: "My Vibe", line: upForLabel(av.line) || "No vibe set", to: "/feed/profile", icon: vibeOn(av.status) ? "🙂" : "😐", alert: av.status === "none", live: vibeOn(av.status) },
   ];
@@ -138,7 +145,14 @@ export default function FeedConnectsDashboardPage() {
               {x.badge ? <span style={{ ...styles.tileBadge, background: tint.color }} data-testid={`tile-${x.id}-badge`}>{x.badge}</span> : null}
             </span>
             <span style={styles.tileTitle}>{x.title}</span>
-            <span style={{ ...styles.tileLine, ...(x.alert ? { color: C.blue, fontWeight: 700 } : null), ...(x.live ? { color: GREEN, fontWeight: 700 } : null) }}>{x.line}</span>
+            {x.lineCount ? (
+              <span style={{ ...styles.tileLine, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4 }} data-testid={`tile-${x.id}-count`}>
+                <span aria-hidden style={{ fontSize: 14, filter: "grayscale(1)", opacity: 0.7 }}>👥</span>
+                {x.lineCount}
+              </span>
+            ) : (
+              <span style={{ ...styles.tileLine, ...(x.alert ? { color: C.blue, fontWeight: 700 } : null), ...(x.live ? { color: GREEN, fontWeight: 700 } : null) }}>{x.line}</span>
+            )}
           </Link>
         ))}
       </div>

@@ -14,6 +14,7 @@ let home;
 let meet;
 let all;
 let homeFails = false;
+let connectionsAccepted = [];
 const HOME = () => ({
   ok: true,
   window: { key: "lunch" },
@@ -39,7 +40,7 @@ vi.mock("../../../../lib/consumerApi.js", () => ({
   }),
   getMeetSomeoneNew: vi.fn(async () => meet),
   getWhosAvailableAll: vi.fn(async () => all),
-  listConnections: async () => ({ accepted: [], pending_incoming: [], pending_outgoing: [] }),
+  listConnections: async () => ({ accepted: connectionsAccepted, pending_incoming: [], pending_outgoing: [] }),
   acceptConnection: vi.fn(),
   declineConnection: vi.fn(),
   removeConnection: vi.fn(),
@@ -69,6 +70,25 @@ beforeEach(() => {
   home = HOME();
   meet = { ok: true, count: 1, people: [{ user_id: 21, name: "Nora", avatar_url: null, kind: "custom", label: "Boba run" }] };
   homeFails = false;
+  connectionsAccepted = [];
+});
+
+describe("Socialize tile count", () => {
+  it("shows the Connects icon and the number on one line; Find Connects at zero", async () => {
+    connectionsAccepted = [{ id: 1 }, { id: 2 }, { id: 3 }];
+    const { unmount } = app();
+    const count = await screen.findByTestId("tile-my-connects-count");
+    expect(count.textContent).toContain("3");
+    expect(screen.getByTestId("tile-my-connects").textContent).toContain("Socialize");
+    expect(screen.getByTestId("tile-my-connects").getAttribute("aria-label")).toBe("Socialize: 3 Connects");
+    expect(screen.getByTestId("tile-my-connects").textContent).not.toContain("Connects");
+    unmount();
+    connectionsAccepted = [];
+    app();
+    await screen.findByTestId("whos-available");
+    expect(await screen.findByText("Find Connects")).toBeTruthy();
+    expect(screen.queryByTestId("tile-my-connects-count")).toBeNull();
+  });
 });
 
 describe("Connects dashboard (website)", () => {
