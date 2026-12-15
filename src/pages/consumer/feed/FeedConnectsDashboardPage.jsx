@@ -17,7 +17,7 @@ import { useFeedShellDesktop } from "../../../lib/useFeedShellDesktop.js";
 import FeedConnectsPage from "./FeedConnectsPage.jsx";
 import AvailableCard from "./AvailableCard.jsx";
 import EatingPostRow from "./EatingPostRow.jsx";
-import { C, COMPACT_CSS, upForLabel, EMPTY_AVAILABLE, MEALS, planLine, sharedStyles as styles } from "./connectsShared.js";
+import { C, COMPACT_CSS, upForLabel, EMPTY_AVAILABLE, MEALS, mealKeyOfTime, planLine, sharedStyles as styles } from "./connectsShared.js";
 import SocialPlanActionButton from "../myMenuply/SocialPlanActionButton.jsx";
 
 const GREEN = "#1f9d3a";
@@ -47,15 +47,6 @@ export function connectsCountLabel(n) {
   const short = (v, unit) => `${String(Math.floor(v * 10) / 10).replace(/\.0$/, "")}${unit}`;
   const text = c >= 1e6 ? short(c / 1e6, "M") : c >= 1e3 ? short(c / 1e3, "k") : String(c);
   return `${text} ${c === 1 ? "Connect" : "Connects"}`;
-}
-
-function mealKeyOfTime(time) {
-  const m = /^(\d{1,2}):(\d{2})/.exec(time || "");
-  if (!m) return null;
-  let mins = Number(m[1]) * 60 + Number(m[2]);
-  if (mins < 240) mins += 1440;
-  const w = [["breakfast", 420, 600], ["lunch", 660, 840], ["dinner", 1020, 1260], ["late", 1260, 1680]];
-  return (w.find(([, a, b]) => mins >= a && mins < b + 60) || w.find(([, a]) => mins < a) || ["late"])[0];
 }
 
 export default function FeedConnectsDashboardPage() {
@@ -214,7 +205,7 @@ export default function FeedConnectsDashboardPage() {
               {eatingCount > 0 ? <span style={{ marginLeft: 8, verticalAlign: "middle", display: "inline-block" }}><span style={{ ...styles.count, background: tint.color }} data-testid="connects-open-plans-count" aria-label={`${eatingCount} from your Connects`}>{eatingCount}</span></span> : null}
             </h2>
           </div>
-          <Link to="/feed/connects/eating" style={{ ...styles.seeAll, color: tint.color }} data-testid="connects-open-plans-all">More ›</Link>
+          <Link to={`/feed/connects/eating?meal=${shownMeal || ""}`} style={{ ...styles.seeAll, color: tint.color }} data-testid="connects-open-plans-all">More ›</Link>
         </div>
         {eating.length || posts.length ? (
           <>

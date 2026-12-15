@@ -224,7 +224,8 @@ describe("Connects dashboard (website)", () => {
     expect(await screen.findByText("Jessica · Chipotle")).toBeTruthy(); // short here; the sentence is on the More page
     expect(document.body.textContent).not.toContain("is planning to eat at");
     expect(screen.getByTestId("open-plan-join-9").textContent).toContain("Join");
-    expect(screen.getByTestId("connects-open-plans-all").getAttribute("href")).toBe("/feed/connects/eating");
+    // More opens on the picked meal (Andre 2026-12-15).
+    expect(screen.getByTestId("connects-open-plans-all").getAttribute("href")).toBe("/feed/connects/eating?meal=lunch");
     expect(screen.getByTestId("connects-open-plans-all").textContent).toContain("More");
   });
   it("What I'm Eating posts follow the joinable plans, in the server's order (video last)", async () => {

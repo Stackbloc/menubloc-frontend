@@ -1,10 +1,51 @@
 /** Shared by the Connects dashboard, Meet Someone New, My Connects and People You May Know (website, R-027). */
 export const MEALS = [
-  { key: "breakfast", label: "Breakfast", color: "#9a4a07", soft: "#fdf1e1" },
-  { key: "lunch", label: "Lunch", color: "#0f7a24", soft: "#e8f5e3" },
-  { key: "dinner", label: "Dinner", color: "#1d4fbf", soft: "#e7eefc" },
-  { key: "late", label: "Late night", color: "#6b2bc9", soft: "#f1eafd" },
+  { key: "breakfast", label: "Breakfast", hours: "7–10 AM", color: "#9a4a07", soft: "#fdf1e1" },
+  { key: "lunch", label: "Lunch", hours: "11 AM–2 PM", color: "#0f7a24", soft: "#e8f5e3" },
+  { key: "dinner", label: "Dinner", hours: "5–9 PM", color: "#1d4fbf", soft: "#e7eefc" },
+  { key: "late", label: "Late night", hours: "9 PM–4 AM", color: "#6b2bc9", soft: "#f1eafd" },
 ];
+/** Which meal tab a plan time falls under ("12:40" → lunch); inside a meal or up to an hour after it, else the next meal. No time → null. */
+export function mealKeyOfTime(time) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(time || "");
+  if (!m) return null;
+  let mins = Number(m[1]) * 60 + Number(m[2]);
+  if (mins < 240) mins += 1440;
+  const w = [["breakfast", 420, 600], ["lunch", 660, 840], ["dinner", 1020, 1260], ["late", 1260, 1680]];
+  return (w.find(([, a, b]) => mins >= a && mins < b + 60) || w.find(([, a]) => mins < a) || ["late"])[0];
+}
+
+/**
+ * What Connects Are Eating, More page (Andre 2026-12-15): the whole day grouped by meal, the meal you came from
+ * first, then the rest in order, then "Any time" (plans with no time; posts the server returns for every meal).
+ * A post the server returns for just one meal belongs to it. Empty groups are left out.
+ */
+export function groupEating(plans, postsByMeal, first = null) {
+  const keys = MEALS.map((m) => m.key);
+  const seen = new Map();
+  for (const k of keys) {
+    for (const post of postsByMeal?.[k] || []) {
+      const e = seen.get(post.id);
+      if (e) e.meals.push(k);
+      else seen.set(post.id, { post, meals: [k] });
+    }
+  }
+  const order = first && keys.includes(first) ? [first, ...keys.filter((k) => k !== first)] : keys;
+  const groups = order.map((k) => {
+    const m = MEALS.find((x) => x.key === k);
+    return {
+      key: k, label: m.label, hours: m.hours, color: m.color, soft: m.soft,
+      plans: (plans || []).filter((p) => mealKeyOfTime(p.time) === k),
+      posts: [...seen.values()].filter((e) => e.meals.length === 1 && e.meals[0] === k).map((e) => e.post),
+    };
+  });
+  groups.push({
+    key: "any", label: "Any time", hours: "also counted under every meal", color: "#0f7a24", soft: "#f5f7f4",
+    plans: (plans || []).filter((p) => mealKeyOfTime(p.time) === null),
+    posts: [...seen.values()].filter((e) => e.meals.length > 1).map((e) => e.post),
+  });
+  return groups.filter((g) => g.plans.length + g.posts.length > 0);
+}
 export const EMPTY_AVAILABLE = "No Connects have set a vibe for this mealtime yet.";
 export const EMPTY_MEET_NEW = "No new people are available right now.";
 export const C = { accent: "#0f7a24", ink: "#111613", text: "#111613", muted: "#5c665f", border: "#e1e6e1", surface: "#f5f7f4", bg: "#ffffff", blue: "#2563EB" };
