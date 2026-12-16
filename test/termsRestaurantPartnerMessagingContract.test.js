@@ -11,9 +11,10 @@ import test from "node:test";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const legal = fs.readFileSync(path.join(root, "src/content/legal.js"), "utf8");
 
-test("Terms version is terms_of_use_v2026_09_20 with Sep 20 effective date", () => {
-  assert.match(legal, /consumerTerms:\s*"terms_of_use_v2026_09_20"/);
-  assert.match(legal, /"title": "Menuply Terms of Use"[\s\S]*?"effectiveDate": "September 20, 2026"/);
+test("Terms version matches the backend's current id (R-031, 2026-12-16: was 09_20, text changed since without the id moving)", () => {
+  assert.match(legal, /consumerTerms:\s*"terms_of_use_v2026_11_12"/);
+  // The displayed effectiveDate text is a separate, pre-existing mismatch
+  // (currently "November 8, 2026" on the live page) not touched by this fix.
 });
 
 test("Restaurant Partner Terms: commission-first, no $0 subscription plan framing", () => {

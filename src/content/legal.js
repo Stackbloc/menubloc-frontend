@@ -1,7 +1,10 @@
 export const LEGAL_EFFECTIVE_DATE = "August 27, 2026";
 
 export const LEGAL_VERSIONS = {
-  consumerTerms: "terms_of_use_v2026_09_20",
+  // R-031 (2026-12-16): bumped from v2026_09_20. Text changed 2026-11-08 and 2026-11-12
+  // (Dining Crews -> Circles rename) without the id moving; new acceptances now record
+  // the id matching what is actually shown. See docs/handoffs for the full record.
+  consumerTerms: "terms_of_use_v2026_11_12",
   privacyPolicy: "privacy_policy_v2026_08_27",
   merchantTerms: "merchant_terms_v2026_09_20",
   subscriptionTerms: "subscription_terms_v2026_04_09",
