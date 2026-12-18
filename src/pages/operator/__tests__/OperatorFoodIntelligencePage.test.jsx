@@ -72,4 +72,53 @@ describe("OperatorFoodIntelligencePage", () => {
     expect(await screen.findByText(/needs approval for your location/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Save food information" }).disabled).toBe(true);
   });
+  it("does not offer mealtime and sends food classification as a proposal that is shown as submitted for review", async () => {
+    api.saveRestaurantFoodIntelligenceAssertion.mockResolvedValue({ ok: true, held: true });
+    api.getRestaurantFoodIntelligenceValues.mockResolvedValue({ values: [{ value_slug: "1001", label: "Club Sandwich" }] });
+    render(<OperatorFoodIntelligencePage />);
+    await screen.findByText("Help people find the dishes they want");
+    const dims = [...screen.getByLabelText("Food detail").querySelectorAll("option")].map((o) => o.value);
+    expect(dims).not.toContain("mealtime_suitability");
+    expect(dims).toEqual(expect.arrayContaining(["culinary_style", "dish_family", "meal_function", "food_classification"]));
+    fireEvent.change(screen.getByLabelText("Food detail"), { target: { value: "food_classification" } });
+    await waitFor(() => expect(screen.getByLabelText("Approved value").value).toBe("1001"));
+    expect(screen.getByRole("button", { name: "Several items" }).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Menu item"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save food information" }));
+    await waitFor(() => expect(api.saveRestaurantFoodIntelligenceAssertion).toHaveBeenCalled());
+    expect(api.saveRestaurantFoodIntelligenceAssertion.mock.calls[0][1]).toMatchObject({ dimension_type: "food_classification", value_slug: "1001", status: "added" });
+    expect(await screen.findByText(/Submitted for Menuply review/)).toBeTruthy();
+  });
+
+  it("offers an explicit complete-set confirmation only after a restaurant-confirmed value, and never implies it", async () => {
+    const confirmed = { id: 1, name: "Wings", section: "Starters", attributes: [], assertions: [], complete_dimensions: [],
+      effective_attributes: [{ dimension_type: "preparation_method", value_slug: "prep:fried", source: "restaurant_confirmed" }] };
+    api.getRestaurantFoodIntelligence.mockResolvedValue({ items: [confirmed, { ...items[1] }] });
+    render(<OperatorFoodIntelligencePage />);
+    await screen.findByText("Help people find the dishes they want");
+    await waitFor(() => expect(screen.getByLabelText("Approved value").value).toBe("prep:fried"));
+    fireEvent.change(screen.getByLabelText("Menu item"), { target: { value: "2" } });
+    expect(screen.queryByRole("button", { name: "These are all of them" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Menu item"), { target: { value: "1" } });
+    fireEvent.click(await screen.findByRole("button", { name: "These are all of them" }));
+    await waitFor(() => expect(api.saveRestaurantFoodIntelligenceAssertion).toHaveBeenCalled());
+    expect(api.saveRestaurantFoodIntelligenceAssertion.mock.calls[0][1]).toMatchObject({ item_id: 1, dimension_type: "preparation_method", value_slug: "*", status: "complete" });
+    // saving a single value afterwards sends a value action, never a completeness action
+    api.saveRestaurantFoodIntelligenceAssertion.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Save food information" }));
+    await waitFor(() => expect(api.saveRestaurantFoodIntelligenceAssertion).toHaveBeenCalled());
+    expect(api.saveRestaurantFoodIntelligenceAssertion.mock.calls[0][1].status).toBe("confirmed");
+  });
+
+  it("shows a confirmed complete set and offers to reopen it", async () => {
+    api.getRestaurantFoodIntelligence.mockResolvedValue({ items: [{ id: 1, name: "Wings", section: "Starters", attributes: [], assertions: [], complete_dimensions: ["preparation_method"],
+      effective_attributes: [{ dimension_type: "preparation_method", value_slug: "prep:fried", source: "restaurant_confirmed" }] }] });
+    render(<OperatorFoodIntelligencePage />);
+    await screen.findByText("Help people find the dishes they want");
+    fireEvent.change(screen.getByLabelText("Menu item"), { target: { value: "1" } });
+    expect(await screen.findByText("Complete set confirmed")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Reopen this set" }));
+    await waitFor(() => expect(api.saveRestaurantFoodIntelligenceAssertion).toHaveBeenCalled());
+    expect(api.saveRestaurantFoodIntelligenceAssertion.mock.calls[0][1].status).toBe("incomplete");
+  });
 });

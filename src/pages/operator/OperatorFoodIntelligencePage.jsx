@@ -6,8 +6,7 @@ import * as api from "../../lib/operatorApi.js";
 const DIMENSIONS = [
   ["preparation_method", "Preparation method"], ["ingredient", "Ingredients"],
   ["food_classification", "Food classification"], ["food_form", "Food form"],
-  ["mealtime_suitability", "Mealtime"], ["culinary_style", "Food style"],
-  ["dish_family", "Dish family"], ["meal_function", "Meal role"],
+  ["culinary_style", "Food style"], ["dish_family", "Dish family"], ["meal_function", "Meal role"],
 ];
 const panel = { background: "#fff", border: "1px solid #e4e9f0", borderRadius: 14, padding: 18 };
 const field = { minHeight: 42, border: "1px solid #cbd5e1", borderRadius: 9, padding: "8px 10px", background: "#fff", font: "inherit", color: "#13231c" };
@@ -19,6 +18,8 @@ function matches(item, dimension, value) {
 function labelsFor(dimension) {
   return DIMENSIONS.find(([key]) => key === dimension)?.[1] || "Food information";
 }
+// Food classification is a single key that Menuply reviews; the other details are sets a restaurant can confirm as complete.
+const PROPOSAL_ONLY = "food_classification";
 function requestId() { return globalThis.crypto.randomUUID(); }
 
 export default function OperatorFoodIntelligencePage() {
@@ -78,12 +79,25 @@ export default function OperatorFoodIntelligencePage() {
     if (!selectedItem || !value) return;
     setSaving(true); setError(""); setNotice("");
     try {
-      await api.saveRestaurantFoodIntelligenceAssertion(restaurantId, {
+      const result = await api.saveRestaurantFoodIntelligenceAssertion(restaurantId, {
         item_id: Number(selectedItem.id), dimension_type: dimension, value_slug: value,
-        status: action, prior_value_slug: priorValue || null,
+        status: dimension === PROPOSAL_ONLY ? "added" : action, prior_value_slug: priorValue || null,
         request_id: requestId(),
       });
-      setNotice("Food information saved."); await refresh();
+      setNotice(result?.held ? "Submitted for Menuply review. It will not change your listing until it is approved." : "Food information saved."); await refresh();
+    } catch (err) { setError(err.message || "The update could not be saved."); }
+    finally { setSaving(false); }
+  }
+
+  async function saveCompleteness(complete) {
+    if (!selectedItem) return;
+    setSaving(true); setError(""); setNotice("");
+    try {
+      await api.saveRestaurantFoodIntelligenceAssertion(restaurantId, {
+        item_id: Number(selectedItem.id), dimension_type: dimension, value_slug: "*",
+        status: complete ? "complete" : "incomplete", request_id: requestId(),
+      });
+      setNotice(complete ? "Marked as the complete set for this dish." : "Reopened. More details can be added."); await refresh();
     } catch (err) { setError(err.message || "The update could not be saved."); }
     finally { setSaving(false); }
   }
@@ -139,12 +153,12 @@ export default function OperatorFoodIntelligencePage() {
           </label>
           <div style={{ display: "flex", gap: 6, marginLeft: "auto" }} role="group" aria-label="Management mode">
             <button type="button" aria-pressed={mode === "individual"} onClick={() => setMode("individual")} style={{ ...field, fontWeight: 750, background: mode === "individual" ? "#e8f2ec" : "#fff" }}>One item</button>
-            <button type="button" aria-pressed={mode === "bulk"} onClick={() => setMode("bulk")} style={{ ...field, fontWeight: 750, background: mode === "bulk" ? "#e8f2ec" : "#fff" }}>Several items</button>
+            <button type="button" aria-pressed={mode === "bulk"} disabled={dimension === PROPOSAL_ONLY} onClick={() => setMode("bulk")} style={{ ...field, fontWeight: 750, background: mode === "bulk" ? "#e8f2ec" : "#fff" }}>Several items</button>
           </div>
         </div>
         {!values.length && !loading && <p style={{ color: "#7c4a03", marginBottom: 0 }}>No approved values are available for this detail yet.</p>}
       </section>
-      {mode === "individual" ? <form onSubmit={saveIndividual} style={{ ...panel, display: "grid", gap: 14 }}>
+      {mode === "individual" || dimension === PROPOSAL_ONLY ? <form onSubmit={saveIndividual} style={{ ...panel, display: "grid", gap: 14 }}>
         <label style={{ display: "grid", gap: 6, fontWeight: 700, color: "#294438" }}>Menu item
           <select aria-label="Menu item" value={itemId} onChange={event => { setItemId(event.target.value); setPriorValue(""); }} style={field}><option value="">Choose an item</option>{visibleItems.map(item => <option key={item.id} value={item.id}>{item.name}{item.section ? ` · ${item.section}` : ""}</option>)}</select>
         </label>
@@ -156,7 +170,10 @@ export default function OperatorFoodIntelligencePage() {
             {selectedItem.assertions?.some(row => row.dimension_type === dimension && row.status === "rejected_inference") && <div style={{ marginTop: 5 }}>Your restaurant marked an inferred detail as not present.</div>}
             {!selectedItemAuthorized && <div style={{ marginTop: 5, color: "#8a5a00" }}>This chain menu item needs approval for your location before you can update it.</div>}
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 12 }}>
+          {dimension === PROPOSAL_ONLY && <div style={{ color: "#53645b" }}>
+            {selectedItem.pending_classification ? "A classification you proposed is waiting for Menuply review." : "Propose a classification for this dish. Menuply reviews it before it is used."}
+          </div>}
+          <div style={{ display: dimension === PROPOSAL_ONLY ? "none" : "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 12 }}>
             <label style={{ display: "grid", gap: 6, fontWeight: 700 }}>What should happen?
               <select aria-label="What should happen?" value={action} onChange={event => setAction(event.target.value)} style={field}>
                 <option value="confirmed">Confirm this information</option><option value="added">Add missing information</option><option value="corrected">Correct an inferred value</option><option value="rejected_inference">Mark an inferred value as not in this dish</option><option value="withdrawn">Withdraw my previous confirmation</option>
@@ -168,6 +185,10 @@ export default function OperatorFoodIntelligencePage() {
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
             <button type="submit" disabled={saving || !value || !selectedItemAuthorized || (action === "corrected" && (!priorValue || priorValue === value))} style={{ ...primary, opacity: saving ? 0.6 : 1 }}>{saving ? "Saving…" : "Save food information"}</button>
+            {dimension !== PROPOSAL_ONLY && currentValues.some(row => row.source === "restaurant_confirmed") && (selectedItem.complete_dimensions?.includes(dimension)
+              ? <button type="button" disabled={saving || !selectedItemAuthorized} onClick={() => saveCompleteness(false)} style={{ ...field, fontWeight: 750 }}>Reopen this set</button>
+              : <button type="button" disabled={saving || !selectedItemAuthorized} onClick={() => saveCompleteness(true)} style={{ ...field, fontWeight: 750 }}>These are all of them</button>)}
+            {selectedItem.complete_dimensions?.includes(dimension) && <span style={{ color: "#17613d", fontWeight: 700, fontSize: 13 }}>Complete set confirmed</span>}
             {currentStatus && <span style={{ color: "#52645b", fontSize: 13 }}>{statusText(currentStatus.status)}</span>}
           </div>
         </>}
