@@ -188,6 +188,7 @@ const OPERATOR_PAGE_TITLE_KEYS = {
   Home: "operator.nav.home",
   "Menu Lab": "operator.nav.menuLab",
   "Menu Worksheet": "operator.nav.menuWorksheet",
+  "Food Information": "operator.nav.foodInformation",
   "Knowledge Base": "operator.nav.knowledgeBase",
   Subscription: "operator.subscription.title",
   "Incoming Orders": "operator.orders.title",
@@ -466,6 +467,9 @@ export default function OperatorLayout({ title, children }) {
         icon: "▦",
       },
     ];
+    if (showBusiness && String(import.meta.env.VITE_R043_FOOD_INTELLIGENCE || "").toLowerCase() === "true") {
+      menuItems.push({ to: "/operator/food-intelligence", label: t("operator.nav.foodInformation", "Food Information"), icon: "✦" });
+    }
     if (showAdobe) {
       menuItems.push({
         to: "/operator/design",

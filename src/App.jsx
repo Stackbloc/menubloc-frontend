@@ -116,6 +116,7 @@ import OperatorMenuEditor from "./pages/operator/OperatorMenuEditor.jsx";
 import OperatorCkMenuEditorPage from "./pages/operator/OperatorCkMenuEditorPage.jsx";
 import OperatorMenuWorksheetPage from "./pages/operator/OperatorMenuWorksheetPage.jsx";
 import OperatorMenuWorksheetHubPage from "./pages/operator/OperatorMenuWorksheetHubPage.jsx";
+import OperatorFoodIntelligencePage from "./pages/operator/OperatorFoodIntelligencePage.jsx";
 import OperatorMenuCameraUpload from "./pages/operator/OperatorMenuCameraUpload.jsx";
 import OperatorDealsEditor from "./pages/operator/OperatorDealsEditor.jsx";
 import OperatorVenuePackagePage from "./pages/operator/OperatorVenuePackagePage.jsx";
@@ -1166,6 +1167,7 @@ function AppShell({ easyMenu, crmHost, venuesHost }) {
         <Route path="/operator/profile-editor" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorProfileEditor /></OperatorRoute>} />
         <Route path="/operator/menulab" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorMenuEditor /></OperatorRoute>} />
         <Route path="/operator/menu-worksheet" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorMenuWorksheetHubPage /></OperatorRoute>} />
+        {String(import.meta.env.VITE_R043_FOOD_INTELLIGENCE || "").toLowerCase() === "true" && <Route path="/operator/food-intelligence" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorFoodIntelligencePage /></OperatorRoute>} />}
         <Route path="/operator/restaurants/:restaurantId/menus/:menuId/worksheet" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorMenuWorksheetPage /></OperatorRoute>} />
         <Route path="/operator/restaurants/:restaurantId/ck-menus/:menuId/edit" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorCkMenuEditorPage /></OperatorRoute>} />
         <Route path="/operator/menu" element={<Navigate to="/operator/menulab" replace />} />

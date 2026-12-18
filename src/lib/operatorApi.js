@@ -276,6 +276,13 @@ export const getLaunchReadiness = (rid) =>
 
 // ── Restaurant: Menus ─────────────────────────────────────────────────────
 export const getMenus = (rid) => get(`/operator/restaurants/${rid}/menus`);
+export const getRestaurantFoodIntelligence = (rid) => get(`/operator/restaurants/${rid}/food-intelligence`);
+export const getRestaurantFoodIntelligenceValues = (rid, dimension) =>
+  get(`/operator/restaurants/${rid}/food-intelligence/values/${encodeURIComponent(dimension)}`);
+export const saveRestaurantFoodIntelligenceAssertion = (rid, body) =>
+  post(`/operator/restaurants/${rid}/food-intelligence/assertions`, body);
+export const saveRestaurantFoodIntelligenceBulk = (rid, body) =>
+  post(`/operator/restaurants/${rid}/food-intelligence/bulk`, body);
 export const createMenu = (rid, body) => post(`/operator/restaurants/${rid}/menus`, body);
 export const getMenu = (rid, mid) => get(`/operator/restaurants/${rid}/menus/${mid}`);
 export const updateMenu = (rid, mid, body) => patch(`/operator/restaurants/${rid}/menus/${mid}`, body);
