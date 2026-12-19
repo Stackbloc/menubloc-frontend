@@ -9,6 +9,7 @@ export function buildHomeSearchUrl({
   cuisine = null,
   category = null,
   mealPeriod = null,
+  mealCard = false,
   occasion = null,
   diningMode = null,
   appliedLocation = "",
@@ -29,6 +30,7 @@ export function buildHomeSearchUrl({
   if (category) params.set("category", category);
   // Structured context for the shared backend contextual recommendation pipeline.
   if (mealPeriod) params.set("meal_period", mealPeriod);
+  if (mealCard && mealPeriod) params.set("meal_card", "1");
   if (occasion) params.set("occasion", occasion);
   if (diningMode) params.set("dining_mode", diningMode);
 

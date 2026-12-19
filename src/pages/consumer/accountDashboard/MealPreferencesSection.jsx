@@ -4,7 +4,7 @@ import { MEAL_WINDOWS, viewedPlace } from "../../../lib/todayHome.js";
 import { accountStyles as styles } from "./accountDashboardStyles.js";
 import SummaryEditSection from "./SummaryEditSection.jsx";
 import { toPayload, normalizeMeal } from "./mealPreferencesModel.js";
-import { anyLabel, applyChoice, cellLabel, cellOptions, cellValues, columnTones, resetAll, visibleRows } from "./customizeMatrixModel.js";
+import { anyLabel, applyChoice, cellLabel, cellOptions, cellValues, columnTones, isRequired, resetAll, setRequired, visibleRows } from "./customizeMatrixModel.js";
 
 // Customize Today (R-020 matrix). One screen: a matrix of preferences (rows) by mealtime (columns), then the global
 // sections. Rows and options come from the server (options.matrix), so website and app show the same thing; a row
@@ -31,7 +31,7 @@ const g = {
   danger: { appearance: "none", background: "#a90028", color: "#fff", border: 0, borderRadius: 9, padding: "10px 16px", fontWeight: 700, cursor: "pointer", fontSize: 14, fontFamily: "inherit" },
 };
 
-function CellDropdown({ row, meal, mealLabel, ink, onChoose }) {
+function CellDropdown({ row, meal, mealLabel, ink, onChoose, onMode }) {
   const [open, setOpen] = useState(false);
   const [rect, setRect] = useState(null);
   const btn = useRef(null);
@@ -76,10 +76,22 @@ function CellDropdown({ row, meal, mealLabel, ink, onChoose }) {
   return (
     <>
       <button ref={btn} type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={`${row.label}, ${mealLabel}: ${cellLabel(meal, row)}`} style={g.trigger(ink, values.length > 0)} onClick={toggle}>
-        <span>{CELL_SHORT[cellLabel(meal, row)] || cellLabel(meal, row)}</span>
+        <span>{values.length && isRequired(meal, row) ? "Only " : ""}{CELL_SHORT[cellLabel(meal, row)] || cellLabel(meal, row)}</span>
       </button>
       {open && rect ? (
         <div ref={pop} role="listbox" aria-multiselectable={multi} aria-label={`${row.label}, ${mealLabel}`} style={{ ...g.pop, left: rect.left, top: rect.top }}>
+          {row.modes && values.length ? (
+            <div style={{ display: "flex", gap: 6, padding: 4 }}>
+              {[false, true].map((required) => {
+                const on = isRequired(meal, row) === required;
+                return (
+                  <button key={String(required)} type="button" aria-pressed={on} onClick={() => onMode(required)} style={{ flex: 1, minHeight: 36, borderRadius: 8, border: "1px solid #cdd3d8", background: on ? ink : "#fff", color: on ? "#fff" : "inherit" }}>
+                    {required ? "Require" : "Prefer"}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
           <button type="button" role="option" aria-selected={values.length === 0} style={g.opt} onClick={() => choose(null)}>
             <Mark on={values.length === 0} ink={ink} multi={multi} />
             {anyLabel(row)}
@@ -175,6 +187,7 @@ export default function MealPreferencesSection() {
   );
 
   const choose = (mealKey, row, key) => commit({ ...(latest.current || {}), [mealKey]: applyChoice(normalizeMeal(latest.current?.[mealKey]), row, key) });
+  const setMode = (mealKey, row, required) => commit({ ...(latest.current || {}), [mealKey]: setRequired(latest.current?.[mealKey], row, required) });
   const doReset = () => {
     setConfirmReset(false);
     commit({ ...(latest.current || {}), ...resetAll(latest.current, meals, rows) });
@@ -218,7 +231,7 @@ export default function MealPreferencesSection() {
                     const tone = TONES[m.key] || { ink: "#334155", tint: "#f8fafc" };
                     return (
                       <div key={m.key} style={g.cell(tone.tint)} data-testid={`cell-${row.key}-${m.key}`}>
-                        <CellDropdown row={row} meal={prefs[m.key]} mealLabel={m.label} ink={tone.ink} onChoose={(key) => choose(m.key, row, key)} />
+                        <CellDropdown row={row} meal={prefs[m.key]} mealLabel={m.label} ink={tone.ink} onChoose={(key) => choose(m.key, row, key)} onMode={(required) => setMode(m.key, row, required)} />
                       </div>
                     );
                   })}

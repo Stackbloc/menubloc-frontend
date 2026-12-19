@@ -2160,6 +2160,9 @@ export default function GrubbidSearchResults({
   const routePriceMax = String(params.get("price_max") || "").trim();
   const searchSource = String(params.get("source") || "").trim();
   const contextChipMealPeriod = resolveMealPeriodFromSearchParams(params);
+  // A mealtime card tap (not a submitted search): the diner's matrix applies and places come a page at a time.
+  const mealCard = params.get("meal_card") === "1" && Boolean(contextChipMealPeriod);
+  const [cardLimited, setCardLimited] = useState(null);
 
   const fallbackLocation = useMemo(() => {
     if (routeZip || routeCity || routeState || routeNear || routeLocationLabel) {
@@ -2374,6 +2377,19 @@ export default function GrubbidSearchResults({
     waiterRestoredRef.current = true;
   }, [loading, rows, q, waiterIntentContext]);
 
+  const withMealCard = useCallback(
+    (href) => {
+      if (!mealCard) return href;
+      const u = new URL(href);
+      u.searchParams.set("meal_period", contextChipMealPeriod);
+      u.searchParams.set("meal_card", "1");
+      u.searchParams.set("card_limit", "12");
+      u.searchParams.set("slim", "1");
+      return u.toString();
+    },
+    [mealCard, contextChipMealPeriod],
+  );
+
   const { primaryUrl, fallbackUrl, hasGeoFilter, geoGate } = useMemo(() => {
     const u = new URL(`${API}/search`);
     const hasRouteCoords = routeLat != null && routeLat !== "" && routeLng != null && routeLng !== "";
@@ -2451,7 +2467,7 @@ export default function GrubbidSearchResults({
       waitExpired: geoWaitExpired,
     });
 
-    return { primaryUrl: u.toString(), fallbackUrl: baseUrl, hasGeoFilter: geoAdded, geoGate: gate };
+    return { primaryUrl: withMealCard(u.toString()), fallbackUrl: withMealCard(baseUrl), hasGeoFilter: geoAdded, geoGate: gate };
   }, [
     q,
     vegan,
@@ -2640,13 +2656,13 @@ export default function GrubbidSearchResults({
 
       // Prefetch from home chip click (React Router state — not in URL).
       const prefetched = location.state?.homeContextChip;
-      if (prefetched?.results?.length && applyHomeContextChipPayload(prefetched)) {
+      if (!mealCard && prefetched?.results?.length && applyHomeContextChipPayload(prefetched)) {
         return;
       }
 
       // Cold open / shared link: same source must re-hit context-chip, not /search?q=dinner.
       // Share copies window.location.href; router state is lost for recipients.
-      if (isHomeContextChipSearchSource(searchSource)) {
+      if (!mealCard && isHomeContextChipSearchSource(searchSource)) {
         setLoading(true);
         setErr("");
         setGeoFallbackUsed(false);
@@ -2745,6 +2761,7 @@ export default function GrubbidSearchResults({
           : resultRows.length;
         const returned = resultRows.length;
         const pageOffset = 0;
+        setCardLimited(mealCard && json?.personalized?.limited ? Number(json?.meal_page?.total_places ?? returned) : null);
 
         // Build restaurant meta lookup (location_count for franchise groups)
         const rMeta = new Map();
@@ -2793,6 +2810,11 @@ export default function GrubbidSearchResults({
         setSearchTotalCount(total);
         setSearchOffset(pageOffset + returned);
         setSearchHasMore(pageOffset + returned < total);
+        if (mealCard && json?.meal_page) {
+          setSearchTotalCount(json.meal_page.total_places);
+          setSearchOffset(json.meal_page.offset + json.meal_page.limit);
+          setSearchHasMore(json.meal_page.has_more === true);
+        }
         const locationLabelForAnalytics =
           routeLocationLabel ||
           explicitLocationLabel ||
@@ -3676,6 +3698,10 @@ export default function GrubbidSearchResults({
         <StatusMessage tone="muted">No DIY recipes match this search yet.</StatusMessage>
       ) : null}
 
+      {!loading && !err && cardLimited != null ? (
+        <StatusMessage tone="muted">{`Only ${cardLimited} confirmed matches. Many menus don't list this yet.`}</StatusMessage>
+      ) : null}
+
       {/* Load More — search pagination */}
       {!loading && !err && !showSocialView && searchHasMore && (
         <div style={{ display: "flex", justifyContent: "center", marginTop: 24 }}>
@@ -3689,7 +3715,7 @@ export default function GrubbidSearchResults({
               try {
                 const u = new URL(primaryUrl);
                 u.searchParams.set("limit", String(SEARCH_LIMIT));
-                u.searchParams.set("offset", String(searchOffset));
+                u.searchParams.set(mealCard ? "card_offset" : "offset", String(searchOffset));
                 const res = await fetch(u.toString(), { credentials: "include" });
                 const json = await res.json().catch(() => ({}));
                 if (!res.ok || !json?.ok) throw new Error(json?.error || `HTTP ${res.status}`);
@@ -3712,6 +3738,11 @@ export default function GrubbidSearchResults({
                 setSearchTotalCount(total);
                 setSearchOffset(pageOffset + returned);
                 setSearchHasMore(pageOffset + returned < total);
+                if (mealCard && json?.meal_page) {
+                  setSearchTotalCount(json.meal_page.total_places);
+                  setSearchOffset(json.meal_page.offset + json.meal_page.limit);
+                  setSearchHasMore(json.meal_page.has_more === true);
+                }
               } catch (e) {
                 setErr(toConsumerErrorMessage(e, "Couldn't load more results. Please try again."));
               } finally {
