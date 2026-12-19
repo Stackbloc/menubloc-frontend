@@ -43,17 +43,20 @@ export function setNumber(meal, kind, raw) {
   return m;
 }
 
-/** What is sent: only the fields the screen owns. Food categories are no longer a diner setting, so they are cleared. */
+/**
+ * What is sent: everything loaded, so a server matrix row this file has never heard of (Primary Protein, later rows) is saved
+ * back instead of being dropped. Food categories are no longer a diner setting, so they are cleared.
+ */
 export function toPayload(prefs, meals) {
   const out = {};
   for (const { key } of meals) {
-    const m = normalizeMeal(prefs?.[key]);
-    out[key] = { cuisine: m.cuisine, category: [], diet: m.diet, nutrition: m.nutrition, restaurant_type: m.restaurant_type, budget: m.budget, distance: m.distance, beverages_only: m.beverages_only === true };
+    const { beverage_types, fav_dishes, fav_places, ...rest } = normalizeMeal(prefs?.[key]);
+    out[key] = { ...rest, category: [], beverages_only: rest.beverages_only === true };
     // Sent only when chosen, so a server without beverage rows never refuses the save.
-    if (m.beverage_types.length) out[key].beverage_types = m.beverage_types;
+    if (beverage_types.length) out[key].beverage_types = beverage_types;
     // The switches are on by default and sent only when off.
-    if (m.fav_dishes === false) out[key].fav_dishes = false;
-    if (m.fav_places === false) out[key].fav_places = false;
+    if (fav_dishes === false) out[key].fav_dishes = false;
+    if (fav_places === false) out[key].fav_places = false;
   }
   return out;
 }
