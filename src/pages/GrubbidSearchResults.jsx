@@ -3752,7 +3752,9 @@ export default function GrubbidSearchResults({
           >
             {loadingMore
               ? "Loading…"
-              : `Load More (${searchTotalCount - rows.length} remaining)`}
+              : mealCard
+                ? "Load more places" // the total counts places while these rows are dishes: no "remaining" figure
+                : `Load More (${searchTotalCount - rows.length} remaining)`}
           </button>
         </div>
       )}
