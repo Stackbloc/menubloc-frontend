@@ -11,7 +11,7 @@ import { Link } from "react-router-dom";
 import { askToJoinSocialPlan, cancelSocialPlanAsk } from "../../../lib/consumerApi.js";
 import * as s from "./myMenuplyStyles.js";
 
-const LABEL = { join: "Join", ask: "Ask to Join", asked: "Requested ✓", going: "Going ✓" };
+const LABEL = { join: "Join", ask: "Ask", asked: "Requested ✓", going: "Going ✓" };
 
 export default function SocialPlanActionButton({ plan, testId, plain = false }) {
   const [action, setAction] = useState(plan.action);

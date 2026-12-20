@@ -757,7 +757,7 @@ export default function FeedTodayPage() {
                 ) : asks ? (
                   <>
                     <button type="button" style={s.goingPill} onClick={() => void yes(p, false)} disabled={busy != null} data-testid={`today-yes-${p.restaurant.id}`}>
-                      {friends ? (friends.action === "join" ? "Join" : "Ask to join") : "Going here"}
+                      {friends ? (friends.action === "join" ? "Join" : "Ask") : "Going here"}
                     </button>
                     {friends ? null : (
                       <button type="button" style={{ ...s.textBtn, color: C.muted }} onClick={() => no(p)} data-testid={`today-no-${p.restaurant.id}`}>

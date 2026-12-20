@@ -44,7 +44,7 @@ export default function OnTheWayActions({ run, testId = `on-the-way-${run.id}` }
           </Link>
         ) : null}
         {join === "ask" ? (
-          <button type="button" style={st.ask} disabled={busy} onClick={ask} data-testid={`${testId}-ask`}>Ask to join</button>
+          <button type="button" style={st.ask} disabled={busy} onClick={ask} data-testid={`${testId}-ask`}>Ask</button>
         ) : join ? (
           <span style={st.state} data-testid={`${testId}-state`}>{join === "asked" ? "Asked" : "You’re going"}</span>
         ) : null}
