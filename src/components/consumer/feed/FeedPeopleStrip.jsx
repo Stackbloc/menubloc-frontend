@@ -58,7 +58,7 @@ const styles = {
   card: {
     position: "absolute",
     zIndex: 6,
-    top: "calc(max(12px, env(safe-area-inset-top)) + 52px)",
+    top: "calc(max(12px, env(safe-area-inset-top)) + 64px)",
     left: "50%",
     transform: "translateX(-50%)",
     width: "min(420px, calc(100% - 32px))",
