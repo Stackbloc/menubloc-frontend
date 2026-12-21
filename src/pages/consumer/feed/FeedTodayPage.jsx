@@ -454,7 +454,18 @@ export default function FeedTodayPage() {
       data && data.window === windowKey
         ? [...data.picks, ...data.more]
             .filter((p) => stillOpen(p, now))
-            .map((p) => (over && p.plan ? { ...p, plan: null, reason: p.reason.tag === "group_plan" ? { ...p.reason, label: "", line: "" } : p.reason } : p))
+            // Andre 2026-12-21: a Connect's plan stays labeled once its meal is over (who was going, "Plan expired"), with no
+            // Join, Status or time. It is still the Connect's plan, a different function from the matrix.
+            .map((p) =>
+              over && p.plan
+                ? {
+                    ...p,
+                    plan: null,
+                    expiredPlan: true,
+                    reason: p.reason.tag === "group_plan" ? { ...p.reason, line: `${namesText(p.plan.people.length ? p.plan.people : ["A Connect"])} ${p.plan.people.length > 1 ? "were" : "was"} going` } : p.reason,
+                  }
+                : p,
+            )
         : [],
     [data, windowKey, now, over],
   );
@@ -694,7 +705,7 @@ export default function FeedTodayPage() {
           const friends = social && isPlan && p.plan ? p.plan : null;
           const asks = isPlan && !over;
           const waiting = friends != null && (friends.action === "asked" || asked.has(friends.ref));
-          const dishLeads = !friends && p.dish != null && p.kind !== "place";
+          const dishLeads = !friends && !p.expiredPlan && p.dish != null && p.kind !== "place";
           const known = p.reason.tag === "fave_wish" || p.reason.tag === "fave" || p.reason.tag === "wish";
           const tone = reasonTone(p.reason.tag);
           const meta = [
@@ -742,6 +753,7 @@ export default function FeedTodayPage() {
                   {p.foodTruck ? <span style={{ ...s.small, color: C.ink }}>Food truck</span> : null}
                   {meta ? <span style={s.meta}>{meta}</span> : null}
                   {p.reason.line ? <span style={s.body}>{p.reason.line}</span> : null}
+                  {p.expiredPlan ? <span style={s.meta} data-testid={`today-plan-expired-${p.restaurant.id}`}>Plan expired</span> : null}
                 </div>
                 {p.dish?.photoUrl && !friends ? <img src={p.dish.photoUrl} alt={p.dish.name} style={s.photo} /> : null}
               </div>
