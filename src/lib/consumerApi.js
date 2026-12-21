@@ -222,6 +222,12 @@ export const requestConnection = (body) => post("/api/consumer/connections", bod
 /** People You May Know (plan 88, 2026-12-21): suggestions the server may show me, and why. surface = where they appear. */
 export const getPeopleYouMayKnow = ({ surface, limit, offset = 0 }) =>
   get(`/api/consumer/connects/people-you-may-know?${new URLSearchParams({ surface, limit, offset })}`);
+/** The Feed card (Phase 2, 2026-12-21): { on, after, people }; `on` is false once it was shown today. */
+export const getFeedPeopleStrip = () => get("/api/consumer/connects/people-you-may-know/feed-strip");
+/** Contacts (Phase 2): { available, on, find_me }. Matching itself is app-only; the website has the settings. */
+export const getContactMatching = () => get("/api/consumer/connects/contacts");
+export const forgetContacts = () => del("/api/consumer/connects/contacts");
+export const setContactFindMe = (on) => put("/api/consumer/connects/contacts/find-me", { on });
 export const dismissPersonYouMayKnow = (userId) => post(`/api/consumer/connects/people-you-may-know/${encodeURIComponent(String(userId))}/dismiss`, {});
 export const restorePersonYouMayKnow = (userId) => del(`/api/consumer/connects/people-you-may-know/${encodeURIComponent(String(userId))}/dismiss`);
 /** Quick Invite "In Menuply": notify these Connects about an invite I made (non-Connects are skipped). */
