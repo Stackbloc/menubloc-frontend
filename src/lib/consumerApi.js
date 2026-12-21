@@ -219,6 +219,11 @@ export const listConnections = (status = null, peerId = null) => {
   return get(qs ? `/api/consumer/connections?${qs}` : "/api/consumer/connections");
 };
 export const requestConnection = (body) => post("/api/consumer/connections", body);
+/** People You May Know (plan 88, 2026-12-21): suggestions the server may show me, and why. surface = where they appear. */
+export const getPeopleYouMayKnow = ({ surface, limit, offset = 0 }) =>
+  get(`/api/consumer/connects/people-you-may-know?${new URLSearchParams({ surface, limit, offset })}`);
+export const dismissPersonYouMayKnow = (userId) => post(`/api/consumer/connects/people-you-may-know/${encodeURIComponent(String(userId))}/dismiss`, {});
+export const restorePersonYouMayKnow = (userId) => del(`/api/consumer/connects/people-you-may-know/${encodeURIComponent(String(userId))}/dismiss`);
 /** Quick Invite "In Menuply": notify these Connects about an invite I made (non-Connects are skipped). */
 export const sendEatInvitationInApp = (token, userIds) =>
   post(`/api/consumer/eat-invitations/${encodeURIComponent(String(token))}/send`, { user_ids: userIds });

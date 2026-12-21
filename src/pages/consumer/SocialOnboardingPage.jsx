@@ -3,13 +3,15 @@
  * Informational screens with optional actions. Nothing is required to continue.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import StickyPageHeader from "../../components/StickyPageHeader.jsx";
 import BottomNav from "../../components/BottomNav.jsx";
 import WhatPeopleAreEating from "../../components/cluster/WhatPeopleAreEating.jsx";
 import ImEatingComposer from "../../components/foodActivity/ImEatingComposer.jsx";
 import ShareModal from "../../components/share/ShareModal.jsx";
+import PeopleYouMayKnowList from "../../components/social/PeopleYouMayKnow.jsx";
+import { usePeopleYouMayKnow } from "../../hooks/usePeopleYouMayKnow.js";
 import QrConnectConfirmStep from "../../components/consumer/QrConnectConfirmStep.jsx";
 import { loadPendingQrConnect } from "../../lib/pendingQrConnect.js";
 import { useConsumer } from "../../context/ConsumerContext.jsx";
@@ -55,6 +57,7 @@ const STEP_META = {
   welcome: { title: "Welcome to Menuply" },
   dining_crew: { title: "Eating is social." },
   invite_friends: { title: "Invite your friends and family" },
+  people_you_may_know: { title: "People You May Know" },
   expand_crew: { title: "Want to expand your Circle?" },
   food_camera: { title: "Share food with the Menuply community" },
   student_edu: { title: "Are you a student?" },
@@ -85,6 +88,38 @@ function ProgressDots({ stepId }) {
         />
       ))}
     </div>
+  );
+}
+
+/**
+ * Right after Invite friends (plan 88 Phase 1, Andre 2026-12-21). Only when there is someone to show: with
+ * nobody, or no answer, the introduction moves on by itself.
+ */
+function PeopleYouMayKnowStep({ busy, onSettle }) {
+  const known = usePeopleYouMayKnow("onboarding", 20);
+  const nobody = (known.people && !known.people.length && !known.undo) || (!known.people && known.error);
+  const settle = useRef(onSettle);
+  useEffect(() => {
+    settle.current = onSettle;
+  });
+  useEffect(() => {
+    if (nobody) settle.current("done");
+  }, [nobody]);
+  if (!known.people || nobody) return <p style={styles.muted}>Loading…</p>;
+  return (
+    <section data-testid="social-onboarding-people-you-may-know">
+      <h1 style={styles.h1}>{STEP_META.people_you_may_know.title}</h1>
+      <p style={styles.body}>You may already know people on Menuply. Connect to see when they’re free to eat.</p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, margin: "16px 0" }}>
+        <PeopleYouMayKnowList state={known} />
+      </div>
+      <button type="button" style={styles.primaryBtn} disabled={busy} onClick={() => onSettle("done")}>
+        Continue
+      </button>
+      <button type="button" style={styles.skipBtn} disabled={busy} onClick={() => onSettle("skipped")}>
+        Not now
+      </button>
+    </section>
   );
 }
 
@@ -400,7 +435,7 @@ export default function SocialOnboardingPage() {
       <div style={styles.page} data-testid="social-onboarding" data-step={stepId}>
         <p style={styles.kicker}>A guided introduction to Menuply</p>
         <ProgressDots stepId={stepId} />
-        <h1 style={styles.h1}>{meta.title}</h1>
+        {stepId === "people_you_may_know" ? null : <h1 style={styles.h1}>{meta.title}</h1>}
 
         {error ? <p style={styles.error}>{error}</p> : null}
         {notice ? <p style={styles.notice}>{notice}</p> : null}
@@ -536,6 +571,10 @@ export default function SocialOnboardingPage() {
               Not now
             </button>
           </section>
+        ) : null}
+
+        {stepId === "people_you_may_know" ? (
+          <PeopleYouMayKnowStep busy={busy} onSettle={(value) => settle("people_you_may_know", value)} />
         ) : null}
 
         {stepId === "expand_crew" ? (

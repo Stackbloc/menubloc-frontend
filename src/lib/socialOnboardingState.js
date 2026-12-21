@@ -7,6 +7,7 @@ export const SOCIAL_ONBOARDING_STEPS = [
   "welcome",
   "dining_crew",
   "invite_friends",
+  "people_you_may_know",
   "expand_crew",
   "food_camera",
   "student_edu",
@@ -34,7 +35,7 @@ export function emptySocialOnboardingState() {
  * Steps added after launch. Users who already finished (or settled every other step)
  * get them marked done so they are not forced back into the introduction.
  */
-const LATE_ADDED_STEPS = ["welcome", "invite_friends"];
+const LATE_ADDED_STEPS = ["welcome", "invite_friends", "people_you_may_know"];
 
 function applyLateStepSoftMigrate(steps, rawStatus) {
   const wasCompleted = String(rawStatus || "").toLowerCase() === "completed";
@@ -44,6 +45,11 @@ function applyLateStepSoftMigrate(steps, rawStatus) {
     const others = SOCIAL_ONBOARDING_STEPS.filter((id) => !LATE_ADDED_STEPS.includes(id));
     const othersSettled = others.every((id) => next[id] === "done" || next[id] === "skipped");
     if (othersSettled || wasCompleted) next = { ...next, [stepId]: "done" };
+  }
+  // Already past where People You May Know sits (2026-12-21): don't go back for it.
+  const later = SOCIAL_ONBOARDING_STEPS.slice(SOCIAL_ONBOARDING_STEPS.indexOf("people_you_may_know") + 1);
+  if (next.people_you_may_know === "pending" && later.some((id) => next[id] !== "pending")) {
+    next = { ...next, people_you_may_know: "done" };
   }
   return next;
 }

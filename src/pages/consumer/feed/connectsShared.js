@@ -135,14 +135,8 @@ export const MY_CONNECTS_ROWS = [
   // The website can't read a phone's contacts; Share My Profile on Profile brings friends in.
   { key: "invite", icon: "✉️", title: "Invite Contacts", line: "Bring friends who aren’t on Menuply yet", to: "/feed/profile" },
   { key: "discover", icon: "🔎", title: "Discover New Connects", line: "Search people and vibes", to: "/account/find-diners" },
-  { key: "know", icon: "🤝", title: "People You May Know", line: "Friends of your Connects", to: "/feed/connects/may-know" },
+  { key: "know", icon: "🤝", title: "People You May Know", line: "From your Connects and invites", to: "/feed/connects/may-know" },
 ];
-
-
-export const peopleYouMayKnow = (results) =>
-  (results || [])
-    .filter((d) => !d.connection_status && Number(d.mutual_connection_count) > 0)
-    .sort((a, b) => b.mutual_connection_count - a.mutual_connection_count || String(a.display_name || "").localeCompare(String(b.display_name || "")));
 
 
 /**
