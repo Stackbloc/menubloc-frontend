@@ -100,6 +100,19 @@ export default function Contact() {
             </div>
           ))}
         </div>
+
+        <div data-testid="company-information" style={{ ...rowStyle, marginTop: 24, borderBottom: "1px solid #E5E7EB" }}>
+          <div style={labelStyle}>Stackbloc Corporation</div>
+          <div style={{ color: "#374151", fontSize: "15px", lineHeight: 1.6 }}>
+            1401 21st Street, Suite R
+            <br />
+            Sacramento, CA 95811, United States
+            <br />
+            <a href="tel:+12137124885" style={linkStyle}>(213) 712-4885</a>
+            <br />
+            <a href="mailto:andre@menuply.com" style={linkStyle}>andre@menuply.com</a>
+          </div>
+        </div>
       </div>
     </PageShell>
     <BottomNav />
