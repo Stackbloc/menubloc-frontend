@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 describe("Profile: Reported by diners", () => {
-  it("lists showing reports with terms + labels; tap plays the clip muted", async () => {
+  it("lists showing reports with terms + labels; tap plays the clip (starts muted; the viewer can turn sound on)", async () => {
     mockRows = [
       {
         deal_report_id: 7, video_url: "https://cdn.test/a.mp4", dish_name: "Caesar Salad", description: "Student special",
@@ -49,9 +49,10 @@ describe("Profile: Reported by diners", () => {
     fireEvent.click(screen.getByTestId("profile-deal-report-7"));
     const video = screen.getByTestId("profile-deal-report-player").querySelector("video");
     expect(video.muted).toBe(true);
+    // Since 2026-12-04 (Andre): clips play with sound; they only start muted so autoplay is allowed.
     video.muted = false;
     fireEvent(video, new Event("volumechange"));
-    expect(video.muted).toBe(true);
+    expect(video.muted).toBe(false);
   });
 
   it("no reports: the section is hidden", async () => {

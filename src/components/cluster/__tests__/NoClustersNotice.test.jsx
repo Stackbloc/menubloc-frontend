@@ -13,7 +13,7 @@ import {
   clustersTabTarget,
 } from "../../../lib/clusterLocation.js";
 import { FEED_CLUSTERS_TAB, FEED_CLUSTERS_TAB_PATH, resolveFeedTabTarget } from "../../../lib/feedShellLinks.js";
-import { DETECTED_LOCATION_KEY } from "../../../lib/discoveryLocationPersistence.js";
+import { saveDetectedLocation } from "../../../lib/discoveryLocationPersistence.js";
 
 const USC = { slug: "usc", city: "Los Angeles", state: "CA", name: "USC" };
 
@@ -54,10 +54,8 @@ describe("no-Clusters market helpers", () => {
   });
 
   it("falls back to the detected location when no city was typed", () => {
-    window.localStorage.setItem(
-      DETECTED_LOCATION_KEY,
-      JSON.stringify({ label: "Austin, TX", city: "Austin", state: "TX", lat: 30.27, lng: -97.74 })
-    );
+    // Saved through the persistence lib, the only writer of the detected-location key (location contract).
+    saveDetectedLocation(window.localStorage, { label: "Austin, TX", city: "Austin", state: "TX", lat: 30.27, lng: -97.74 });
     const market = resolveClusterMarketFromStoredLocation();
     expect(marketDisplayLabel(market)).toBe("Austin, TX");
   });
