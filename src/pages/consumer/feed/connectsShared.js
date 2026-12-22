@@ -132,7 +132,7 @@ export const MY_CONNECTS_ROWS = [
   { key: "summary", icon: "👥", title: "Connect Summary", line: "Everyone you’re connected with", to: "/feed/connects/all" },
   // Circles tab (Andre 2026-12-20): holds My Circles, Public Circles and Private Circles. The icon is the approved
 // Circles icon (CirclesIcon, rendered by the page); never the Connects icon.
-  { key: "circles", icon: null, title: "Circles", line: "My, Public and Private Circles", to: "/account/circles" },
+  { key: "circles", icon: null, title: "Circles", line: "Social groups based on shared interests or communities", to: "/account/circles" },
   { key: "eating", icon: "🍴", title: "What Connects Are Eating", line: "What your Connects plan to eat", to: "/feed/connects/eating" },
   // The website can't read a phone's contacts; Share My Profile on Profile brings friends in.
   { key: "invite", icon: "✉️", title: "Invite Contacts", line: "Bring friends who aren’t on Menuply yet", to: "/feed/profile" },

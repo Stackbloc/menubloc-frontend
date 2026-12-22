@@ -1,16 +1,17 @@
 /**
- * Circles (Andre 2026-12-20): My Connects → Circles → My Circles / Public Circles / Private Circles.
- * Public Circles need the `public_circles` flag; My Circles and Private Circles never depend on it.
+ * Circles, aligned with the approved app design (Andre 2026-12-20/21): My Connects → Circles, one hub with two tabs
+ * (Private Circles by default, Public Circles). Public Circles need the `public_circles` flag; Private Circles never
+ * depend on it. No "My Circles" page and no search on View Public Circles.
  */
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useConsumer } from "../../../context/ConsumerContext.jsx";
 import useConsumerFeatureFlags from "../../../hooks/useConsumerFeatureFlags.js";
 import CirclesIcon from "../../../components/icons/CirclesIcon.jsx";
 import { createDiningCrew, discoverPublicDiningCrews, joinPublicCircle, listDiningCrews } from "../../../lib/consumerApi.js";
 import CircleImage from "./CircleImage.jsx";
 import { resolveCircleClusterId } from "../../../lib/publicCirclesCluster.js";
-import { CIRCLES_ROWS, circleErrorMessage, circlePath, crewKindLabel } from "./circlesShared.js";
+import { CIRCLE_TABS, circleErrorMessage, circlePath, crewKindLabel } from "./circlesShared.js";
 import { adminBadge, cs, privateBadge, publicBadge } from "./circleStyles.js";
 
 function useSignedIn() {
@@ -32,24 +33,7 @@ function Shell({ title, children, back = "/account/circles", backLabel = "‹ Ci
   );
 }
 
-export function CirclesHubPage() {
-  const flags = useConsumerFeatureFlags();
-  const rows = CIRCLES_ROWS.filter((r) => !r.needsFlag || flags.publicCircles);
-  return (
-    <Shell title="Circles" back="/feed/connects/my" backLabel="‹ My Connects" testId="circles-hub">
-      <span style={{ display: "inline-flex" }}><CirclesIcon size={40} /></span>
-      {rows.map((r) => (
-        <Link key={r.key} to={r.to} style={cs.row} data-testid={`circles-option-${r.key}`}>
-          <span style={{ flex: 1 }}>
-            <span style={{ ...cs.rowTitle, display: "block" }}>{r.title}</span>
-            <span style={cs.muted}>{r.line}</span>
-          </span>
-          <span style={cs.muted} aria-hidden>›</span>
-        </Link>
-      ))}
-    </Shell>
-  );
-}
+/* hub defined below (needs useMyCrews) */
 
 function CircleCard({ crew }) {
   const flags = useConsumerFeatureFlags();
@@ -81,33 +65,40 @@ function useMyCrews(signedIn) {
   return { crews, error };
 }
 
-export function MyCirclesPage() {
+/** Circles hub: two tabs, Private Circles (default) and Public Circles (flag). Same structure on both: description, one compact button, the diner's own Circles. */
+export function CirclesHubPage() {
   const signedIn = useSignedIn();
+  const flags = useConsumerFeatureFlags();
+  const [params, setParams] = useSearchParams();
+  const tabs = CIRCLE_TABS.filter((t) => !t.needsFlag || flags.publicCircles);
+  const tab = tabs.find((t) => t.key === params.get("tab")) || tabs[0];
   const { crews, error } = useMyCrews(signedIn);
+  const mine = (crews || []).filter((c) => (tab.key === "public" ? c.visibility === "public" : c.visibility !== "public"));
   return (
-    <Shell title="My Circles" testId="my-circles-page">
+    <Shell title="Circles" back="/feed/connects/my" backLabel="‹ My Connects" testId="circles-hub">
+      <span style={{ display: "inline-flex" }}><CirclesIcon size={40} /></span>
+      <div role="tablist" style={cs.actions} aria-label="Circles">
+        {tabs.map((t) => (
+          <button key={t.key} type="button" role="tab" aria-selected={t.key === tab.key} style={t.key === tab.key ? cs.tabOn : cs.tab}
+            onClick={() => setParams(t.key === tabs[0].key ? {} : { tab: t.key }, { replace: true })} data-testid={`circles-tab-${t.key}`}>{t.title}</button>
+        ))}
+      </div>
+      <p style={cs.muted} data-testid="circles-tab-line">{tab.line}</p>
+      {tab.key === "public" ? (
+        <Link to="/account/circles/public" style={cs.secondary} data-testid="view-public-circles">View Public Circles</Link>
+      ) : (
+        <Link to="/account/dining-crews" style={cs.secondary} data-testid="create-private-circle">Create a Circle</Link>
+      )}
       {error ? <p style={cs.error}>{error}</p> : null}
-      {crews && crews.length === 0 ? <p style={cs.muted}>You are not in any Circles yet.</p> : null}
-      {(crews || []).map((c) => <CircleCard key={c.id} crew={c} />)}
+      {crews && mine.length === 0 ? <p style={cs.muted}>{tab.key === "public" ? "You are not in any Public Circles yet." : "No Private Circles yet."}</p> : null}
+      {mine.map((c) => <CircleCard key={c.id} crew={c} />)}
     </Shell>
   );
 }
 
-export function PrivateCirclesPage() {
-  const signedIn = useSignedIn();
-  const { crews, error } = useMyCrews(signedIn);
-  const priv = (crews || []).filter((c) => c.visibility !== "public");
-  return (
-    <Shell title="Private Circles" testId="private-circles-page">
-      {error ? <p style={cs.error}>{error}</p> : null}
-      {crews && priv.length === 0 ? <p style={cs.muted}>No Private Circles yet.</p> : null}
-      {priv.map((c) => <CircleCard key={c.id} crew={c} />)}
-      <Link to="/account/dining-crews" style={cs.secondary} data-testid="private-circles-manage">
-        <span style={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>Create or manage Private Circles</span>
-      </Link>
-    </Shell>
-  );
-}
+/** Old My Circles and Private Circles addresses fall back to the hub. */
+export const MyCirclesPage = () => <Navigate to="/account/circles" replace />;
+export const PrivateCirclesPage = () => <Navigate to="/account/circles" replace />;
 
 /** Create / edit fields shared by both forms. "Circle description" is required (Andre 2026-12-20). */
 export function CircleFormFields({ name, setName, description, setDescription }) {
@@ -128,7 +119,6 @@ export function PublicCirclesPage() {
   const [params] = useSearchParams();
   const requestedCluster = params.get("cluster_id");
   const [clusterId, setClusterId] = useState(requestedCluster || null);
-  const [q, setQ] = useState("");
   const [crews, setCrews] = useState(null);
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
@@ -136,10 +126,10 @@ export function PublicCirclesPage() {
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async (query = "") => {
+  const load = useCallback(async () => {
     try {
       const active = await resolveCircleClusterId(requestedCluster);
-      const d = await discoverPublicDiningCrews({ q: query, limit: 30, clusterId: active });
+      const d = await discoverPublicDiningCrews({ limit: 30, clusterId: active });
       setClusterId(d.cluster_id ?? active ?? null);
       setCrews(d.crews || []);
       setError("");
@@ -150,7 +140,7 @@ export function PublicCirclesPage() {
   }, [requestedCluster]);
 
   useEffect(() => {
-    if (signedIn && flags.publicCircles) void load("");
+    if (signedIn && flags.publicCircles) void load();
   }, [signedIn, flags.publicCircles, load]);
 
   if (!flags.publicCircles) {
@@ -189,7 +179,7 @@ export function PublicCirclesPage() {
   }
 
   return (
-    <Shell title="Public Circles" testId="public-circles-page">
+    <Shell title="View Public Circles" back="/account/circles?tab=public" testId="public-circles-page">
       <button type="button" style={cs.primary} onClick={() => setCreating((v) => !v)} data-testid="create-public-circle">Create Public Circle</button>
       {creating ? (
         <form style={cs.form} onSubmit={create} data-testid="create-circle-form">
@@ -197,10 +187,6 @@ export function PublicCirclesPage() {
           <button type="submit" style={cs.primary} disabled={busy}>{busy ? "…" : "Create Circle"}</button>
         </form>
       ) : null}
-      <form onSubmit={(e) => { e.preventDefault(); void load(q.trim()); }} style={cs.actions}>
-        <input style={{ ...cs.input, flex: 1 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search Public Circles" aria-label="Search Public Circles" data-testid="circles-search" />
-        <button type="submit" style={cs.secondary}>Search</button>
-      </form>
       {error ? <p style={cs.error} role="alert">{error}</p> : null}
       {crews && crews.length === 0 ? <p style={cs.muted}>No Public Circles found.</p> : null}
       {(crews || []).map((c) => (

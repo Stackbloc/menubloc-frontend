@@ -1,9 +1,8 @@
 /** Shared bits for the Circles pages (Public Circles, Andre 2026-12-20). */
 
-export const CIRCLES_ROWS = [
-  { key: "my", title: "My Circles", line: "Every Circle you belong to", to: "/account/circles/my" },
-  { key: "public", title: "Public Circles", line: "Browse, join or create a Circle", to: "/account/circles/public", needsFlag: true },
-  { key: "private", title: "Private Circles", line: "Invite-only groups you eat with", to: "/account/circles/private" },
+export const CIRCLE_TABS = [
+  { key: "private", title: "Private Circles", line: "Private groups based on shared interests or communities." },
+  { key: "public", title: "Public Circles", line: "Public groups based on shared interests or communities.", needsFlag: true },
 ];
 
 export const circlePath = (crew) =>

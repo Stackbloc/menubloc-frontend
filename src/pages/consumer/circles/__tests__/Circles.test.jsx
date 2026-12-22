@@ -29,7 +29,7 @@ vi.mock("../../../../lib/consumerApi.js", () => api);
 vi.mock("../../../../context/ConsumerContext.jsx", () => ({ useConsumer: () => ({ isAuthenticated: true, loading: false, consumer: { id: 1 } }) }));
 vi.mock("../../../../hooks/useConsumerFeatureFlags.js", () => ({ default: () => state.flags }));
 
-import { CirclesHubPage, MyCirclesPage, PublicCirclesPage } from "../CirclesPages.jsx";
+import { CirclesHubPage, PublicCirclesPage } from "../CirclesPages.jsx";
 import PublicCirclePage from "../PublicCirclePage.jsx";
 import { PublicCircleProfileLines } from "../../../../components/circles/PublicCircleProfile.jsx";
 import CirclesIcon from "../../../../components/icons/CirclesIcon.jsx";
@@ -51,20 +51,36 @@ beforeEach(() => {
   Object.values(api).forEach((f) => f.mockClear?.());
 });
 
-describe("Circles hub", () => {
-  it("has My Circles, Public Circles, Private Circles, and the approved icon", () => {
+describe("Circles hub (two tabs, as in the app: Andre 2026-12-21)", () => {
+  it("Private Circles is the default tab; no My Circles; approved line, Create a Circle, own Private Circles, the Circles icon", async () => {
     at(<CirclesHubPage />);
-    expect(screen.getByTestId("circles-option-my").textContent).toContain("My Circles");
-    expect(screen.getByTestId("circles-option-public").textContent).toContain("Public Circles");
-    expect(screen.getByTestId("circles-option-private").textContent).toContain("Private Circles");
+    expect(screen.getByTestId("circles-tab-private").getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByTestId("circles-tab-public")).toBeTruthy();
+    expect(screen.queryByText("My Circles")).toBeNull();
+    expect(screen.getByTestId("circles-tab-line").textContent).toBe("Private groups based on shared interests or communities.");
+    expect(screen.getByTestId("create-private-circle").textContent).toBe("Create a Circle");
     expect(screen.getByTestId("circles-icon")).toBeTruthy();
+    const priv = await screen.findByTestId("circle-card-5");
+    expect(priv.textContent).toContain("Private");
+    expect(priv.textContent).not.toContain("Administrator");
+    expect(screen.queryByTestId("circle-card-3")).toBeNull();
   });
-  it("flag off: Public Circles option and page are gone; My and Private stay", () => {
+  it("Public tab: approved line, View Public Circles, the Public Circles I am in with the Administrator label", async () => {
+    at(<CirclesHubPage />, "/?tab=public");
+    expect(screen.getByTestId("circles-tab-line").textContent).toBe("Public groups based on shared interests or communities.");
+    expect(screen.getByTestId("view-public-circles").getAttribute("href")).toBe("/account/circles/public");
+    const pub = await screen.findByTestId("circle-card-3");
+    expect(pub.textContent).toContain("Public");
+    expect(pub.textContent).toContain("Administrator");
+    expect(screen.queryByTestId("circle-card-5")).toBeNull();
+  });
+  it("flag off: no Public tab and no Public Circle listed; Private still links", async () => {
     state.flags = { publicCircles: false };
-    at(<CirclesHubPage />);
-    expect(screen.queryByTestId("circles-option-public")).toBeNull();
-    expect(screen.getByTestId("circles-option-my")).toBeTruthy();
-    expect(screen.getByTestId("circles-option-private")).toBeTruthy();
+    at(<CirclesHubPage />, "/?tab=public");
+    expect(screen.queryByTestId("circles-tab-public")).toBeNull();
+    expect(screen.getByTestId("circles-tab-private").getAttribute("aria-selected")).toBe("true");
+    expect((await screen.findByTestId("circle-card-5")).tagName).toBe("A");
+    expect(screen.queryByTestId("circle-card-3")).toBeNull();
   });
   it("flag off: Public Circles page makes no discovery call", () => {
     state.flags = { publicCircles: false };
@@ -72,9 +88,10 @@ describe("Circles hub", () => {
     expect(screen.getByTestId("public-circles-off")).toBeTruthy();
     expect(api.discoverPublicDiningCrews).not.toHaveBeenCalled();
   });
-  it("Connects row is 'Circles' and does not use the Connects icon", () => {
+  it("Connects row is 'Circles', has the approved line and does not use the Connects icon", () => {
     const row = MY_CONNECTS_ROWS.find((r) => r.key === "circles");
     expect(row.title).toBe("Circles");
+    expect(row.line).toBe("Social groups based on shared interests or communities");
     expect(row.icon).toBeNull();
   });
 });
@@ -86,39 +103,17 @@ describe("Circles icon", () => {
     expect(container.querySelectorAll("circle, text, line, rect").length).toBe(0);
     const svg = container.querySelector("svg");
     expect(svg.getAttribute("stroke-linecap")).toBe("round");
-    expect(svg.getAttribute("stroke")).toBe("#0f7a24"); // accent green, intentional (Andre 2026-12-21)
-  });
-});
-
-describe("My Circles", () => {
-  it("shows Public vs Private and the Administrator label", async () => {
-    at(<MyCirclesPage />);
-    const pub = await screen.findByTestId("circle-card-3");
-    expect(pub.textContent).toContain("Public");
-    expect(pub.textContent).toContain("Administrator");
-    const priv = screen.getByTestId("circle-card-5");
-    expect(priv.textContent).toContain("Private");
-    expect(priv.textContent).not.toContain("Administrator");
-  });
-});
-
-describe("Flag off: memberships stay visible but Public Circles are not linked", () => {
-  it("My Circles shows the Public Circle without a link; Private still links", async () => {
-    state.flags = { publicCircles: false };
-    at(<MyCirclesPage />);
-    expect((await screen.findByTestId("circle-card-3")).tagName).toBe("DIV");
-    expect(screen.getByTestId("circle-card-5").tagName).toBe("A");
+    expect(svg.getAttribute("stroke")).toBe("#0f7a24");
   });
 });
 
 describe("Public Circles", () => {
-  it("browses, searches within the cluster, joins, and has a prominent Create button", async () => {
+  it("View Public Circles: browses within the cluster, has no search, joins, and has a Create Public Circle button", async () => {
     at(<PublicCirclesPage />);
     expect(await screen.findByTestId("public-circle-3")).toBeTruthy();
     expect(screen.getByTestId("create-public-circle").textContent).toBe("Create Public Circle");
-    fireEvent.change(screen.getByTestId("circles-search"), { target: { value: "usc" } });
-    fireEvent.submit(screen.getByTestId("circles-search").closest("form"));
-    await waitFor(() => expect(api.discoverPublicDiningCrews).toHaveBeenLastCalledWith(expect.objectContaining({ q: "usc" })));
+    expect(screen.queryByTestId("circles-search")).toBeNull();
+    expect(api.discoverPublicDiningCrews).toHaveBeenLastCalledWith(expect.not.objectContaining({ q: expect.anything() }));
     fireEvent.click(screen.getByText("Join"));
     await waitFor(() => expect(api.joinPublicCircle).toHaveBeenCalledWith(3));
   });
@@ -224,7 +219,7 @@ describe("Updated Circles contract (Andre 2026-12-20)", () => {
     expect(document.body.textContent).toContain("Circle description:");
     r.unmount();
     state.crewsResp.crews[0].description = "About us";
-    at(<MyCirclesPage />);
+    at(<CirclesHubPage />, "/?tab=public");
     expect((await screen.findByTestId("circle-card-3")).textContent).toContain("Circle description:");
   });
   it("a known minor gets a plain message and no workaround", () => {
@@ -268,7 +263,7 @@ describe("Social isolation: Connects are personal, Public Circles are community"
     await screen.findByTestId("public-circle-3");
     expect(document.body.textContent).not.toMatch(FORBIDDEN);
     b.unmount();
-    at(<MyCirclesPage />);
+    at(<CirclesHubPage />, "/?tab=public");
     await screen.findByTestId("circle-card-3");
     expect(document.body.textContent).not.toMatch(FORBIDDEN);
   });
