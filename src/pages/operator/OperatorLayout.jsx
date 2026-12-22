@@ -454,6 +454,11 @@ export default function OperatorLayout({ title, children }) {
         icon: "☰",
       },
       {
+        to: "/operator/menu-verification",
+        label: t("operator.nav.menuVerification", "Menus to verify"),
+        icon: "✓",
+      },
+      {
         key: "view-menu",
         button: true,
         label: t("operator.nav.viewMenu", "View Menu"),

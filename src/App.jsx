@@ -117,6 +117,7 @@ import OperatorCkMenuEditorPage from "./pages/operator/OperatorCkMenuEditorPage.
 import OperatorMenuWorksheetPage from "./pages/operator/OperatorMenuWorksheetPage.jsx";
 import OperatorMenuWorksheetHubPage from "./pages/operator/OperatorMenuWorksheetHubPage.jsx";
 import OperatorMenuCameraUpload from "./pages/operator/OperatorMenuCameraUpload.jsx";
+import OperatorMenuVerification from "./pages/operator/OperatorMenuVerification.jsx";
 import OperatorDealsEditor from "./pages/operator/OperatorDealsEditor.jsx";
 import OperatorVenuePackagePage from "./pages/operator/OperatorVenuePackagePage.jsx";
 import OperatorEventsEditor from "./pages/operator/OperatorEventsEditor.jsx";
@@ -1180,6 +1181,7 @@ function AppShell({ easyMenu, crmHost, venuesHost }) {
         <Route path="/operator/restaurants/:restaurantId/ck-menus/:menuId/edit" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorCkMenuEditorPage /></OperatorRoute>} />
         <Route path="/operator/menu" element={<Navigate to="/operator/menulab" replace />} />
         <Route path="/operator/menu/camera-upload" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorMenuCameraUpload /></OperatorRoute>} />
+        <Route path="/operator/menu-verification" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorMenuVerification /></OperatorRoute>} />
         <Route path="/operator/menu/:menuId/edit" element={<Navigate to="/operator/menulab" replace />} />
         <Route path="/operator/menu/upload" element={<Navigate to="/operator/menulab" replace />} />
         <Route path="/operator/menu/upload/paste" element={<Navigate to="/operator/menulab" replace />} />

@@ -20,7 +20,7 @@ describe("BrandOrLocationChoice", () => {
   it("a location-specific activity shows the form's picker and reports that a location is required", async () => {
     const onScope = vi.fn();
     render(<BrandOrLocationChoice restaurantId={5} activity="store_prices" onScope={onScope} renderLocationPicker={() => <div>picker</div>}
-      getScope={async () => ({ chain, requires_location: true, known: true })} />);
+      getScope={async () => ({ chain, requires_location: true, known: true, picked_is_brand_record: true })} />);
     await screen.findByText("picker");
     expect(onScope).toHaveBeenCalledWith(expect.objectContaining({ requires_location: true }));
   });
@@ -33,5 +33,12 @@ describe("BrandOrLocationChoice", () => {
     expect(container.textContent).toBe("");
     rerender(<BrandOrLocationChoice restaurantId={9} activity="menu_content" onScope={onScope} getScope={async () => { throw new Error("down"); }} />);
     await waitFor(() => expect(onScope).toHaveBeenLastCalledWith({ requires_location: true, known: false }));
+  });
+
+  it("a chain store that is already chosen needs no picker: the information is for that location only", async () => {
+    render(<BrandOrLocationChoice restaurantId={5} activity="store_prices" renderLocationPicker={() => <div>picker</div>}
+      getScope={async () => ({ chain, requires_location: true, known: true, picked_is_brand_record: false })} />);
+    await screen.findByTestId("this-location-only");
+    expect(screen.queryByText("picker")).toBeNull();
   });
 });

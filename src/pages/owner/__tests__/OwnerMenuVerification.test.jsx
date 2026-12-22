@@ -25,12 +25,14 @@ describe("Menus to verify", () => {
   it("lists only accepted-by-CK menus that wait for verification", () => {
     expect(awaitingVerification({ recent }).map((m) => m.id)).toEqual(["9"]);
     expect(outcomeText({ results: [{ status: "skipped", reason: "awaiting_verification" }] })).toMatch(/still needs verification/);
+    expect(outcomeText({ results: [{ status: "decided", ck_status: "held" }] })).toMatch(/holding this menu/);
+    expect(outcomeText({ results: [{ status: "decided", ck_status: "rejected" }] })).toMatch(/rejected/);
   });
 
   it("verifies one menu only after the statement is ticked", async () => {
     api.getHeldForVerification.mockResolvedValue({ recent });
     api.getHeldSubmission.mockResolvedValue({ src: "capture", id: "9", public_restaurant_id: 77, restaurant: { restaurant_name: "Gogobop" }, items: [{ name: "Bibimbap", price: 12 }], source_pages: [{ image_url: "https://x.test/p1.jpg" }] });
-    api.verifyHeldSubmission.mockResolvedValue({ ok: true, results: [{ status: "accepted" }] });
+    api.verifyHeldSubmission.mockResolvedValue({ ok: true, results: [{ status: "decided", ck_status: "accepted" }] });
 
     render(<MemoryRouter><OwnerMenuVerification /></MemoryRouter>);
     fireEvent.click(await screen.findByText(/Gogobop/));

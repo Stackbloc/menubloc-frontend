@@ -26,6 +26,10 @@ export default function BrandOrLocationChoice({ restaurantId, activity, renderLo
   if (!scope.requires_location) {
     return <p data-testid="brand-level">This applies to every {scope.chain.name || "chain"} location. You do not need to choose a store.</p>;
   }
+  if (scope.picked_is_brand_record === false) {
+    // A chain store is already chosen: the location-specific information is for this store only.
+    return <p data-testid="this-location-only">These prices are for this {scope.chain.name || "chain"} location only.</p>;
+  }
   return (
     <div data-testid="location-required">
       <p>Choose the {scope.chain.name || "chain"} location this is about.</p>

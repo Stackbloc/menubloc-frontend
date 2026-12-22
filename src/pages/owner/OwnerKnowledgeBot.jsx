@@ -18,6 +18,8 @@ import {
 import MenuAddChoices from "./MenuAddChoices.jsx";
 import MenuRestorePanel from "./MenuRestorePanel.jsx";
 import MenubotVerification from "./MenubotVerification.jsx";
+import BrandOrLocationChoice from "../../components/BrandOrLocationChoice.jsx";
+import OwnerBrandStorePicker from "./OwnerBrandStorePicker.jsx";
 
 /**
  * Menubot (formerly Knowledge Bot) — three steps:
@@ -858,6 +860,20 @@ export default function OwnerKnowledgeBot() {
               ) : (
                 <Notice>No existing restaurant found — Menubot will create a new profile.</Notice>
               )
+            ) : null}
+
+            {/* A-MENUBOT: brand versus location. The server decides whether this activity needs a store (/api/subject-scope). */}
+            {!isFranchise && /^\d+$/.test(String(form.restaurant_id || "")) ? (
+              <BrandOrLocationChoice
+                restaurantId={Number(form.restaurant_id)}
+                activity={isPriceMode(form.update_mode) ? "store_prices" : "menu_content"}
+                renderLocationPicker={(scope) => (
+                  <OwnerBrandStorePicker
+                    restaurant={{ id: scope.brand_restaurant_id || Number(form.restaurant_id), restaurant_name: scope.chain?.name, is_canonical_parent: true }}
+                    onOpenStore={(store) => setForm((f) => ({ ...f, restaurant_id: String(store.id), target_name: store.restaurant_name || f.target_name }))}
+                  />
+                )}
+              />
             ) : null}
 
             <Field label="Add to a cluster (optional)">
