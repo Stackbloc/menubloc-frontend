@@ -80,7 +80,7 @@ export const changeOperatorPassword = (currentPassword, newPassword) =>
 export const getSubscription = () => get("/operator/subscription");
 export const getPlans = () => get("/operator/subscription/plans");
 export const upgradeSubscription = (body) => post("/operator/subscription/upgrade", body);
-export const getBillingOverview = (rid) => get(`/operator/restaurants/${rid}/billing/overview`);
+export const getBillingOverview = (rid) => get(`/operator/restaurants/${rid}/billing`);
 export const openBillingPortal = async (rid, body = {}) => {
   const result = await post(`/operator/restaurants/${rid}/billing/portal`, body);
   if (result?.portal_url && typeof window !== "undefined") {
@@ -88,9 +88,6 @@ export const openBillingPortal = async (rid, body = {}) => {
   }
   return result;
 };
-export const syncAdobeUsageCharge = (rid) => post(`/operator/restaurants/${rid}/billing/usage/adobe/sync`, {});
-export const createUsageInvoice = (rid, usageChargeId) =>
-  post(`/operator/restaurants/${rid}/billing/usage/${usageChargeId}/invoice`, {});
 
 // ── Restaurant: Adobe Design / Export ─────────────────────────────────────
 export const getAdobeDesignConfig = (rid) =>
@@ -785,8 +782,6 @@ export const getMenuOutputs = (rid) =>
   get(`/operator/restaurants/${rid}/outputs`);
 export const createMenuOutput = (rid, body) =>
   post(`/operator/restaurants/${rid}/outputs`, body);
-export const getMenuOutput = (rid, oid) =>
-  get(`/operator/restaurants/${rid}/outputs/${oid}`);
 export const triggerMenuOutputExport = (rid, oid) =>
   post(`/operator/restaurants/${rid}/outputs/${oid}/export`, {});
 export const deleteMenuOutput = (rid, oid) =>
