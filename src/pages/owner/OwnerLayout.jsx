@@ -84,6 +84,7 @@ const NAV_SECTIONS_STATIC = [
       { to: "/owner/errors", label: "Errors" },
       { to: "/owner/feedback", label: "Feedback" },
       { to: "/owner/held-menus", label: "Held menus" },
+      { to: "/owner/menu-verification", label: "Menus to verify" },
       { to: "/owner/reports", label: "Reports" },
       { to: "/owner/public-circles", label: "Public Circles" },
       { to: "/owner/homepage", label: "Homepage Controls" },

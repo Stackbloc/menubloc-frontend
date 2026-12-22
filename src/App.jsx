@@ -190,6 +190,7 @@ import OwnerTechHealth from "./pages/owner/OwnerTechHealth.jsx";
 import FoodIntelligence from "./pages/owner/foodIntelligence/FoodIntelligence.jsx";
 import OwnerContentReports from "./pages/owner/OwnerContentReports.jsx";
 import OwnerHeldMenus from "./pages/owner/OwnerHeldMenus.jsx";
+import OwnerMenuVerification from "./pages/owner/OwnerMenuVerification.jsx";
 import OwnerMenuDesigns from "./pages/owner/OwnerMenuDesigns.jsx";
 import OwnerMenuCleanup from "./pages/owner/OwnerMenuCleanup.jsx"; // 2026-12-06 Menu Cleanup
 import AccountDeletePage from "./pages/consumer/safety/AccountDeletePage.jsx";
@@ -1257,6 +1258,7 @@ function AppShell({ easyMenu, crmHost, venuesHost }) {
         <Route path="/owner/public-circles" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerPublicCircles /></OwnerRoute>} />
         <Route path="/owner/reports" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerContentReports /></OwnerRoute>} />
         <Route path="/owner/held-menus" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerHeldMenus /></OwnerRoute>} />
+        <Route path="/owner/menu-verification" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerMenuVerification /></OwnerRoute>} />
         <Route path="/owner/menu-designs" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerMenuDesigns /></OwnerRoute>} />
         <Route path="/owner/menu-cleanup" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerMenuCleanup /></OwnerRoute>} />
         <Route path="/owner/support" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerSupportTickets /></OwnerRoute>} />

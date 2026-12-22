@@ -39,6 +39,7 @@ export const OWNER_ROUTE_SCOPES = [
   ["/owner/reports", "filter", 3],
   ["/owner/public-circles", "global"],
   ["/owner/held-menus", "filter", 3],
+  ["/owner/menu-verification", "filter", 3],
   ["/owner/videos", "filter", 4],
   ["/owner/bots/franchise-bot", "chain"],
   ["/owner/bots/location-bot", "chain"],
