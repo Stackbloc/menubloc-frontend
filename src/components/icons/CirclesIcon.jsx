@@ -1,11 +1,13 @@
 /**
  * Circles icon (Andre 2026-12-20, approved image): two concentric incomplete circles, each an upper and a
- * lower arc with rounded ends, both gray, nothing inside. Vectorised from the approved image.
+ * lower arc with rounded ends, nothing inside; accent green since 2026-12-21 (as in the app). Vectorised from the approved image.
  * Never reuse the Connects icon for Circles, and never change this one into it.
  */
-export const CIRCLES_ICON_GRAY = "#727780";
+export const CIRCLES_ICON_COLOR = "#0f7a24";
+/** Kept so imports of the old name keep working; it is the accent green now. */
+export const CIRCLES_ICON_GRAY = CIRCLES_ICON_COLOR;
 
-export default function CirclesIcon({ size = 24, color = CIRCLES_ICON_GRAY }) {
+export default function CirclesIcon({ size = 24, color = CIRCLES_ICON_COLOR }) {
   return (
     <svg
       width={size}

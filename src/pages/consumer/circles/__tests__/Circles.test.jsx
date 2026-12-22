@@ -80,13 +80,13 @@ describe("Circles hub", () => {
 });
 
 describe("Circles icon", () => {
-  it("is two concentric incomplete circles: four gray arcs, rounded ends, nothing inside", () => {
+  it("is two concentric incomplete circles: four arcs in the accent green, rounded ends, nothing inside", () => {
     const { container } = render(<CirclesIcon />);
     expect(container.querySelectorAll("path").length).toBe(4);
     expect(container.querySelectorAll("circle, text, line, rect").length).toBe(0);
     const svg = container.querySelector("svg");
     expect(svg.getAttribute("stroke-linecap")).toBe("round");
-    expect(svg.getAttribute("stroke")).toBe("#727780");
+    expect(svg.getAttribute("stroke")).toBe("#0f7a24"); // accent green, intentional (Andre 2026-12-21)
   });
 });
 
@@ -212,7 +212,7 @@ describe("Updated Circles contract (Andre 2026-12-20)", () => {
     fireEvent.click(await screen.findByText("Cancel event"));
     await waitFor(() => expect(api.archivePublicCircleEvent).toHaveBeenCalledWith(3, 11));
   });
-  it("uses the default gray Circles icon as the Circle image, with no upload control", async () => {
+  it("uses the default Circles icon (accent green) as the Circle image, with no upload control", async () => {
     at(<PublicCirclePage />, "/account/circles/3");
     await screen.findByTestId("circle-members");
     expect(screen.getAllByTestId("circle-image").length).toBeGreaterThan(0);
