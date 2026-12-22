@@ -195,7 +195,7 @@ export const getOwnerDinerLive = (params = {}) => {
 };
 export const getOwnerOnlineDiners = (params = {}) => {
   const qs = new URLSearchParams();
-  for (const key of ["page", "page_size", "q", "sort", "platform", "cluster_id"]) {
+  for (const key of ["page", "page_size", "q", "sort", "platform", "cluster_id", "state"]) {
     if (params[key] != null && params[key] !== "") qs.set(key, String(params[key]));
   }
   const serialized = qs.toString();

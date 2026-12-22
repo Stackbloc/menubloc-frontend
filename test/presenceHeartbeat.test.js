@@ -127,3 +127,23 @@ test("background → foreground: no beats while hidden, one beat on return; same
   assert.equal(sent[5].body.state, "gone");
   stop();
 });
+
+test("R-049: beats carry a fixed high-level area and an idle flag, never a path or query", async () => {
+  P.resetPresenceForTests();
+  sent.length = 0;
+  window.location.pathname = "/public/restaurants/12/menu";
+  await P.sendPresenceBeat("active");
+  assert.equal(sent[0].body.area, "menu");
+  assert.equal(sent[0].body.idle, false);
+  assert.ok(!JSON.stringify(sent[0].body).includes("restaurants"), "no path in the body");
+  window.location.pathname = "/";
+});
+
+test("R-049: area mapping and idle threshold", () => {
+  const cases = [["/", "home"], ["/search?q=pizza", "search"], ["/today", "today"], ["/account/connections/9", "connects"],
+    ["/account/social-plans", "plans"], ["/account/circles/public", "plans"], ["/account/settings", "profile"], ["/about", "other"]];
+  for (const [path, area] of cases) assert.equal(P.presenceAreaForPath(path), area, path);
+  const t = Date.now();
+  assert.equal(P.isIdle(t), false);
+  assert.equal(P.isIdle(t + P.IDLE_AFTER_MS + 1000), true);
+});
