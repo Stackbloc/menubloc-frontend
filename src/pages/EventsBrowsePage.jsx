@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import StickyPageHeader from "../components/StickyPageHeader.jsx";
 import BottomNav from "../components/BottomNav.jsx";
 import { fetchPublicEventsNear } from "../lib/eventsApi.js";
@@ -33,7 +33,12 @@ function EventCard({ event }) {
     event.distance_miles != null && Number.isFinite(Number(event.distance_miles))
       ? `${Number(event.distance_miles)} mi`
       : null;
-  const href = event.href || (event.slug ? `/events/${encodeURIComponent(String(event.slug))}` : null);
+  const baseHref = event.href || (event.slug ? `/events/${encodeURIComponent(String(event.slug))}` : null);
+  // Public Circle event creation (Andre 2026-12-20): the Circle page sends the Administrator here with ?circle_id=.
+  // The same id rides along to the event page, which creates the group through the existing flow.
+  const [browseParams] = useSearchParams();
+  const circleId = browseParams.get("circle_id");
+  const href = baseHref && circleId && /^\d+$/.test(circleId) ? `${baseHref}${baseHref.includes("?") ? "&" : "?"}circle_id=${circleId}` : baseHref;
 
   const inner = (
     <>

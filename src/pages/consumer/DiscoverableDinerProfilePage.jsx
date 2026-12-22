@@ -6,6 +6,7 @@
  * guests get the public profile and a Sign in to Connect pill.
  */
 
+import { PublicCircleProfileLines } from "../../components/circles/PublicCircleProfile.jsx";
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import StickyPageHeader from "../../components/StickyPageHeader.jsx";
@@ -251,6 +252,7 @@ export default function DiscoverableDinerProfilePage() {
                 </p>
               ) : null}
               {diner.diner_about ? <p style={styles.about}>{diner.diner_about}</p> : null}
+              <PublicCircleProfileLines dinerId={diner.id ?? diner.user_id ?? userIdParam} />
               <div style={styles.stats} data-testid="discoverable-stats">
                 {payload?.connects?.can_view_list ? (
                   <button

@@ -51,6 +51,7 @@ import {
 import { fetchUserHomemadeDishes } from "../../lib/homemadeDishApi.js";
 import HomeAtHomeSection from "./myMenuply/HomeAtHomeSection.jsx";
 import { formatDinerPeerLabel } from "../../lib/dinerPublicIdentity.js";
+import { PublicCircleProfileLines } from "../../components/circles/PublicCircleProfile.jsx";
 import { ageFromDob } from "../../lib/dinerDateOfBirth.js";
 import DinerActivitySelectionLayer from "./myMenuply/DinerActivitySelectionLayer.jsx";
 import MyHighlightsGrid from "./myMenuply/MyHighlightsGrid.jsx";
@@ -398,6 +399,8 @@ export default function ConsumerConnectionPeerPage() {
               peerName={name}
               wants={peerWants}
             />
+
+            <PublicCircleProfileLines dinerId={peerId} style={{ margin: "8px 0" }} />
 
             <section style={s.section} data-testid="dining-crews">
               <SectionHeader

@@ -3,7 +3,7 @@
  * Ticket purchase remains stubbed. Phase 6 volume offers intentionally skipped.
  */
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import StickyPageHeader from "../components/StickyPageHeader.jsx";
 import BottomNav from "../components/BottomNav.jsx";
 import { apiGet } from "../lib/api.js";
@@ -41,6 +41,9 @@ function formatWhen(event) {
 
 export default function EventDetailPage() {
   const { slug } = useParams();
+  const [eventParams] = useSearchParams();
+  const circleIdParam = eventParams.get("circle_id");
+  const circleId = circleIdParam && /^\d+$/.test(circleIdParam) ? Number(circleIdParam) : null; // Public Circle event (Andre 2026-12-20)
   const navigate = useNavigate();
   const { isAuthenticated } = useConsumer();
   const [loading, setLoading] = useState(true);
@@ -113,6 +116,7 @@ export default function EventDetailPage() {
       const data = await consumerApi.createVenueEventGroup(event.id || slug, {
         name: groupName.trim(),
         visibility: groupVisibility,
+        ...(circleId ? { dining_crew_id: circleId } : {}),
       });
       setGroupName("");
       if (data?.group?.slug) navigate(`/events/groups/${encodeURIComponent(data.group.slug)}`);
@@ -253,7 +257,8 @@ export default function EventDetailPage() {
               )}
 
               <form onSubmit={createGroup} style={{ display: "grid", gap: 8, marginTop: 4 }}>
-                <div style={{ fontWeight: 700, fontSize: 14 }}>Create a group</div>
+                <div style={{ fontWeight: 700, fontSize: 14 }}>{circleId ? "Create a Circle event" : "Create a group"}</div>
+                {circleId ? <div style={{ fontSize: 13, color: "#5b6675" }} data-testid="event-circle-banner">This event will belong to your Public Circle. Only the Circle Administrator can create it.</div> : null}
                 <input
                   required
                   placeholder="e.g. UCLA NYE Crew"

@@ -568,9 +568,10 @@ export const getCircleLinkPreview = (code) => get(`/api/consumer/circles/link/${
 export const joinCircleByLink = (code) => post("/api/consumer/circles/join", { code: String(code || "") });
 export const listDinerDiningCrews = (dinerId) =>
   get(`/api/consumer/dining-crews/for-diner/${encodeURIComponent(String(dinerId))}`);
-export const discoverPublicDiningCrews = ({ q = "", limit = 20 } = {}) => {
+export const discoverPublicDiningCrews = ({ q = "", limit = 20, clusterId = null } = {}) => {
   const params = new URLSearchParams();
   if (q) params.set("q", q);
+  if (clusterId != null && clusterId !== "") params.set("cluster_id", String(clusterId));
   if (limit) params.set("limit", String(limit));
   const qs = params.toString();
   return get(`/api/consumer/dining-crews/discover${qs ? `?${qs}` : ""}`);
@@ -588,9 +589,31 @@ export const createDiningCrew = (payload) => {
           visibility: payload.visibility,
           max_members: payload.max_members,
           membership_approval: payload.membership_approval,
+          ...(payload.cluster_id != null ? { cluster_id: payload.cluster_id } : {}),
         };
   return post("/api/consumer/dining-crews", body);
 };
+// Public Circles (flag public_circles): open join, governance, profile line. Rules are enforced on the server.
+const circleId = (id) => encodeURIComponent(String(id));
+export const joinPublicCircle = (crewId) => post(`/api/consumer/public-circles/${circleId(crewId)}/join`, {});
+export const transferPublicCircleAdministration = (crewId, userId) =>
+  post(`/api/consumer/public-circles/${circleId(crewId)}/transfer`, { user_id: userId, confirm: true });
+export const removePublicCircleMember = (crewId, userId) =>
+  del(`/api/consumer/public-circles/${circleId(crewId)}/members/${circleId(userId)}`);
+export const listPublicCirclesForDiner = (dinerId) =>
+  get(`/api/consumer/public-circles/for-diner/${circleId(dinerId)}`);
+export const setPublicCirclesProfileVisibility = (on) =>
+  put("/api/consumer/public-circles/profile-visibility", { on: on === true });
+// Leave needs public_circles only (not social_plans). 409 transfer_required / delete_instead for an Administrator.
+export const leavePublicCircle = (crewId) => del(`/api/consumer/public-circles/${circleId(crewId)}/membership`);
+// Circle events (venue event groups linked to a Circle). Not meal invitations: no invite-everyone, no new notifications.
+export const listPublicCircleEvents = (crewId) => get(`/api/consumer/public-circles/${circleId(crewId)}/events`);
+export const updatePublicCircleEvent = (crewId, groupId, body) =>
+  patch(`/api/consumer/public-circles/${circleId(crewId)}/events/${circleId(groupId)}`, body);
+export const archivePublicCircleEvent = (crewId, groupId) =>
+  post(`/api/consumer/public-circles/${circleId(crewId)}/events/${circleId(groupId)}/archive`, {});
+export const removePublicCircleEventMember = (crewId, groupId, userId) =>
+  del(`/api/consumer/public-circles/${circleId(crewId)}/events/${circleId(groupId)}/members/${circleId(userId)}`);
 export const getDiningCrew = (crewId) =>
   get(`/api/consumer/dining-crews/${encodeURIComponent(String(crewId))}`);
 export const updateDiningCrew = (crewId, body = {}) =>

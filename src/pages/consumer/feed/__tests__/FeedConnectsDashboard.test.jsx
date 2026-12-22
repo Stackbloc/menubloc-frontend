@@ -307,11 +307,13 @@ describe("Meet Someone New (website)", () => {
 });
 
 describe("My Connects (website)", () => {
-  it("six rows in order, My Circles → the existing Circles page", async () => {
+  it("six rows in order, Circles tab (Andre 2026-12-20) → the Circles page with My / Public / Private", async () => {
     app("/feed/connects/my");
     await screen.findByTestId("my-connects-page");
     expect(MY_CONNECTS_ROWS.map((r) => r.key)).toEqual(["summary", "circles", "eating", "invite", "discover", "know"]);
-    expect(screen.getByTestId("my-connects-circles").getAttribute("href")).toBe("/account/dining-crews");
-    expect(screen.getByTestId("my-connects-circles").textContent).toContain("My Circles");
+    expect(screen.getByTestId("my-connects-circles").getAttribute("href")).toBe("/account/circles");
+    expect(screen.getByTestId("my-connects-circles").textContent).toContain("Circles");
+    expect(screen.getByTestId("my-connects-circles").textContent).not.toContain("My Circles");
+    expect(screen.getByTestId("circles-icon")).toBeTruthy();
   });
 });

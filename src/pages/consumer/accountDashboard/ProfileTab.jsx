@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { PublicCirclesProfileToggle } from "../../../components/circles/PublicCircleProfile.jsx";
 import { Link } from "react-router-dom";
 import PrimaryLocationPicker from "../../../components/consumer/PrimaryLocationPicker.jsx";
 import {
@@ -530,6 +531,8 @@ export default function ProfileTab({
           {discoverabilitySaving ? "Saving…" : "Save privacy setting"}
         </button>
       </SummaryEditSection>
+
+      <PublicCirclesProfileToggle />
 
       <SummaryEditSection
         title="Show my connections’ food activity"

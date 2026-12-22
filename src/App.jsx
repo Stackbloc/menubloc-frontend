@@ -222,6 +222,9 @@ import OwnerHoursMini from "./pages/owner/OwnerHoursMini.jsx";
 import OwnerFranchiseBot from "./pages/owner/OwnerFranchiseBot.jsx";
 import OwnerLocationBot from "./pages/owner/OwnerLocationBot.jsx";
 import OwnerClusterCheck from "./pages/owner/OwnerClusterCheck.jsx";
+import OwnerPublicCircles from "./pages/owner/OwnerPublicCircles.jsx";
+import { CirclesHubPage, MyCirclesPage, PrivateCirclesPage, PublicCirclesPage } from "./pages/consumer/circles/CirclesPages.jsx";
+import PublicCirclePage from "./pages/consumer/circles/PublicCirclePage.jsx";
 // Pipeline Explorer pulls in React Flow; load it only when an owner opens the page.
 const OwnerMenuPipeline = React.lazy(() => import("./pages/owner/OwnerMenuPipeline.jsx"));
 const OwnerMenuItems = React.lazy(() => import("./pages/owner/OwnerMenuItems.jsx")); // 2026-11-19 MIMS v1 (plan 65)
@@ -1131,6 +1134,12 @@ function AppShell({ easyMenu, crmHost, venuesHost }) {
         <Route path="/d/:token" element={crmHost ? <HostRouteRedirect to="/crm" /> : <DinerQrScanRedirectPage />} />
         <Route path="/connect/d/:token" element={crmHost ? <HostRouteRedirect to="/crm" /> : <DinerQrConnectPage />} />
         <Route path="/n/:code" element={crmHost ? <HostRouteRedirect to="/crm" /> : <NetworkLinkPage />} />
+        <Route path="/account/circles" element={crmHost ? <HostRouteRedirect to="/crm" /> : <CirclesHubPage />} />
+        <Route path="/feed/connects/circles" element={<Navigate to="/account/circles" replace />} />
+        <Route path="/account/circles/my" element={crmHost ? <HostRouteRedirect to="/crm" /> : <MyCirclesPage />} />
+        <Route path="/account/circles/private" element={crmHost ? <HostRouteRedirect to="/crm" /> : <PrivateCirclesPage />} />
+        <Route path="/account/circles/public" element={crmHost ? <HostRouteRedirect to="/crm" /> : <PublicCirclesPage />} />
+        <Route path="/account/circles/:crewId" element={crmHost ? <HostRouteRedirect to="/crm" /> : <PublicCirclePage />} />
         <Route path="/account/dining-crews" element={crmHost ? <HostRouteRedirect to="/crm" /> : <DiningCrewsPage />} />
         <Route path="/account/dining-crews/invite/:token" element={crmHost ? <HostRouteRedirect to="/crm" /> : <DiningCrewInvitePage />} />
         <Route path="/account/dining-crews/:crewId" element={crmHost ? <HostRouteRedirect to="/crm" /> : <DiningCrewDetailPage />} />
@@ -1245,6 +1254,7 @@ function AppShell({ easyMenu, crmHost, venuesHost }) {
         <Route path="/owner/errors" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerErrors /></OwnerRoute>} />
         <Route path="/owner/feedback" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerFeedback /></OwnerRoute>} />
         <Route path="/owner/food-intelligence/*" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><FoodIntelligence /></OwnerRoute>} />
+        <Route path="/owner/public-circles" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerPublicCircles /></OwnerRoute>} />
         <Route path="/owner/reports" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerContentReports /></OwnerRoute>} />
         <Route path="/owner/held-menus" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerHeldMenus /></OwnerRoute>} />
         <Route path="/owner/menu-designs" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerMenuDesigns /></OwnerRoute>} />

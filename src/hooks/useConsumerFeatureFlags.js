@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { useConsumer } from "../context/ConsumerContext.jsx";
 import { getConsumerFeatureFlags } from "../lib/consumerApi.js";
 
-export const FLAGS_OFF = Object.freeze({ todayHome: false, socialPlans: false, planPush: false, feedComments: false, reservations: false, unifiedPost: false, peopleFeedStrip: false });
+export const FLAGS_OFF = Object.freeze({ todayHome: false, socialPlans: false, planPush: false, feedComments: false, reservations: false, unifiedPost: false, peopleFeedStrip: false, publicCircles: false });
 
 // Signed out the server can't be asked. Create a Post is for everyone (Andre 2026-12-10).
 const GUEST_FLAGS = Object.freeze({ ...FLAGS_OFF, unifiedPost: true });
@@ -26,6 +26,8 @@ export function parseFeatureFlags(body) {
     unifiedPost: f.unified_post === true,
     // People You May Know card on the Feed (2026-12-21, plan 88 Phase 2).
     peopleFeedStrip: f.people_you_may_know_feed === true,
+    // Public Circles (Andre 2026-12-20): independent of social_plans; Private Circles and Connects never depend on it.
+    publicCircles: f.public_circles === true,
   };
 }
 
