@@ -175,6 +175,7 @@ import OwnerRecovery from "./pages/owner/OwnerRecovery.jsx";
 import OwnerResetPassword from "./pages/owner/OwnerResetPassword.jsx";
 import OwnerDashboard from "./pages/owner/OwnerDashboard.jsx";
 import OwnerDiners from "./pages/owner/OwnerDiners.jsx";
+import OwnerConnectsLive from "./pages/owner/diners/OwnerConnectsLive.jsx";
 import OwnerDinerProfile from "./pages/owner/OwnerDinerProfile.jsx";
 import OwnerDinersUsc from "./pages/owner/OwnerDinersUsc.jsx";
 import OwnerDinerList from "./pages/owner/OwnerDinerList.jsx";
@@ -1236,6 +1237,7 @@ function AppShell({ easyMenu, crmHost, venuesHost }) {
         <Route path="/owner/recover" element={crmHost ? <HostRouteRedirect to="/crm/login" /> : <OwnerRecovery />} />
         <Route path="/owner/reset-password" element={crmHost ? <HostRouteRedirect to="/crm/login" /> : <OwnerResetPassword />} />
         <Route path="/owner" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerDashboard /></OwnerRoute>} />
+        <Route path="/owner/connects-live" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerConnectsLive /></OwnerRoute>} />
         <Route path="/owner/diners" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerDiners /></OwnerRoute>} />
         <Route path="/owner/diners/usc" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerDinersUsc /></OwnerRoute>} />
         <Route path="/owner/diners/list" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerDinerList /></OwnerRoute>} />

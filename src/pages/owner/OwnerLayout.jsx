@@ -76,6 +76,7 @@ const NAV_SECTIONS_STATIC = [
       { to: "/owner", label: "Dashboard", end: true },
       { to: "/owner/analytics", label: "Analytics" },
       { to: "/owner/diners", label: "Diner accounts" },
+      { to: "/owner/connects-live", label: "Connects Live" },
       { to: "/owner/videos", label: "Clip Manager" },
       { to: "/owner/phms", label: "Platform Health" },
       { to: "/owner/menu-pipeline", label: "Menu Pipeline" },
