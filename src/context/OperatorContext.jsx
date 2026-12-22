@@ -10,13 +10,14 @@
  * ============================================================
  */
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import {
   getOperatorSession,
   loginOperator,
   logoutOperator,
   registerOperator,
 } from "../lib/operatorApi.js";
+import { pickRestaurant, readStoredRestaurantId, storeRestaurantId } from "../lib/operatorRestaurantSelection.js";
 
 const OperatorContext = createContext(null);
 
@@ -24,21 +25,27 @@ export function OperatorProvider({ children }) {
   const [operator, setOperator] = useState(null);
   const [subscription, setSubscription] = useState(null);
   const [restaurants, setRestaurants] = useState([]);
-  const [selectedRestaurant, setSelectedRestaurant] = useState(null);
+  const [selectedRestaurant, setSelectedRestaurantState] = useState(null);
+  const operatorIdRef = useRef(null);
+
+  // One place that changes the selection, so it is always remembered for reloads (R-049).
+  const setSelectedRestaurant = useCallback((restaurant) => {
+    setSelectedRestaurantState(restaurant);
+    storeRestaurantId(operatorIdRef.current, restaurant?.id || null);
+  }, []);
   const [loading, setLoading] = useState(true);
 
   const applySession = useCallback((me) => {
     setOperator(me?.operator || null);
     setSubscription(me?.subscription || null);
     setRestaurants(me?.restaurants || []);
-    setSelectedRestaurant((current) => {
-      if (!me?.restaurants?.length) return null;
-      if (current) {
-        const stillSelected = me.restaurants.find((restaurant) => restaurant.id === current.id);
-        if (stillSelected) return stillSelected;
-      }
-      return me.restaurants[0];
-    });
+    operatorIdRef.current = me?.operator?.id || null;
+    setSelectedRestaurantState((current) =>
+      pickRestaurant(me?.restaurants, {
+        currentId: current?.id,
+        storedId: readStoredRestaurantId(operatorIdRef.current),
+      })
+    );
     return me;
   }, []);
 
@@ -46,7 +53,9 @@ export function OperatorProvider({ children }) {
     setOperator(null);
     setSubscription(null);
     setRestaurants([]);
-    setSelectedRestaurant(null);
+    setSelectedRestaurantState(null);
+    // The remembered restaurant id is kept: a session that expired should return to the same restaurant.
+    operatorIdRef.current = null;
   }, []);
 
   const loadMe = useCallback(async () => {
