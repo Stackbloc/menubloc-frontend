@@ -27,12 +27,11 @@ vi.mock("../../../lib/ownerApi.js", async (original) => ({
 import * as ctx from "../../../lib/ownerRestaurantContext.js";
 import OwnerMenuItems from "../OwnerMenuItems.jsx";
 
-let where = "";
 function Probe() {
   const l = useLocation();
-  where = l.pathname + l.search;
-  return null;
+  return <span data-testid="where">{l.pathname + l.search}</span>;
 }
+const where = () => screen.getByTestId("where").textContent;
 const at = (path) =>
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -54,8 +53,8 @@ describe("Menu Items follows the active restaurant", () => {
   it("a bare address starts on the active restaurant, in every metro", async () => {
     setActive();
     at("/owner/menu-items");
-    await waitFor(() => expect(where).toContain("restaurant_id=7"));
-    expect(where).toContain("metro_id=all");
+    await waitFor(() => expect(where()).toContain("restaurant_id=7"));
+    expect(where()).toContain("metro_id=all");
     await waitFor(() => expect(search).toHaveBeenCalled());
     expect(search.mock.calls.at(-1)[0].restaurant_id).toBe("7");
   });
@@ -63,10 +62,10 @@ describe("Menu Items follows the active restaurant", () => {
   it("Show all lists every restaurant and stays that way", async () => {
     setActive();
     at("/owner/menu-items");
-    await waitFor(() => expect(where).toContain("restaurant_id=7"));
+    await waitFor(() => expect(where()).toContain("restaurant_id=7"));
     fireEvent.click(await screen.findByText("Show all"));
-    await waitFor(() => expect(where).toContain("scope=all"));
-    expect(where).not.toContain("restaurant_id");
+    await waitFor(() => expect(where()).toContain("scope=all"));
+    expect(where()).not.toContain("restaurant_id");
   });
 
   it("an address that names a restaurant, a list or scope=all is never changed", async () => {
@@ -75,13 +74,13 @@ describe("Menu Items follows the active restaurant", () => {
       cleanup();
       at(path);
       await new Promise((r) => setTimeout(r, 30));
-      expect(where).toBe(path);
+      expect(where()).toBe(path);
     }
   });
 
   it("without an active restaurant nothing is added", async () => {
     at("/owner/menu-items");
     await new Promise((r) => setTimeout(r, 30));
-    expect(where).toBe("/owner/menu-items");
+    expect(where()).toBe("/owner/menu-items");
   });
 });
