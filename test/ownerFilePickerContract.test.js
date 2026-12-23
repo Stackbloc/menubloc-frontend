@@ -14,12 +14,14 @@ import { addFiles, splitAccept } from "../src/lib/ownerFileSelection.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OWNER = path.join(ROOT, "src/pages/owner");
+// R-049: the Photo Bot workspace moved to a shared component (Owner Control Center and operator panel); it stays covered.
+const PHOTO_BOT = path.join(ROOT, "src/components/photoBot");
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 // Raw <input type="file"> allowed per page: [multiple, single].
 const RAW_INPUTS = {
   "OwnerMenuCreateWorkspace.jsx": [2, 0], // photos + PDF, own append/remove list
-  "OwnerPhotoBot.jsx": [1, 0], // own button; appends by file name
+  "photoBot/PhotoBotWorkspace.jsx": [1, 0], // own button; appends by file name (moved from OwnerPhotoBot.jsx, R-049)
   "OwnerTeach.jsx": [2, 0], // attach photos / attach files, sent on pick
   "OwnerKnowledgeLibrary.jsx": [0, 1], // new version of one document
   "OwnerHoursMini.jsx": [0, 1], // one screenshot per hours reading
@@ -38,10 +40,15 @@ const SHARED_PICKER_PAGES = [
 ];
 
 function pages(dir = OWNER) {
+  if (dir === OWNER) return [...scan(OWNER), ...scan(PHOTO_BOT)];
+  return scan(dir);
+}
+
+function scan(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     if (e.name === "__tests__") return [];
     const full = path.join(dir, e.name);
-    return e.isDirectory() ? pages(full) : /\.jsx?$/.test(e.name) ? [full] : [];
+    return e.isDirectory() ? scan(full) : /\.jsx?$/.test(e.name) ? [full] : [];
   });
 }
 
@@ -54,7 +61,8 @@ test("every Owner Backend file input is the shared picker or a registered except
     const tags = rawInputs(fs.readFileSync(full, "utf8"));
     if (!tags.length) continue;
     const multiple = tags.filter((t) => /\smultiple\b(?!=\{false)/.test(t)).length;
-    found[path.relative(OWNER, full).split(path.sep).join("/")] = [multiple, tags.length - multiple];
+    const key = full.startsWith(PHOTO_BOT) ? `photoBot/${path.basename(full)}` : path.relative(OWNER, full).split(path.sep).join("/");
+    found[key] = [multiple, tags.length - multiple];
   }
   assert.deepEqual(found, RAW_INPUTS);
 });
