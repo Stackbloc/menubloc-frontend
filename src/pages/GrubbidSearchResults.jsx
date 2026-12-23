@@ -2753,6 +2753,20 @@ export default function GrubbidSearchResults({
 
         if (!alive) return;
 
+        // R-039: additive only. The backend attaches `menu_navigation.redirect`
+        // only when the query names "menu"/"menus" and resolves to exactly one
+        // restaurant whose name the query literally contains (never on an
+        // ordinary food-discovery search, never when a diet/price/deals filter
+        // is active). When absent, nothing below this block changes.
+        const menuNavRedirect = json?.menu_navigation?.redirect;
+        if (menuNavRedirect) {
+          const dest = menuNavRedirect.slug || menuNavRedirect.restaurant_id;
+          if (dest) {
+            navigate(`/restaurants/${dest}/menu`, { replace: true });
+            return;
+          }
+        }
+
         const resultRows = normalizeRows(json);
         const total = Number.isFinite(Number(json?.pagination?.total_count))
           ? Number(json.pagination.total_count)
