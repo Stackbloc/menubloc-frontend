@@ -81,7 +81,7 @@ test("staff browsers, GPC and hidden tabs don't beat", async () => {
 // Stage 8 validation: a tab going to the background and coming back (fake clock; Date and setInterval mocked).
 test("background → foreground: no beats while hidden, one beat on return; same session under 5 minutes, new after", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval", "Date"], now: Date.parse("2026-11-14T20:00:00Z") });
-  const flush = () => new Promise((r) => setImmediate(r));
+  const flush = () => new Promise((r) => setTimeout(r, 0));
   P.resetPresenceForTests();
   sent.length = 0;
   document.visibilityState = "visible";
