@@ -2383,7 +2383,7 @@ export default function GrubbidSearchResults({
       const u = new URL(href);
       u.searchParams.set("meal_period", contextChipMealPeriod);
       u.searchParams.set("meal_card", "1");
-      u.searchParams.set("card_limit", "12");
+      u.searchParams.set("card_limit", "20"); // Andre 2026-12-23: a card's first page is 20 places
       u.searchParams.set("slim", "1");
       return u.toString();
     },
@@ -3408,7 +3408,11 @@ export default function GrubbidSearchResults({
       )}
 
       {err && <StatusMessage>Error: {err}</StatusMessage>}
-      {loading && <StatusMessage tone="muted">{t("common.loading")}</StatusMessage>}
+      {loading && (
+        <div role="status" aria-live="polite" data-testid="search-loading" style={{ display: "flex", justifyContent: "center", padding: "32px 0", textAlign: "center" }}>
+          <StatusMessage tone="muted">Searching…</StatusMessage>
+        </div>
+      )}
 
       {!loading && !err && !preferRestaurantView && !hasDishMatches && hasDietFilter && (
         <StatusMessage tone="muted">
@@ -3699,7 +3703,7 @@ export default function GrubbidSearchResults({
       ) : null}
 
       {!loading && !err && cardLimited != null ? (
-        <StatusMessage tone="muted">{`Only ${cardLimited} confirmed matches. Many menus don't list this yet.`}</StatusMessage>
+        <StatusMessage tone="muted">Few results match your required preferences.</StatusMessage>
       ) : null}
 
       {/* Load More — search pagination */}
