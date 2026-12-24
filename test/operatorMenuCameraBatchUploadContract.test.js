@@ -29,7 +29,8 @@ assert.match(src, /<SelectedFileList[\s\S]*?onRemove=\{removeQueuedFile\}[\s\S]*
 assert.match(src, /data-testid="operator-camera-upload-and-read"/);
 assert.match(src, /Confirm this page/);
 assert.match(src, /handleFinalize/);
-assert.match(src, /Finalize menu/);
+// Uploads are sent for CK to check, not published (CK sole-authority contract, 2026-11-22, 62bccb55).
+assert.match(src, /Send menu \(/);
 assert.doesNotMatch(src, /handleCapturePage/);
 
 console.log("operatorMenuCameraBatchUploadContract: ok");

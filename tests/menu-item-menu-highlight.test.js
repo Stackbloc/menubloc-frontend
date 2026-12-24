@@ -26,7 +26,7 @@ test("menuItemDomId matches PublicMenuItemCard anchor id", () => {
     new URL("../src/components/menu-templates/PublicMenuItemCard.jsx", import.meta.url),
     "utf8",
   );
-  assert.match(cardSource, /id=\{menuItemDomId\(normalizedItemId\)/);
+  assert.match(cardSource, /id=\{measureOnly \? undefined : menuItemDomId\(normalizedItemId\)/);
 });
 
 test("highlightMenuLinkExtrasFromSearch preserves geo and q params", () => {

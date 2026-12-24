@@ -16,12 +16,14 @@ test("FeedVideoActionRail: Connect first, no Waiter on rail", () => {
   const rail = read("src/components/consumer/feed/FeedVideoActionRail.jsx");
   assert.match(rail, /feed-rail-connect/);
   assert.match(rail, /feed-rail-wanna-go/);
-  assert.doesNotMatch(rail, /feed-rail-share/);
+  assert.match(rail, /feed-rail-share/); // on the rail as in the app (Andre 2026-10-29: the app wins, 354090aa)
   assert.match(rail, /feed-rail-invite/);
-  assert.doesNotMatch(rail, /feed-rail-clusters/);
+  // Wall and Clusters circles under Share, as the app (Andre 2026-11-22, b675e247).
+  assert.match(rail, /feed-rail-clusters/);
   assert.match(rail, /feed-rail-like/);
   assert.match(rail, /feed-rail-menu/);
-  assert.match(rail, /WannaGoPlateIcon/);
+  // The rail draws the app's own icons (Andre 2026-11-15, adea738d).
+  assert.match(rail, /<AppIcon name="wishList"/);
   assert.match(rail, /"Added"/);
   assert.doesNotMatch(rail, /"Saved"/);
   assert.doesNotMatch(rail, /feed-rail-waiter/);
@@ -30,8 +32,8 @@ test("FeedVideoActionRail: Connect first, no Waiter on rail", () => {
   const connectIdx = rail.indexOf("feed-rail-connect");
   const wannaIdx = rail.indexOf("feed-rail-wanna-go");
   assert.ok(connectIdx >= 0 && wannaIdx > connectIdx);
-  // Rail order: +Wish List, Invite, Like, Menu Browser (no Share, no Clusters).
-  const order = ["feed-rail-wanna-go", "feed-rail-invite", "feed-rail-like", "feed-rail-menu\""]
+  // Rail order as the app (Andre 2026-10-29: the app wins, 354090aa).
+  const order = ["feed-rail-like", "feed-rail-fav", "feed-rail-connect", "feed-rail-wanna-go", "feed-rail-invite", "feed-rail-share", "feed-rail-clusters", "feed-rail-menu\""]
     .map((id) => rail.indexOf(id));
   assert.ok(order.every((idx, i) => idx >= 0 && (i === 0 || idx > order[i - 1])));
 });
@@ -75,14 +77,16 @@ test("feed deals: mobile rail + desktop Share & Invite dock", () => {
 
 test("Feed shell nav: Waiter + Share My QR are signed-in only; no Connects tab", () => {
   const links = read("src/lib/feedShellLinks.js");
-  assert.match(links, /label: "Waiter", testId: "feed-nav-waiter", authOnly: true/);
-  assert.match(links, /openShareQr: true,\s*authOnly: true/);
+  // Feed tabs follow the app: no Waiter or Share My QR tab (Andre 2026-10-29, 354090aa).
+  assert.doesNotMatch(links, /feed-nav-waiter/);
+  assert.doesNotMatch(links, /feed-nav-share-qr/);
   assert.match(links, /export function visibleFeedTabs/);
   assert.doesNotMatch(links, /feed-guest-waiter-card/);
   const nav = read("src/components/consumer/feed/FeedPrimaryNav.jsx");
-  assert.match(nav, /visibleFeedTabs\(FEED_LEFT_TABS, \{ isAuthenticated \}\)/);
+  // The signed-in Today layout picks the tabs, then the same sign-in filter applies (Andre 2026-11-13).
+  assert.match(nav, /visibleFeedTabs\(tabs\.left, \{ isAuthenticated \}\)/);
   const rail = read("src/components/consumer/feed/FeedDesktopRail.jsx");
-  assert.match(rail, /visibleFeedTabs\(FEED_RAIL_TABS_AFTER_HOME, \{ isAuthenticated, desktop: true \}\)/);
+  assert.match(rail, /visibleFeedTabs\(tabs\.left, \{ isAuthenticated, desktop: true \}\)/);
   const bottom = read("src/components/BottomNav.jsx");
   assert.match(bottom, /isAuthenticated \|\| !tab\.authOnly/);
   assert.doesNotMatch(links, /label: "Connects"/);
@@ -101,13 +105,16 @@ test("buildFeedDealShareData locks menuply.com", () => {
 
 test("+Wish List on every video; saves the dish when linked, else the restaurant", () => {
   const rail = read("src/components/consumer/feed/FeedVideoActionRail.jsx");
-  assert.match(rail, /label=\{wannaDone \? "Added" : WISH_LIST_LABEL\}/);
+  assert.match(rail, /label=\{wish\.added \? "Added" : WISH_LIST_LABEL\}/);
   assert.match(rail, /const WISH_LIST_LABEL = "\+Wish List";/);
   assert.doesNotMatch(rail, /"Wanna Go!"|"Wanna Eat!"/);
   assert.match(rail, /const isDishVideo = linkedMenuItemId != null;/);
-  assert.match(rail, /menu_item_id: linkedMenuItemId,\s*intent_kind: "menu_item"/);
-  assert.match(rail, /intent_kind: "restaurant"/);
-  assert.match(rail, /menu_item_not_found/);
+  // The save lives in the shared Wish List hook (same dish-or-restaurant rule; wording Andre 2026-10-30, d0245900).
+  assert.match(rail, /useWishListEntry\(\{\s*menuItemId: linkedMenuItemId,/);
+  const hook = read("src/hooks/useWishListEntry.js");
+  assert.match(hook, /menu_item_id: dishId,\s*intent_kind: "menu_item"/);
+  assert.match(hook, /intent_kind: "restaurant"/);
+  assert.match(hook, /menu_item_not_found/);
   for (const rel of [
     "src/components/consumer/feed/DealVideoSwipe.jsx",
     "src/pages/consumer/myMenuply/SeeWhosEatingFullscreen.jsx",
@@ -123,11 +130,13 @@ test("Feed videos: play/pause circle + Invite/Share holds playback", () => {
   ]) {
     const src = read(rel);
     assert.match(src, /FeedVideoPlayPauseButton/);
-    assert.match(src, /const holdPlayback = userPaused \|\| inviteOpen;/);
+    // Share and comments hold playback too.
+    assert.match(src, /const holdPlayback = userPaused \|\| inviteOpen \|\| railShareOpen \|\|/);
     assert.match(src, /if \(holdPlayback\) \{\s*el\.pause\(\);/);
   }
   const btn = read("src/components/consumer/feed/FeedVideoPlayPauseButton.jsx");
-  assert.match(btn, /aria-label=\{paused \? "Play video" : "Pause video"\}/);
+  // "clips", not "videos", in visible text and labels (Andre 2026-10-19, 993de74d).
+  assert.match(btn, /aria-label=\{paused \? "Play clip" : pauseTitle \|\| "Pause clip"\}/);
 });
 
 test("Menu Browser mini player has the same play/pause toggle as the full feed", () => {

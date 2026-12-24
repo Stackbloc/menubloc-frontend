@@ -17,7 +17,7 @@ test("My Menuply want list shows posts and menu-item link path", () => {
   const page = read("src/pages/consumer/MyMenuplyPage.jsx");
   const section = read("src/pages/consumer/myMenuply/EatingHubSection.jsx");
   const bits = read("src/pages/consumer/myMenuply/myMenuplyBits.jsx");
-  assert.match(section, /WantToEatList/);
+  assert.match(section, /WantToEatUnifiedList/);
   assert.match(section, /eating-want-panel/);
   assert.match(bits, /want-to-eat-item/);
   assert.match(section, /want-to-eat-just-posted/);
@@ -33,7 +33,8 @@ test("My Menuply want compose accepts optional photo upload", () => {
   assert.match(compose, /MenuplyMediaPicker/);
   assert.match(page, /photo_url/);
   assert.match(page, /video_url/);
-  assert.match(compose, /allowVideo=\{category === "ate" \|\| category === "want"\}/);
+  assert.match(compose, /allowVideo=\{acceptMedia\}/);
+  assert.match(compose, /const acceptMedia =[^;]*category === "want"/);
 });
 
 test("Menu item detail routes to save choice instead of inline want button", () => {

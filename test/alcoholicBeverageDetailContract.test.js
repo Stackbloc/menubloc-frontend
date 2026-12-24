@@ -130,9 +130,9 @@ describe("MenuItemDetailPage alcoholic substitution contract", () => {
   });
 
   it("omits Similar and Compare for alcoholic beverages only", () => {
-    assert.match(detailSource, /function ExploreSimilarDishes/);
-    assert.match(detailSource, /CompareItemsModal/);
-    assert.match(detailSource, /\{!isAlcoholicBeverage \? \([\s\S]*<ExploreSimilarDishes/);
+    // Similar and Compare removed from dish pages for every item (Andre 2026-11-04, 46a75cee).
+    assert.doesNotMatch(detailSource, /ExploreSimilarDishes/);
+    assert.doesNotMatch(detailSource, /CompareItemsModal/);
     assert.match(detailSource, /isAlcoholicBeverage \? <ResponsibleDrinkingNotice/);
   });
 

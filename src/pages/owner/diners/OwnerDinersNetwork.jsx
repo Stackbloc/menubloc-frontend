@@ -171,6 +171,15 @@ export default function OwnerDinersNetwork() {
         <PageCard style={{ padding: 18, marginBottom: 14 }}>
           <Group title="The network" metrics={data.core} state={state} testId="network-core" />
           <Group title="How connected it is" metrics={data.density} state={state} testId="network-density" />
+          {data.suggestions?.length ? (
+            <Group
+              title="People You May Know"
+              subtitle="Suggestions shown to diners and what came of them, kept apart from Invite friends."
+              metrics={data.suggestions}
+              state={state}
+              testId="network-suggestions"
+            />
+          ) : null}
           <Group
             title="Health inputs"
             subtitle={data.score?.note}

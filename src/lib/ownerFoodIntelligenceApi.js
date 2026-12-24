@@ -50,6 +50,8 @@ export const fiApi = {
   ontologyConcept: (id) => call("GET", `/food_ontology/concepts/${encodeURIComponent(id)}`),
   ontologyKeyKnowledge: (key) => call("GET", `/food_ontology/keys/${encodeURIComponent(key)}/knowledge`),
   ontologyTree: () => call("GET", "/food_ontology/tree"),
+  // 2026-12-23 (Food Form contract): food types grouped by their GOVERNED food-form facets (not the identity tree).
+  ontologyForms: () => call("GET", "/food_ontology/forms?counts=1"),
   ontologyGaps: (params = {}) => call("GET", `/food_ontology/gaps${q(params)}`),
   ontologyPropose: (body) => call("POST", "/food_ontology/proposals", body),
   ontologyAssignGaps: (body) => call("POST", "/food_ontology/gaps/assign", body),

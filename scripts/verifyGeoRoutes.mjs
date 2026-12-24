@@ -73,6 +73,20 @@ function restaurantRowsFromBrowse(payload) {
   return Array.isArray(firstRow?.menus) ? firstRow.menus : [];
 }
 
+// One browse page is capped, and the unfiltered total_count is only "more than this page"; count every page.
+async function fetchAllBrowseRows(path) {
+  const rows = [];
+  let offset = 0;
+  for (let page = 0; page < 40; page += 1) {
+    const payload = await fetchJsonOrThrow(`${backendBaseUrl}${path}&limit=50&offset=${offset}`);
+    const batch = restaurantRowsFromBrowse(payload);
+    rows.push(...batch);
+    if (!payload?.pagination?.has_more || batch.length === 0) return rows;
+    offset = payload.pagination.next_offset;
+  }
+  throw new Error(`Browse did not finish paging: ${path}`);
+}
+
 function cityOf(row) {
   return String(row?.city || row?.restaurant_city || "").trim().toLowerCase();
 }
@@ -157,14 +171,11 @@ async function verifyDiscoveryTyping(page) {
 async function verifyBackend() {
   const searchLa = await fetchJsonOrThrow(`${backendBaseUrl}/search?q=chicken&city=Los+Angeles&state=CA`);
   const searchLaLowFat = await fetchJsonOrThrow(`${backendBaseUrl}/search?q=chicken&city=Los+Angeles&state=CA&low_fat=true`);
-  const browseLa = await fetchJsonOrThrow(`${backendBaseUrl}/menus/browse?city=Los+Angeles&state=CA`);
-  const browseLaLowFat = await fetchJsonOrThrow(`${backendBaseUrl}/menus/browse?city=Los+Angeles&state=CA&low_fat=true`);
-  const browseDothan = await fetchJsonOrThrow(`${backendBaseUrl}/menus/browse?city=Dothan&state=AL`);
+  const browseLaRows = await fetchAllBrowseRows(`/menus/browse?city=Los+Angeles&state=CA`);
+  const browseLaLowFatRows = await fetchAllBrowseRows(`/menus/browse?city=Los+Angeles&state=CA&low_fat=true`);
+  const browseDothanRows = await fetchAllBrowseRows(`/menus/browse?city=Dothan&state=AL`);
   const searchDothan = await fetchJsonOrThrow(`${backendBaseUrl}/search?q=chicken&city=Dothan&state=AL`);
 
-  const browseLaRows = restaurantRowsFromBrowse(browseLa);
-  const browseLaLowFatRows = restaurantRowsFromBrowse(browseLaLowFat);
-  const browseDothanRows = restaurantRowsFromBrowse(browseDothan);
   const searchLaCount = searchResultCount(searchLa);
   const searchLaLowFatCount = searchResultCount(searchLaLowFat);
   const searchDothanCount = searchResultCount(searchDothan);

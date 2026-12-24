@@ -48,7 +48,8 @@ assert.match(detail, /FoodComments/);
 assert.match(detail, /menuItemId=\{Number\(item\.menu_item_id\)\}/);
 // Sticky verdict / Similar must remain present
 assert.match(detail, /VerdictBlock/);
-assert.match(detail, /ExploreSimilarDishes/);
+// Similar removed from dish pages (Andre 2026-11-04, 46a75cee).
+assert.doesNotMatch(detail, /ExploreSimilarDishes/);
 
 const owner = read("src/pages/owner/OwnerProfileManager.jsx");
 assert.match(owner, /Community comments/);

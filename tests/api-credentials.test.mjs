@@ -1,7 +1,9 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 
-import { apiGet } from "../src/lib/api.js";
+import { register } from "node:module";
+register("./support/jsx-loader.mjs", import.meta.url);
+const { apiGet } = await import("../src/lib/api.js");
 
 test("apiGet includes credentials for authenticated menu filtering", async () => {
   const originalFetch = global.fetch;

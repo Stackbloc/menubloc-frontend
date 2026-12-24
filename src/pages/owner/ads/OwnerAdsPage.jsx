@@ -140,6 +140,12 @@ function advertiserSummary(ad) {
   return "Menuply";
 }
 
+// How the public cluster page treats a space (ClusterPage.jsx, released 2026-12-10).
+const REGION_NOTES = {
+  cluster_events_top: "Only a booked ad appears here. Menuply banners are not shown.",
+  cluster_landing_footer: "Menuply’s banner runs full width here; advertiser art keeps the smaller card.",
+};
+
 function SizeBadge({ size }) {
   return (
     <span
@@ -280,7 +286,7 @@ export default function OwnerAdsPage() {
         <PageCard style={{ padding: 20 }}>
           <SectionTitle
             title="Cluster ad spaces"
-            subtitle="Each cluster has up to 6 ad slots, sized like L.A. Live. Slots without a venue belong to Menuply."
+            subtitle="Each cluster starts with six standard spaces, and there is no overall limit on active slots unless a cluster sets one. Slots without a venue belong to Menuply."
           />
           {clusters.length === 0 ? (
             <EmptyState>No clusters found.</EmptyState>
@@ -437,6 +443,7 @@ function SlotCard({ slot, busy, run }) {
           </div>
           <div style={{ fontSize: 13, color: OWNER_COLORS.muted, marginTop: 4 }}>
             {placement} · {slot.inventory_type} · {slot.owner === "venue" ? slot.venue_name || "Venue" : "Menuply"}
+            {REGION_NOTES[slot.page_region] ? <div>{REGION_NOTES[slot.page_region]}</div> : null}
           </div>
           {slot.active && slot.showing ? (
             <div style={{ fontSize: 12, marginTop: 4, fontWeight: 700, color: slot.showing === "sold" ? "#166534" : OWNER_COLORS.muted }}>
@@ -934,7 +941,7 @@ function DefaultBannersPanel({ busy, run }) {
     <PageCard style={{ padding: 20 }}>
       <SectionTitle
         title="Default banners"
-        subtitle="Shown in every unsold slot on every cluster. A sold ad (or a Menuply ad placed in one slot) always wins. Several live banners of the same type take turns; if none are live, the built-in Menuply “Eating is Social” banner shows."
+        subtitle="Shown in unsold slots on every cluster, except the events space, where only a booked ad appears. Below the food types, Menuply’s banner runs full width. A sold ad (or a Menuply ad placed in one slot) always wins. Several live banners of the same type take turns; if none are live, the built-in Menuply “Eating is Social” banner shows."
       />
       {banners === null ? (
         <EmptyState>Loading default banners…</EmptyState>

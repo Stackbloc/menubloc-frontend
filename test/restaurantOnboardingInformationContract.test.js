@@ -93,7 +93,7 @@ test("Menuply restaurant ID badge and distributor picker exist", () => {
 test("signup verify nextPath goes to business organization", () => {
   const signup = read("src/pages/RestaurantSignup.jsx");
   assert.match(signup, /ORGANIZATION_ROUTE/);
-  assert.match(signup, /nextPath:\s*ORGANIZATION_ROUTE/);
+  assert.match(signup, /nextPath:\s*isFoodTruck \? "\/operator" : ORGANIZATION_ROUTE/);
 });
 
 test("email verification default onboarding nextPath is organization", () => {

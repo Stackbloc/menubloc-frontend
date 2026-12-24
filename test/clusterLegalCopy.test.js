@@ -19,19 +19,20 @@ const LA_LIVE = {
   area_name: "L.A. Live",
   page_heading: "L.A. Live area dining options",
   page_title: "L.A. Live Area Restaurants",
-  share_title: "L.A. Live Area Restaurants | Menuply",
+  share_title: "L.A. Live Restaurants, Menus & Food | Menuply",
   share_description:
     "Browse menu information for restaurants around L.A. Live. Menuply is an independent menu discovery platform.",
   disclaimer: DEFAULT_DISCLAIMER,
 };
 
-test("buildClusterShareTitle uses area framing", () => {
-  assert.equal(buildClusterShareTitle(LA_LIVE), "L.A. Live Area Restaurants | Menuply");
+test("buildClusterShareTitle uses the cluster's search title", () => {
+  assert.equal(buildClusterShareTitle(LA_LIVE), "L.A. Live Restaurants, Menus & Food | Menuply");
 });
 
 test("buildClusterShareDescription avoids official language", () => {
   const description = buildClusterShareDescription(LA_LIVE);
-  assert.match(description, /independent menu discovery platform/);
+  // The share text is the search description (2026-07-13); the independence notice stays on the page.
+  assert.match(getClusterDisclaimer(LA_LIVE), /independent menu discovery platform/);
   assert.doesNotMatch(description, /official|partner|sponsored|endorsed|affiliated/i);
 });
 
@@ -55,9 +56,9 @@ test("buildClusterShareData returns legal-safe cluster share payload", () => {
     origin: "https://menuply.com",
   });
 
-  assert.equal(payload.title, "L.A. Live Area Restaurants | Menuply");
+  assert.equal(payload.title, "L.A. Live Restaurants, Menus & Food | Menuply");
   assert.equal(payload.url, "https://menuply.com/clusters/california/los-angeles/la-live");
-  assert.match(payload.description, /independent menu discovery platform/);
+  assert.match(payload.description, /Explore available restaurants/);
   assert.doesNotMatch(payload.title, /official|partner|sponsored|endorsed|affiliated/i);
   assert.doesNotMatch(payload.description, /official|partner|sponsored|endorsed|affiliated/i);
 });

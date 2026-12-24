@@ -5,27 +5,6 @@ import { useLanguage } from "../../context/LanguageContext.jsx";
 // Distinct from RestaurantFAQ.jsx which serves the existing onboarding flow.
 const FOUNDER_FAQ = [
   {
-    question: "Why does Menuply charge a subscription fee?",
-    answer: [
-      "Menuply provides restaurant profile pages, full menu presentation, ordering tools, deal promotion, QR code support, and customer discovery — all in one self-service platform.",
-      "Unlike traditional delivery marketplaces that take 15–30% per order, Menuply charges a flat subscription so your costs are predictable regardless of how many orders you process. Restaurants that want a free presence can start with the Standard plan at $0.",
-    ],
-  },
-  {
-    question: "How does Menuply differ from major delivery platforms?",
-    answer: [
-      "Delivery marketplaces earn more as your order volume grows — their business model depends on a percentage of every transaction. Menuply charges a flat subscription instead, so restaurants keep more of every dollar as they grow.",
-      "Menuply is also built as a discovery and direct-ordering platform rather than a third-party logistics layer. Restaurants build their own customer relationships on the platform rather than renting attention from a marketplace.",
-    ],
-  },
-  {
-    question: "What does a paid plan include?",
-    answer: [
-      "Paid plans include unlimited menus, scheduled and timed menu display, menu item photos, ingredient-rich searchable content, customer follow and notifications, deals and promotions, marketplace ordering (pickup and delivery), and billboard placement in search results.",
-      "The Founders plan locks in the current price for 24 months - designed for restaurants joining the network early who want price stability as the platform grows.",
-    ],
-  },
-  {
     question: "How do QR ordering materials work?",
     answer: [
       "Menuply generates a dynamic QR code linked to your restaurant's profile and menu. You can print it on table tents, door signs, receipts, or any physical materials.",

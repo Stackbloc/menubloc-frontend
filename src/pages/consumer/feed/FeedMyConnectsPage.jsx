@@ -1,10 +1,11 @@
 /**
  * My Connects (R-027, Andre 2026-12-11; the app's My Connects screen). Navigation only, in this order:
- * Connect Summary · My Circles · What Connects Are Eating · Invite Contacts · Discover New Connects ·
+ * Connect Summary · Circles · What Connects Are Eating · Invite Contacts · Discover New Connects ·
  * People You May Know. Every row opens a page that already exists (My Circles is the existing Dining Crews
  * page, unchanged, so all circles and their management stay). Route: /feed/connects/my.
  */
 import { Link } from "react-router-dom";
+import CirclesIcon from "../../../components/icons/CirclesIcon.jsx";
 import { MY_CONNECTS_ROWS } from "./connectsShared.js";
 import { useFeedShellDesktop } from "../../../lib/useFeedShellDesktop.js";
 
@@ -16,7 +17,7 @@ export default function FeedMyConnectsPage() {
       <h1 style={styles.title}>My Connects</h1>
       {MY_CONNECTS_ROWS.map((r) => (
         <Link key={r.key} to={r.to} style={styles.row} data-testid={`my-connects-${r.key}`}>
-          <span style={styles.icon} aria-hidden>{r.icon}</span>
+          <span style={styles.icon} aria-hidden>{r.key === "circles" ? <CirclesIcon size={28} /> : r.icon}</span>
           <span style={styles.text}>
             <span style={styles.rowTitle}>{r.title}</span>
             <span style={styles.line}>{r.line}</span>

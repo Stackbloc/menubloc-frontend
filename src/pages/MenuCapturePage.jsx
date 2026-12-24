@@ -424,6 +424,7 @@ export default function MenuCapturePage() {
             review_pending_count: json.review_pending_count,
             item_total: json.item_total,
             job_error: json.job_error,
+            submission: json.submission || null,
             unread_pages: (json.pages || [])
               .filter((p) => p.page_role === "menu_items" && p.status !== "accepted")
               .map((p) => p.page_number),
@@ -530,6 +531,25 @@ export default function MenuCapturePage() {
               }}
             >
               Processing could not finish. You can try submitting again or contact support if this persists.
+            </div>
+          )}
+          {captureStatus?.submission && captureStatus.submission.code !== "processing" && (
+            <div
+              data-testid="submission-status"
+              data-status={captureStatus.submission.code}
+              role="status"
+              style={{
+                marginBottom: 16,
+                padding: "12px 14px",
+                borderRadius: 8,
+                background: captureStatus.submission.code === "published" ? "#ecfdf5" : "#eff6ff",
+                border: `1px solid ${captureStatus.submission.code === "published" ? "#6ee7b7" : "#bfdbfe"}`,
+                color: "#1e3a5f",
+                fontSize: 13,
+                lineHeight: 1.5,
+              }}
+            >
+              {captureStatus.submission.message}
             </div>
           )}
           {captureStatus?.processing_complete &&

@@ -214,6 +214,13 @@ export function LiveActivitySection() {
       {now ? (
         <div style={GRID}>
           <Stat testId="live-now-users" label="Diners online now" value={showNumber(now.users)} sub={`${showNumber(now.sessions)} device${now.sessions === 1 ? "" : "s"}`} />
+          {now.idle_users != null ? (
+            <Stat testId="live-now-active" label="Active now" value={showNumber(now.online_users)} sub="interacting in the last 5 minutes" />
+          ) : null}
+          {now.idle_users != null ? (
+            <Stat testId="live-now-idle" label="Idle" value={showNumber(now.idle_users)} sub="app open, no interaction for 5+ minutes" />
+          ) : null}
+          <Stat testId="live-now-recent" label="Recently active" value={showNumber(now.recent_users)} sub="left the app in the last 15 minutes" />
           <Stat testId="live-now-anon" label="Signed-out visitors now" value={showNumber(now.anon)} />
           {now.by_platform.map((p) => (
             <Stat
@@ -322,10 +329,16 @@ export function LiveActivitySection() {
   );
 }
 
+const STATE_CHIPS = [["", "Online + idle"], ["online", "Active"], ["idle", "Idle"], ["recent", "Recently active"]];
+const STATE_LABELS = { online: "Active", idle: "Idle", recent: "Recently active" };
+
 export function OnlineDirectory() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [platform, setPlatform] = useState("");
+  const [stateFilter, setStateFilter] = useState("");
+  const [clusterId, setClusterId] = useState(0);
+  const [clusters, setClusters] = useState([]);
   const [sort, setSort] = useState("last_seen");
   const [queryText, setQueryText] = useState("");
   const [query, setQuery] = useState("");
@@ -339,19 +352,39 @@ export function OnlineDirectory() {
     return () => clearTimeout(t);
   }, [queryText]);
 
+  useEffect(() => {
+    getOwnerDinerLive({ range: "1d" })
+      .then((p) => setClusters(Array.isArray(p?.clusters) ? p.clusters : []))
+      .catch(() => setClusters([]));
+  }, []);
+
   const load = () =>
-    getOwnerOnlineDiners({ page, page_size: 25, q: query || undefined, sort, platform: platform || undefined })
+    getOwnerOnlineDiners({
+      page,
+      page_size: 25,
+      q: query || undefined,
+      sort,
+      platform: platform || undefined,
+      state: stateFilter || undefined,
+      cluster_id: clusterId || undefined,
+    })
       .then((payload) => {
         setData(payload);
         setError("");
       })
-      .catch(() => setError("Online diners couldn't be loaded just now."));
+      .catch((err) =>
+        setError(
+          err?.status === 403
+            ? "Your role can see diner activity totals, not individual diners."
+            : "Online diners couldn't be loaded just now."
+        )
+      );
 
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, query, sort, platform]);
-  useVisibleInterval(load, LIVE_REFRESH_MS, [page, query, sort, platform]);
+  }, [page, query, sort, platform, stateFilter, clusterId]);
+  useVisibleInterval(load, LIVE_REFRESH_MS, [page, query, sort, platform, stateFilter, clusterId]);
 
   const rows = Array.isArray(data?.rows) ? data.rows : [];
   const paging = data?.paging;
@@ -365,6 +398,22 @@ export function OnlineDirectory() {
       />
       <PageCard style={{ padding: 16 }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+          {STATE_CHIPS.map(([key, label]) => (
+            <Chip key={key || "all"} testId={`online-state-${key || "all"}`} selected={stateFilter === key} onClick={() => { setStateFilter(key); setPage(1); }}>
+              {label}
+            </Chip>
+          ))}
+          <select
+            data-testid="online-cluster"
+            value={clusterId}
+            onChange={(e) => { setClusterId(Number(e.target.value)); setPage(1); }}
+            style={{ border: `1px solid ${OWNER_COLORS.line}`, borderRadius: 999, padding: "6px 10px", fontSize: 13 }}
+          >
+            <option value={0}>All clusters</option>
+            {clusters.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
           <Chip testId="online-platform-all" selected={!platform} onClick={() => { setPlatform(""); setPage(1); }}>
             All
           </Chip>
@@ -420,12 +469,14 @@ export function OnlineDirectory() {
                       <span style={{ width: 28, height: 28, borderRadius: "50%", background: OWNER_COLORS.page, display: "inline-block" }} />
                     )}
                     <span>
-                      <span style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", background: OWNER_COLORS.ink, marginRight: 6 }} title="Online" />
+                      <span style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", background: r.state === "online" ? OWNER_COLORS.ink : "#9aa0a6", marginRight: 6 }} title={STATE_LABELS[r.state] || "Online"} />
                       {r.name || `Diner ${r.id}`}
                     </span>
                   </Link>
                 ),
               ],
+              ["State", "state", (r) => STATE_LABELS[r.state] || "Online"],
+              ["In the app", "area_label", (r) => r.area_label || "—"],
               ["Platform", "platforms", (r) => `${platformList(r.platforms)}${r.devices > 1 ? ` (${r.devices} devices)` : ""}`],
               ["Where", "cluster", (r) => r.cluster?.name || "—"],
               ["Last active", "last_seen_at", (r) => timeAgo(r.last_seen_at, nowMs)],
@@ -439,13 +490,13 @@ export function OnlineDirectory() {
                 (r) => (r.last_activity ? `${r.last_activity.label} · ${timeAgo(r.last_activity.at, nowMs)}` : "—"),
               ],
             ]}
-            emptyLabel={data ? (query || platform ? "No online diners match." : "No signed-in diners online right now.") : "Loading…"}
+            emptyLabel={data ? (query || platform || stateFilter || clusterId ? "No diners match." : "No signed-in diners online right now.") : "Loading…"}
           />
         </div>
         {paging && paging.matched > 0 ? (
           <div style={{ marginTop: 10, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 12, color: OWNER_COLORS.muted }}>
             <span>
-              {paging.matched.toLocaleString("en-US")} online · page {paging.page} of {paging.pages}
+              {paging.matched.toLocaleString("en-US")} {stateFilter === "recent" ? "recently active" : stateFilter || "present"} · page {paging.page} of {paging.pages}
             </span>
             <Chip testId="online-prev" selected={false} onClick={() => setPage((p) => Math.max(1, p - 1))}>
               Previous

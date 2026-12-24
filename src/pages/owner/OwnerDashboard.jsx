@@ -18,11 +18,9 @@ const INTERVAL_LABELS = {
 };
 
 const GROWTH_METRIC_LABELS = {
-  abandoned_checkouts: "Abandoned checkouts",
   restaurant_logins: "Restaurant logins",
   diner_logins: "Diner logins",
   new_diner_accounts: "New diner accounts",
-  new_subscriptions: "New subscriptions",
 };
 
 export default function OwnerDashboard() {
@@ -91,7 +89,7 @@ export default function OwnerDashboard() {
         <section style={{ marginBottom: 28 }}>
           <SectionTitle
             title="Growth & conversion"
-            subtitle="Abandoned restaurant Stripe checkouts, new subscriptions by plan, logins, and new diner accounts. Click any metric name or count to open details."
+            subtitle="Logins and new diner accounts. Click any metric name or count to open details."
             action={
               <Link
                 to="/owner/diners"
@@ -188,12 +186,6 @@ function GrowthMetricsPanel({ growth }) {
   const [selection, setSelection] = useState(null);
 
   const rows = [
-    {
-      id: "abandoned_checkouts",
-      label: "Abandoned checkouts",
-      hint: "Restaurant Stripe plan sessions expired or left open >24h",
-      values: growth.abandoned_checkouts || {},
-    },
     {
       id: "restaurant_logins",
       label: "Restaurant logins",
@@ -293,121 +285,6 @@ function GrowthMetricsPanel({ growth }) {
                 })}
               </tr>
             ))}
-            <tr>
-              <td style={TD_STYLE} colSpan={intervals.length + 1}>
-                <div style={{ fontWeight: 800, color: OWNER_COLORS.ink, marginBottom: 10 }}>
-                  New subscriptions by plan
-                </div>
-                <div
-                  className="owner-responsive-grid-2"
-                  style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}
-                >
-                  {intervals.map((key) => {
-                    const plans = growth.new_subscriptions_by_plan?.[key] || [];
-                    const total = plans.reduce((sum, p) => sum + (Number(p.count) || 0), 0);
-                    const totalActive =
-                      selection?.metric === "new_subscriptions" &&
-                      selection?.interval === key &&
-                      !selection?.plan_code;
-                    return (
-                      <div
-                        key={key}
-                        style={{
-                          border: `1px solid ${totalActive ? OWNER_COLORS.accent : OWNER_COLORS.line}`,
-                          borderRadius: 10,
-                          padding: "10px 12px",
-                          background: "#fff",
-                        }}
-                      >
-                        <div style={{ fontSize: 12, fontWeight: 800, color: OWNER_COLORS.muted, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                          {INTERVAL_LABELS[key] || key}
-                        </div>
-                        <div style={{ marginTop: 6 }}>
-                          <GrowthCountButton
-                            active={totalActive}
-                            value={total}
-                            large
-                            onClick={() =>
-                              toggleSelection({ metric: "new_subscriptions", interval: key })
-                            }
-                            testId={`growth-count-new_subscriptions-${key}`}
-                          />
-                        </div>
-                        {plans.length === 0 ? (
-                          <div style={{ marginTop: 8, fontSize: 12, color: OWNER_COLORS.muted }}>No new paid plans</div>
-                        ) : (
-                          <ul style={{ margin: "8px 0 0", padding: 0, listStyle: "none" }}>
-                            {plans.map((plan) => {
-                              const planActive =
-                                selection?.metric === "new_subscriptions" &&
-                                selection?.interval === key &&
-                                selection?.plan_code === plan.plan_code;
-                              return (
-                                <li
-                                  key={`${key}-${plan.plan_code}`}
-                                  style={{
-                                    display: "flex",
-                                    justifyContent: "space-between",
-                                    gap: 8,
-                                    fontSize: 12,
-                                    color: OWNER_COLORS.ink,
-                                    padding: "3px 0",
-                                  }}
-                                >
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      toggleSelection({
-                                        metric: "new_subscriptions",
-                                        interval: key,
-                                        plan_code: plan.plan_code,
-                                      })
-                                    }
-                                    style={{
-                                      border: "none",
-                                      background: "transparent",
-                                      padding: 0,
-                                      cursor: "pointer",
-                                      color: planActive ? OWNER_COLORS.accent : OWNER_COLORS.ink,
-                                      fontWeight: planActive ? 800 : 500,
-                                      textAlign: "left",
-                                    }}
-                                  >
-                                    {plan.plan_name || plan.plan_code}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      toggleSelection({
-                                        metric: "new_subscriptions",
-                                        interval: key,
-                                        plan_code: plan.plan_code,
-                                      })
-                                    }
-                                    data-testid={`growth-count-new_subscriptions-${key}-${plan.plan_code}`}
-                                    style={{
-                                      border: "none",
-                                      background: "transparent",
-                                      padding: 0,
-                                      cursor: "pointer",
-                                      fontWeight: 700,
-                                      fontVariantNumeric: "tabular-nums",
-                                      color: planActive ? OWNER_COLORS.accent : OWNER_COLORS.ink,
-                                    }}
-                                  >
-                                    {formatCount(plan.count)}
-                                  </button>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </td>
-            </tr>
           </tbody>
         </table>
       </div>

@@ -116,4 +116,21 @@ describe("A Connect's plan after the meal is over", () => {
     expect(screen.queryByTestId("today-yes-1")).toBeNull();
     expect(screen.queryByTestId("today-status-ask")).toBeNull();
   });
+
+  // Andre 2026-12-21: still labeled as the Connect's plan, quietly marked expired.
+  it("lunch at 8:31 PM: says whose plan it was and 'Plan expired', in a muted style", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 9, 20, 31));
+    window.localStorage.clear();
+    const friend = { ...pick(1, "Grace Spot"), reason: { tag: "group_plan", label: "Group plan", line: "Grace and Ola are going" }, plan: { source: "eating_plan", ref: "9", time: "12:30", people: ["Grace", "Ola"], people_count: 2, action: "ask" } };
+    open({ plan: false, picks: [friend] });
+    fireEvent.click(await screen.findByTestId("today-window-lunch"));
+    await waitFor(() => expect(screen.getByTestId("today-place-1").textContent).toBe("Lunch at Grace Spot"));
+    expect(screen.getByText("Group plan")).toBeTruthy();
+    expect(screen.getByText("Grace & Ola were going")).toBeTruthy();
+    const note = screen.getByTestId("today-plan-expired-1");
+    expect(note.textContent).toBe("Plan expired");
+    expect(note.style.color).not.toMatch(/red|#f00|#d00|#c00/i);
+    expect(screen.queryByTestId("today-yes-1")).toBeNull();
+  });
 });

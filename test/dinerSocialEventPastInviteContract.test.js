@@ -20,7 +20,10 @@ test("diner social event past invite contract", () => {
   assert.match(detail, /isPast \? \(/);
 
   const hub = read("src/pages/consumer/MyMenuplyPage.jsx");
-  assert.match(hub, /ev\.is_past \? "Ended" : "Yours"/);
+  // Past events leave the list (2026-09-17); any past card still shows Ended.
+  assert.match(hub, /isCurrentScheduledEvent\(ev\)/);
+  assert.match(hub, /ended=\{Boolean\(ev\.is_past\)\}/);
+  assert.match(read("src/pages/consumer/myMenuply/myMenuplyPresentation.js"), /ev\.is_past === true\) return false/);
   assert.match(hub, /timeZone: "UTC"/);
 
   const join = read("src/pages/SocialEventJoinPage.jsx");

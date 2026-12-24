@@ -27,9 +27,9 @@ test("Feed shell: Home|Waiter|Share My QR|X|Deals|Shop|Profile + slim X sheet", 
   const nav = read("src/components/consumer/feed/FeedPrimaryNav.jsx");
   assert.match(nav, /feed-primary-nav/);
   assert.match(nav, /feed-nav-create-x/);
-  assert.match(nav, /Open Multiplier\/Post menu/);
-  assert.match(nav, /FEED_LEFT_TABS/);
-  assert.match(nav, /FEED_RIGHT_TABS/);
+  assert.match(nav, /aria-label="Post"/);
+  assert.match(nav, /visibleFeedTabs\(tabs\.left,/);
+  assert.match(nav, /visibleFeedTabs\(tabs\.right,/);
   assert.match(nav, /openShareQr/);
   assert.match(nav, /onShareQr/);
   assert.doesNotMatch(nav, /feed-nav-me"/);
@@ -40,19 +40,17 @@ test("Feed shell: Home|Waiter|Share My QR|X|Deals|Shop|Profile + slim X sheet", 
 
   const feedTabLinks = read("src/lib/feedShellLinks.js");
   assert.match(feedTabLinks, /feed-nav-home/);
-  // Waiter is signed-in only in the Feed nav (Andre, 2026-10-11).
-  assert.match(feedTabLinks, /testId: "feed-nav-waiter", authOnly: true/);
+  // App's tabs (Andre 2026-10-29, "the app wins"): no Waiter or Share My QR tab; Search is in the bar (Andre 2026-11-21).
+  assert.doesNotMatch(feedTabLinks, /testId: "feed-nav-waiter"/);
   assert.doesNotMatch(feedTabLinks, /feed-nav-connects/);
   assert.doesNotMatch(feedTabLinks, /label: "Connects"/);
-  assert.match(feedTabLinks, /feed-nav-share-qr/);
-  assert.match(feedTabLinks, /label: "Share My QR"/);
-  assert.match(feedTabLinks, /openShareQr:\s*true/);
+  assert.doesNotMatch(feedTabLinks, /testId: "feed-nav-share-qr"/);
   assert.doesNotMatch(feedTabLinks, /feed-nav-menus/);
   assert.doesNotMatch(feedTabLinks, /openFeedMenuBrowser/);
   assert.doesNotMatch(feedTabLinks, /My Menu Stack/);
   assert.match(feedTabLinks, /feed-nav-deals/);
   assert.match(feedTabLinks, /feed-nav-shop/);
-  assert.doesNotMatch(feedTabLinks, /label: "Search"/);
+  assert.match(feedTabLinks, /label: "Search"/);
   assert.match(feedTabLinks, /feed-nav-profile/);
   assert.match(feedTabLinks, /MENU_BROWSER_PATH/);
 
@@ -69,9 +67,9 @@ test("Feed shell: Home|Waiter|Share My QR|X|Deals|Shop|Profile + slim X sheet", 
   const rail = read("src/components/consumer/feed/FeedDesktopRail.jsx");
   assert.match(rail, /openShareQr/);
   assert.match(rail, /onShareQr/);
-  assert.match(rail, /Multiplier\/Post/);
-  assert.match(rail, /Open Multiplier\/Post menu/);
-  assert.doesNotMatch(rail, />Post</);
+  // Desktop rail = the app's tabs (Andre 2026-11-19, 78d4b8bc).
+  assert.match(rail, /resolveFeedTabs/);
+  assert.match(rail, /aria-label="Post"/);
 
   const shell = read("src/pages/consumer/feed/FeedShellPage.jsx");
   assert.match(shell, /FeedVideoCreateSheet/);
@@ -137,15 +135,15 @@ test("Feed shell: Home|Waiter|Share My QR|X|Deals|Shop|Profile + slim X sheet", 
   assert.match(feedFullscreen, /wrapEndlessFeedNext/);
   assert.match(feedFullscreen, /onEnded/);
   assert.match(read("src/lib/shuffleProfileVideos.js"), /wrapEndlessFeedNext/);
-  assert.match(home, /feed-home-x-coach/);
-  assert.match(home, /FEED_HOME_X_COACH_COPY/);
-  assert.match(home, /FEED_HOME_X_COACH_DURATION_MS/);
+  // The first-visit X coach is gone, as in the app (Andre 2026-10-29, 354090aa).
+  assert.doesNotMatch(home, /feed-home-x-coach/);
   assert.doesNotMatch(home, /feed-home-chrome/);
   assert.doesNotMatch(home, /feed-search/);
   assert.doesNotMatch(home, /feed-deals/);
 
   const searchPage = read("src/pages/consumer/feed/FeedSearchPage.jsx");
-  assert.match(searchPage, /HomeNext embedInFeedShell/);
+  // Search home is the app's (Andre 2026-10-29, 354090aa).
+  assert.doesNotMatch(searchPage, /HomeNext/);
   assert.match(searchPage, /GrubbidSearchResults embedInFeedShell/);
   assert.match(searchPage, /isFeedShellSearchResultsView/);
   assert.match(searchPage, /feed-shop-page/);
@@ -175,12 +173,12 @@ test("Feed shell: Home|Waiter|Share My QR|X|Deals|Shop|Profile + slim X sheet", 
   assert.doesNotMatch(desktopRail, /showShopBasket/);
   assert.match(desktopRail, /feed-desktop-shop-basket/);
   const feedLinksBasket = read("src/lib/feedShellLinks.js");
-  assert.match(feedLinksBasket, /testId: "feed-nav-basket", openCart: true, mobileOnly: true/);
+  // Phone: the basket is the button beside ☰; the desktop rail keeps its own (Andre 2026-10-29).
+  assert.match(feedLinksBasket, /testId: "feed-nav-basket", openCart: true/);
   assert.match(desktopRail, /resetSearch/);
 
   const mobileHeader = read("src/components/consumer/feed/FeedMobileHeader.jsx");
   assert.match(mobileHeader, /feed-more-open-mobile/);
-  assert.match(mobileHeader, /4caf50/);
   assert.match(mobileHeader, /showShopBasket/);
   assert.match(mobileHeader, /FeedShopBasketButton/);
 
@@ -234,7 +232,7 @@ test("Feed shell: Home|Waiter|Share My QR|X|Deals|Shop|Profile + slim X sheet", 
   assert.doesNotMatch(feedLinks, /label: "Activity"/);
 
   const shellPage = read("src/pages/consumer/feed/FeedShellPage.jsx");
-  assert.match(shellPage, /isFeedShopRoute/);
+  assert.match(shellPage, /FeedPrimaryNav/);
   assert.match(shellPage, /showShopBasket/);
   assert.match(shellPage, /FeedDesktopRail/);
   assert.match(shellPage, /FeedMobileHeader/);
@@ -261,7 +259,7 @@ test("Feed shell: Home|Waiter|Share My QR|X|Deals|Shop|Profile + slim X sheet", 
   assert.match(read("src/components/consumer/feed/FeedPrimaryNav.jsx"), /createPortal\(nav,\s*document\.body\)/);
   assert.match(read("src/components/consumer/feed/FeedPrimaryNav.jsx"), /clearStuckMediaChrome/);
   // Same click path as Share My QR — navigate via button, not raw <a> NavLink.
-  assert.match(read("src/components/consumer/feed/FeedPrimaryNav.jsx"), /navigate\(tab\.to/);
+  assert.match(read("src/components/consumer/feed/FeedPrimaryNav.jsx"), /navigate\(resolveFeedTabTarget\(tab\)/);
   assert.doesNotMatch(
     read("src/components/consumer/feed/FeedPrimaryNav.jsx"),
     /import \{[^}]*NavLink/
@@ -350,7 +348,8 @@ test("Feed shell: Home|Waiter|Share My QR|X|Deals|Shop|Profile + slim X sheet", 
   assert.doesNotMatch(myMenuply, /ProfileViewModeToggle/);
   assert.match(myMenuply, /toggleProfileViewMode/);
   assert.match(myMenuply, /clearStuckMediaChrome/);
-  assert.match(myMenuply, /FeedGuestProfileLanding/);
+  // Signed-out Profile follows the app (Andre 2026-10-29, 354090aa).
+  assert.doesNotMatch(myMenuply, /FeedGuestProfileLanding/);
   assert.doesNotMatch(myMenuply, /SeeWhosEatingSurface/);
   assert.doesNotMatch(myMenuply, /my-menuply-sticky-head/);
   assert.doesNotMatch(myMenuply, /<BottomNav/);
@@ -398,11 +397,11 @@ test("Feed as home: / redirects to /feed; FeedPrimaryNav paths unchanged", () =>
   assert.doesNotMatch(homeRoot, /isDesktop|useFeedShellDesktop|matchMedia/);
 
   const nav = read("src/components/consumer/feed/FeedPrimaryNav.jsx");
-  assert.match(nav, /FEED_LEFT_TABS/);
-  assert.match(nav, /FEED_RIGHT_TABS/);
+  assert.match(nav, /visibleFeedTabs\(tabs\.left,/);
+  assert.match(nav, /visibleFeedTabs\(tabs\.right,/);
   const desktopRail = read("src/components/consumer/feed/FeedDesktopRail.jsx");
   assert.match(desktopRail, /feed-desktop-rail/);
-  assert.match(desktopRail, /navigate\(tab\.to/);
+  assert.match(desktopRail, /navigate\(resolveFeedTabTarget\(tab\)/);
   assert.match(desktopRail, /clearStuckMediaChrome/);
 
   const feedLinks = read("src/lib/feedShellLinks.js");

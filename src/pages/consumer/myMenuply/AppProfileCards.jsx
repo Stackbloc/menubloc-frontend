@@ -9,6 +9,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   deleteWantToEat,
+  forgetContacts,
+  getContactMatching,
   getConsumerProfile,
   getFollowedRestaurants,
   getLikedMenuItems,
@@ -17,6 +19,7 @@ import {
   getPreferences,
   listConsumerProfileMedia,
   listWantToEat,
+  setContactFindMe,
   unfollowRestaurant,
   unlikeMenuItem,
   updateConsumerProfile,
@@ -339,6 +342,56 @@ function AppConnectsListSetting() {
   );
 }
 
+/**
+ * Contacts (plan 88 Phase 2, 2026-12-21), same as the app: may people who have my number or email find me,
+ * and stop using my contacts. Not shown while the feature is off, or to anyone who can't be found anyway.
+ */
+export function AppContactsSetting() {
+  const [info, setInfo] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    getContactMatching()
+      .then((r) => alive && setInfo({ on: r?.on === true, findMe: typeof r?.find_me === "boolean" ? r.find_me : null }))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (!info || (info.findMe === null && !info.on)) return null;
+  const save = (next, send) => {
+    const prev = info;
+    setInfo(next);
+    setFailed(false);
+    send().catch(() => {
+      setInfo(prev);
+      setFailed(true);
+    });
+  };
+  return (
+    <div style={st.card} data-testid="settings-contacts">
+      {info.findMe !== null ? (
+        <label style={styles.check}>
+          <input
+            type="checkbox"
+            checked={info.findMe}
+            onChange={(e) => save({ ...info, findMe: e.target.checked }, () => setContactFindMe(e.target.checked))}
+            data-testid="settings-contacts-find-me"
+          />
+          <span>Let people who have my number or email find me</span>
+        </label>
+      ) : null}
+      {info.on ? (
+        <div style={styles.linkRow}>
+          <span>Menuply is suggesting people from your contacts</span>
+          <button type="button" style={st.link} onClick={() => save({ ...info, on: false }, forgetContacts)} data-testid="settings-contacts-stop">Stop</button>
+        </div>
+      ) : null}
+      {failed ? <span style={st.error}>Couldn&apos;t save. Try again.</span> : null}
+    </div>
+  );
+}
+
 /** Settings (Andre 2026-10-30): everything tucked away from Profile, behind the gear. */
 export function AppSettings({ onDiscoverChange, onSignOut }) {
   const [signOutFailed, setSignOutFailed] = useState(false);
@@ -349,6 +402,7 @@ export function AppSettings({ onDiscoverChange, onSignOut }) {
       </Link>
       <h1 style={st.heading}>Settings</h1>
       <AppDiscoverabilityCard onChange={onDiscoverChange} />
+      <AppContactsSetting />
       <AppConnectsListSetting />
       <AppDietaryNeeds />
       <AppReportSettings />

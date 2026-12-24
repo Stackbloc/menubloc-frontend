@@ -17,11 +17,12 @@ test("Owner nav has one Bots section holding every bot", () => {
     ["/owner/menubot", "Menubot"],
     ["/owner/photo-bot", "Photo Bot"],
     ["/owner/bots/nutribot", "Nutribot"],
-    ["/owner/bots/language-bot", "Language Bot"],
     ["/owner/bots/hours-bot", "Hours Bot"],
   ]) {
     assert.ok(section.includes(`to: "${to}", label: "${label}"`), `${label} is under Bots`);
   }
+  // Translation is off (Andre 2026-11-01): no Language Bot in the nav; its old address goes to All bots.
+  assert.ok(!layout.includes("/owner/bots/language-bot"));
   // Bots are not duplicated under Restaurant Manager.
   assert.equal(layout.split('to: "/owner/menubot"').length - 1, 1);
   assert.equal(layout.split('to: "/owner/photo-bot"').length - 1, 1);
@@ -31,7 +32,7 @@ test("Bot pages are routed and call /api/owner/bots", () => {
   const app = read("src/App.jsx");
   assert.match(app, /path="\/owner\/bots" element=.*<OwnerBots \/>/);
   assert.match(app, /path="\/owner\/bots\/nutribot" element=.*botKey="nutribot"/);
-  assert.match(app, /path="\/owner\/bots\/language-bot" element=.*botKey="language_bot"/);
+  assert.match(app, /path="\/owner\/bots\/language-bot" element=\{<Navigate to="\/owner\/bots" replace \/>\}/);
   assert.match(app, /path="\/owner\/bots\/hours-bot" element=.*botKey="hours_bot"/);
   const api = read("src/lib/ownerApi.js");
   for (const fn of ["listOwnerBots", "getOwnerBot", "updateOwnerBotSchedule", "runOwnerBotNow", "runNutribotForRestaurant", "getNutribotRun", "runHoursBotForRestaurant", "getHoursBotRun"]) {

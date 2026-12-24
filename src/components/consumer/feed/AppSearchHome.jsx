@@ -130,8 +130,8 @@ export default function AppSearchHome({ modeToggleSlot = null, initialQuery = ""
     };
   }, []);
 
-  function go({ query = "", filterKey = null, mealPeriod = null, surface }) {
-    const target = buildHomeSearchUrl({ query, filterKey, mealPeriod, appliedLocation, autoLocation, shouldUseGeoBrowse });
+  function go({ query = "", filterKey = null, mealPeriod = null, mealCard = false, surface }) {
+    const target = buildHomeSearchUrl({ query, filterKey, mealPeriod, mealCard, appliedLocation, autoLocation, shouldUseGeoBrowse });
     if (query) captureEvent("search_performed", { query, surface });
     navigate(rewriteSearchPathForFeedShell(target));
   }
@@ -149,12 +149,10 @@ export default function AppSearchHome({ modeToggleSlot = null, initialQuery = ""
     go({ query: q, surface: "feed_search_home" });
   }
 
-  // Words already typed stay the search; the card adds its meal period. Otherwise (or another card's
-  // words left in the box) its own query.
   function showHero(h) {
-    const q = rightNowQuery(text, h);
-    setText(q);
-    go({ query: q, mealPeriod: h.mealPeriod, surface: "feed_search_right_now" });
+    // 2026-12-18 (Andre): a card always runs its own discovery; words in the box are neither used nor erased.
+    if (rightNowQuery(text, h) === h.query) setText(h.query);
+    go({ query: h.query, mealPeriod: h.mealPeriod, mealCard: true, surface: "feed_search_right_now" });
   }
 
   return (

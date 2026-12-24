@@ -69,7 +69,18 @@ export function resetMeal(meal, rows) {
   }, normalizeMeal(meal));
 }
 
-export const resetAll = (prefs, meals, rows) => Object.fromEntries(meals.map(({ key }) => [key, resetMeal(prefs?.[key], rows)]));
+export const resetAll = (prefs, meals, rows) => Object.fromEntries(meals.map(({ key }) => {
+  const m = resetMeal(prefs?.[key], rows);
+  return [key, rows.some((r) => r.modes) ? { ...m, prefer: [] } : m]; // back to Require
+}));
+
+/** Require is the default for a row with modes; the meal's `prefer` list names the rows set to Prefer. */
+export const isRequired = (meal, row) => Boolean(row.modes) && !(meal?.prefer || []).includes(row.stored);
+
+export function setRequired(meal, row, required) {
+  const rest = (meal?.prefer || []).filter((x) => x !== row.stored);
+  return { ...normalizeMeal(meal), prefer: required ? rest : [...rest, row.stored] };
+}
 
 /** Each mealtime column's colours come from the Today screen's own definition (MEAL_WINDOWS): colour, soft tint. */
 export function columnTones(mealWindows) {

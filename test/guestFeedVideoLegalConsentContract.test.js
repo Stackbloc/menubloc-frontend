@@ -33,7 +33,9 @@ test("guest feed video legal consent UI and API wiring", () => {
   const pickCategoryBlock =
     shell.match(/function handlePickCategory[\s\S]*?\n  \}/)?.[0] || "";
   assert.match(pickCategoryBlock, /setComposeCategory\(category\)/);
-  assert.doesNotMatch(pickCategoryBlock, /account\/login/);
+  // Only What I'm Cooking asks a signed-out person to sign in first.
+  assert.match(pickCategoryBlock, /String\(category\) === "cooking" && !isAuthenticated/);
+  assert.equal(pickCategoryBlock.match(/account\/login/g)?.length, 1);
 
   const api = read("src/lib/guestFeedVideoApi.js");
   assert.match(api, /\/public\/feed-video/);

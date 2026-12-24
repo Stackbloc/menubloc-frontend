@@ -14,9 +14,9 @@ export const getHeldMenus = () => call("/held-menus");
 export const getHeldMenu = (holdId) => call(`/held-menus/${encodeURIComponent(holdId)}`);
 
 /** resolution: "approve" | "withdrawn" | "existing" (with existingId) */
-export const resolveHeldMenu = (holdId, resolution, existingId = null) =>
+export const resolveHeldMenu = (holdId, resolution, existingId = null, note = "") =>
   call(`/holds/${encodeURIComponent(holdId)}/resolve`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ resolution, ...(existingId ? { existing_id: existingId } : {}) }),
+    body: JSON.stringify({ resolution, ...(existingId ? { existing_id: existingId } : {}), ...(note ? { note } : {}) }),
   });

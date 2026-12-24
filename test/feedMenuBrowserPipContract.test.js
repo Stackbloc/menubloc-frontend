@@ -78,10 +78,10 @@ test("Menu Browser lives on video rail/dock — not primary Feed nav tab", () =>
   const links = read("src/lib/feedShellLinks.js");
   assert.doesNotMatch(links, /label: "Menu Browser"/);
   assert.doesNotMatch(links, /openFeedMenuBrowser/);
-  assert.match(links, /label: "Share My QR"/);
-  assert.match(links, /openShareQr:\s*true/);
+  // No Share My QR tab: the app's tabs win (Andre 2026-10-29, 354090aa).
+  assert.doesNotMatch(links, /label: "Share My QR"/);
   const rail = read("src/components/consumer/feed/FeedVideoActionRail.jsx");
-  assert.match(rail, /label="Menu Browser"/);
+  assert.match(rail, /label="Menu"/);
   assert.doesNotMatch(rail, /My Menu Stack/);
 });
 
@@ -109,17 +109,17 @@ test("Deal reel mirrors PiP side arrows + mute + menu sync", () => {
   assert.doesNotMatch(swipe, /navigate\(menuPath\)/);
 });
 
-test("Feed Menu Browser header shows an Order icon after Comment (green when available)", () => {
+// Order straight from the menu (2026-10-12, f7066eec; "Order here" chip approved by Andre, audit 2026-10-23):
+// no header Order icon; tapping a dish orders it, and only where online ordering is available.
+test("Feed Menu Browser orders by tapping a dish; the header has no Order icon", () => {
   const pip = fs.readFileSync(path.join(root, "src/components/consumer/feed/FeedMenuBrowserPipOverlay.jsx"), "utf8");
-  assert.match(pip, /showHeaderOrderAction/);
+  assert.doesNotMatch(pip, /showHeaderOrderAction/);
   const renderer = fs.readFileSync(path.join(root, "src/components/menuCatalog/CatalogMenuRenderer.jsx"), "utf8");
-  assert.match(renderer, /MenuHeaderTrailingActionContext\.Provider value=\{headerOrderAction\}/);
+  assert.doesNotMatch(renderer, /headerOrderAction/);
+  assert.match(renderer, /MenuRowActionsContext\.Provider value=\{menuBrowserRowActions\}/);
   assert.match(renderer, /isOnlineOrderingAvailable\(data\)/);
   const rail = fs.readFileSync(path.join(root, "src/components/menu-templates/MenuHeaderIconRail.jsx"), "utf8");
-  assert.match(rail, /\{actions\}\s*\{trailingAction\}/);
-  const order = fs.readFileSync(path.join(root, "src/components/menuCatalog/MenuHeaderOrderAction.jsx"), "utf8");
-  assert.match(order, /Online ordering not available/);
-  assert.match(order, /likeButtonVisualStyle\(\{ selected: available/);
+  assert.match(rail, /\{trailingAction\}/);
 });
 
 test("From the video pins up to three dishes (feed menu_items / deal eligible_items)", () => {

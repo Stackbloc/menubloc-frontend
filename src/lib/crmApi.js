@@ -118,7 +118,6 @@ export const getCrmOrders = (params = {}) => {
 };
 export const getCrmOrderDetail = (orderId) => get(`/api/orders/${orderId}/detail`);
 
-export const getCrmSubscriptions = () => get("/api/crm/subscriptions");
 export const getCrmBilling = () => get("/api/crm/billing");
 export const getCrmCommissionRates = () => get("/api/crm/commission-rates");
 export const updateCrmCommissionRate = (plan_type, rate_percent) => post("/api/crm/commission-rates", { plan_type, rate_percent });

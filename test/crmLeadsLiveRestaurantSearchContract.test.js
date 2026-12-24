@@ -26,8 +26,8 @@ describe("CRM leads live restaurant search contract", () => {
     assert.match(src, /getCrmGeoCities/);
     assert.match(src, /searchCrmRestaurants/);
     assert.match(src, /addCrmSeedRestaurantLead/);
-    assert.match(src, /aria-label="State"/);
-    assert.match(src, /aria-label="City"/);
+    assert.match(src, />\s*State\s*<select\s+value=\{filters\.state\}/);
+    assert.match(src, />\s*City\s*<select\s+value=\{filters\.city\}/);
     assert.match(src, /Search live restaurants/);
     assert.match(src, /LIVE_SEARCH_MIN/);
     assert.match(src, /SEARCH_DEBOUNCE_MS/);

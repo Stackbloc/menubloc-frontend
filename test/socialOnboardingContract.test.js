@@ -31,6 +31,7 @@ test("social onboarding step order is guided introduction sequence", () => {
     "welcome",
     "dining_crew",
     "invite_friends",
+    "people_you_may_know", // plan 88 Phase 1 (Andre 2026-12-21): right after Invite friends
     "expand_crew",
     "food_camera",
     "student_edu",

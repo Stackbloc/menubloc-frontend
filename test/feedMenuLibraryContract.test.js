@@ -215,7 +215,7 @@ test("Feed nav is the app's tabs; Menu Browser on video rail; legacy /feed/menus
 
   const rail = read("src/components/consumer/feed/FeedVideoActionRail.jsx");
   // App wins (2026-10-29): round "Menu Browser" button with a yellow ring, like menuply-mobile FeedClip.
-  assert.match(rail, /label="Menu Browser"/);
+  assert.match(rail, /label="Menu"/); // "Menu Browser" renamed "Menu" (Andre 2026-11-04, a9c21a1d)
   assert.match(rail, /#FACC15/);
   assert.match(rail, /feed-rail-menu/);
 

@@ -4,7 +4,6 @@ export const FOOD_TRUCK_ONBOARDING_STAGES = Object.freeze([
   "email_verified",
   "basic_information_complete",
   "menu_uploaded",
-  "subscription_active",
   "onboarding_complete",
   "detailed_information_complete",
 ]);
@@ -37,9 +36,6 @@ export function getFoodTruckCompletedKeys(restaurant = {}) {
 
 export function isFoodTruckStageComplete(restaurant = {}, stage) {
   if (stage === "email_verified") return true;
-  if (stage === "subscription_active") {
-    if (restaurant.subscription_active === true) return true;
-  }
   const completed = getFoodTruckCompletedKeys(restaurant);
   if (completed.has(stage)) return true;
   const rec = getFoodTruckStageRecords(restaurant)[stage];
@@ -61,8 +57,6 @@ export function routeForFoodTruckOnboardingStage(stage) {
       return "/restaurant/signup?kind=food_truck";
     case "menu_uploaded":
       return "/restaurant/pdf-upload?food_truck_onboarding=1";
-    case "subscription_active":
-      return "/operator/subscription?onboarding=food_truck";
     case "onboarding_complete":
       return "/foodtruck/onboarding/details?activated=1";
     case "detailed_information_complete":

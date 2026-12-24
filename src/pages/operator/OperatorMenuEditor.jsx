@@ -1798,13 +1798,8 @@ export default function OperatorMenuEditor() {
           display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
         }}>
           <span style={{ color: "#92400e" }}>
-            Multiple menus require a paid plan.{" "}
-            <button
-              onClick={() => navigate("/operator/subscription")}
-              style={{ background: "none", border: "none", cursor: "pointer", color: "#1F4E3D", fontWeight: 700, fontSize: 13, padding: 0, textDecoration: "underline" }}
-            >
-              Upgrade to Pro →
-            </button>
+            Multiple menus are not available for this account.
+            
           </span>
           <button onClick={() => setUpgradePrompt(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "#92400e", fontWeight: 700 }}>✕</button>
         </div>

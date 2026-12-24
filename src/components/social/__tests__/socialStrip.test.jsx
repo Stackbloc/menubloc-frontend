@@ -106,10 +106,10 @@ describe("social strip", () => {
     expect(parseAvailability(going).activeVibe.onTheWay.restaurantId).toBe(77);
     const run = parseOnTheWay({ id: 9, restaurant_id: 77, restaurant_name: "Yard House", join: "ask" });
     wrap(<OnTheWayActions run={run} />);
-    fireEvent.click(screen.getByText("Ask to join"));
+    fireEvent.click(screen.getByText("Ask"));
     await screen.findByText("Asked");
     expect(api.askToJoinSocialPlan).toHaveBeenCalledWith("on_the_way", "9");
-    expect(screen.queryByText("Ask to join")).toBeNull();
+    expect(screen.queryByText("Ask")).toBeNull();
   });
 });
 

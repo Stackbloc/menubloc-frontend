@@ -50,12 +50,7 @@ const DRILL_DOWN_AREAS = [
     description: "Market onboarding priorities and coverage gaps.",
     path: "market",
   },
-  {
-    id: "revenue",
-    title: "Revenue Intelligence",
-    description: "Subscription MRR, billing history, and payment failures.",
-    path: "revenue",
-  },
+
 ];
 
 function rangeLabel(range) {

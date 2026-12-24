@@ -22,6 +22,98 @@ export function outcomeMessage(resolution, menu) {
   return `Not published. ${why || "CK has not decided it yet."}`;
 }
 
+/** Asked before anything is sent or any button locks. */
+export function confirmResolve(menu, resolution) {
+  const name = menu.restaurant?.name || "this restaurant";
+  const ask = resolution === "withdrawn"
+    ? `Reject this menu for ${name}? Nothing will be published.`
+    : `Publish this menu to the live ${name} page?`;
+  return window.confirm(ask);
+}
+
+/** Sends the decision to CK. → what to tell the person. */
+export async function sendResolve(menu, resolution, existingId = null, note = "") {
+  const out = await resolveHeldMenu(menu.hold_id, resolution, existingId, ...(note ? [note] : []));
+  return outcomeMessage(resolution, out.menu);
+}
+
+/** One held menu: its photos, the lines read, and Approve / Reject. Rejecting needs a reason for the log. */
+export function HeldMenuDetail({ menu, busy, onResolve }) {
+  const [note, setNote] = useState("");
+  const [needNote, setNeedNote] = useState(false);
+  const candidates = (menu.reasons || []).filter((r) => r.code === "possible_duplicate").flatMap((r) => r.ids || []);
+
+  function reject() {
+    if (!note.trim()) { setNeedNote(true); return; }
+    onResolve("withdrawn", null, note.trim());
+  }
+
+  return (
+    <PageCard style={{ padding: 18, marginTop: 16 }} data-testid="held-menu-detail">
+      <h2 style={{ margin: 0, fontSize: 18 }}>{menu.restaurant?.name || "Unknown restaurant"}</h2>
+      <p style={{ margin: "4px 0 12px", fontSize: 14 }}>
+        {[menu.restaurant?.address, menu.restaurant?.city].filter(Boolean).join(", ")}
+        {menu.restaurant?.id ? ` · Restaurant #${menu.restaurant.id}` : ""}
+      </p>
+      <p>{menu.reasons.map((r) => r.message).join(" ")}</p>
+
+      {menu.photos?.length ? (
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
+          {menu.photos.map((src, i) => (
+            <a key={src} href={src} target="_blank" rel="noreferrer">
+              <img src={src} alt={`Menu photo ${i + 1}`} style={{ height: 180, borderRadius: 8 }} />
+            </a>
+          ))}
+        </div>
+      ) : null}
+
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 14 }}>
+          <thead>
+            <tr><th style={cell}>Section</th><th style={cell}>Line read</th><th style={cell}>Price</th></tr>
+          </thead>
+          <tbody>
+            {menu.items.map((item, i) => (
+              <tr key={`${item.name}-${i}`}>
+                <td style={cell}>{item.section || ""}</td>
+                <td style={cell}>{item.name}</td>
+                <td style={cell}>{item.price ?? ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <label style={{ display: "block", fontSize: 14, marginBottom: 12 }}>
+        Reason, if rejecting
+        <input
+          type="text"
+          value={note}
+          maxLength={500}
+          onChange={(e) => { setNote(e.target.value); setNeedNote(false); }}
+          style={{ display: "block", width: "100%", boxSizing: "border-box", marginTop: 4, padding: "8px 10px", border: "1px solid #eadfd3", borderRadius: 8 }}
+        />
+      </label>
+      {needNote ? <p role="alert" style={{ color: "#b42318", marginTop: 0 }}>Type a short reason first. It shows in the log.</p> : null}
+
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        {candidates.length ? candidates.map((id) => (
+          <button key={id} type="button" disabled={busy} style={pill("#1f7a3d", "#fff")} onClick={() => onResolve("existing", id)}>
+            It is restaurant #{id}
+          </button>
+        )) : (
+          <button type="button" disabled={busy} style={pill("#1f7a3d", "#fff")} onClick={() => onResolve("approve")}>
+            {busy ? "Working…" : "Approve and publish"}
+          </button>
+        )}
+        <button type="button" disabled={busy} style={pill("transparent", "#b42318", "#b42318")} onClick={reject}>
+          Reject
+        </button>
+      </div>
+    </PageCard>
+  );
+}
+
 export default function OwnerHeldMenus() {
   const [params, setParams] = useSearchParams();
   const holdId = params.get("hold");
@@ -55,18 +147,13 @@ export default function OwnerHeldMenus() {
     setParams({ hold: String(m.hold_id), ...(m.restaurant?.id ? { restaurant: String(m.restaurant.id) } : {}) });
   }
 
-  async function resolve(resolution, existingId = null) {
-    const name = menu.restaurant?.name || "this restaurant";
-    const ask = resolution === "withdrawn"
-      ? `Reject this menu for ${name}? Nothing will be published.`
-      : `Publish this menu to the live ${name} page?`;
-    if (!window.confirm(ask)) return;
+  async function resolve(resolution, existingId = null, note = "") {
+    if (!confirmResolve(menu, resolution)) return;
     setBusy(true);
     setError("");
     setMessage("");
     try {
-      const out = await resolveHeldMenu(menu.hold_id, resolution, existingId);
-      setMessage(outcomeMessage(resolution, out.menu));
+      setMessage(await sendResolve(menu, resolution, existingId, note));
       setMenu(null);
       setParams({});
       loadList();
@@ -76,8 +163,6 @@ export default function OwnerHeldMenus() {
       setBusy(false);
     }
   }
-
-  const candidates = (menu?.reasons || []).filter((r) => r.code === "possible_duplicate").flatMap((r) => r.ids || []);
 
   return (
     <OwnerLayout title="Held menus">
@@ -102,56 +187,7 @@ export default function OwnerHeldMenus() {
         </PageCard>
       ))}
 
-      {menu ? (
-        <PageCard style={{ padding: 18, marginTop: 16 }} data-testid="held-menu-detail">
-          <h2 style={{ margin: 0, fontSize: 18 }}>{menu.restaurant?.name || "Unknown restaurant"}</h2>
-          <p style={{ margin: "4px 0 12px", fontSize: 14 }}>
-            {[menu.restaurant?.address, menu.restaurant?.city].filter(Boolean).join(", ")}
-            {menu.restaurant?.id ? ` · Restaurant #${menu.restaurant.id}` : ""}
-          </p>
-          <p>{menu.reasons.map((r) => r.message).join(" ")}</p>
-
-          {menu.photos?.length ? (
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
-              {menu.photos.map((src, i) => (
-                <a key={src} href={src} target="_blank" rel="noreferrer">
-                  <img src={src} alt={`Menu photo ${i + 1}`} style={{ height: 180, borderRadius: 8 }} />
-                </a>
-              ))}
-            </div>
-          ) : null}
-
-          <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 14 }}>
-            <thead>
-              <tr><th style={cell}>Section</th><th style={cell}>Line read</th><th style={cell}>Price</th></tr>
-            </thead>
-            <tbody>
-              {menu.items.map((item, i) => (
-                <tr key={`${item.name}-${i}`}>
-                  <td style={cell}>{item.section || ""}</td>
-                  <td style={cell}>{item.name}</td>
-                  <td style={cell}>{item.price ?? ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            {candidates.length ? candidates.map((id) => (
-              <button key={id} type="button" disabled={busy} style={pill("#1f7a3d", "#fff")} onClick={() => resolve("existing", id)}>
-                It is restaurant #{id}
-              </button>
-            )) : (
-              <button type="button" disabled={busy} style={pill("#1f7a3d", "#fff")} onClick={() => resolve("approve")}>
-                {busy ? "Working…" : "Approve and publish"}
-              </button>
-            )}
-            <button type="button" disabled={busy} style={pill("transparent", "#b42318", "#b42318")} onClick={() => resolve("withdrawn")}>
-              Reject
-            </button>
-          </div>
-        </PageCard>
-      ) : null}
+      {menu ? <HeldMenuDetail key={menu.hold_id} menu={menu} busy={busy} onResolve={resolve} /> : null}
     </OwnerLayout>
   );
 }

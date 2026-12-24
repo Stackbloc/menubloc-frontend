@@ -64,25 +64,20 @@ test("FineMenuTemplate: same header icons, section titles, and editorial item ro
 
 test("MenuHeaderNameWithActions keeps like/share beside the restaurant name", () => {
   const src = read("src/components/menu-templates/MenuHeaderIconRail.jsx");
-  assert.match(src, /flex:\s*["']0 1 auto["']/);
+  assert.match(src, /flex:\s*isNarrow \? "1 1 100%" : "0 1 auto"/);
   assert.doesNotMatch(src, /flex:\s*1[,\n]/);
   assert.doesNotMatch(src, /marginLeft:\s*["']?auto["']?/);
 });
 
-test("PublicMenuItemCard editorial row order is like → share → invite → comment → price", () => {
+// Andre 2026-12-04 ("Yes, replace them", cc8c4574 / b60de349): one Social button per dish row opens
+// the six icons; it replaces the old Like · Share · Invite · Comment row.
+test("PublicMenuItemCard dish rows have one Social button opening the six icons", () => {
   const src = read("src/components/menu-templates/PublicMenuItemCard.jsx");
-  const editorialBlock = src.slice(src.indexOf("editorialRefresh ? ("), src.indexOf(") : compactActions ? ("));
-  assert.ok(editorialBlock.length > 200, "expected editorialRefresh title/actions block");
-  const likeIdx = editorialBlock.indexOf("LikeMenuItemButton");
-  const shareIdx = editorialBlock.indexOf("ShareButton");
-  const inviteIdx = editorialBlock.indexOf("InviteToEatButton");
-  const commentIdx = editorialBlock.indexOf("FoodCommentNavButton");
-  const priceIdx = editorialBlock.indexOf("{price ? (");
-  assert.ok(likeIdx > 0, "LikeMenuItemButton in editorial row");
-  assert.ok(shareIdx > likeIdx, "ShareButton after Like");
-  assert.ok(inviteIdx > shareIdx, "InviteToEatButton after Share");
-  assert.ok(commentIdx > inviteIdx, "FoodCommentNavButton after Invite");
-  assert.ok(priceIdx > commentIdx, "price after Comment");
+  assert.match(src, /const socialButton = [\s\S]{0,200}<DishSocialButton[\s\S]{0,200}<SocialStrip/);
+  assert.match(src, /hideRowActions \? null/);
+  for (const old of ["LikeMenuItemButton", "InviteToEatButton", "FoodCommentNavButton"]) {
+    assert.ok(!src.includes(`<${old}`), `${old} is no longer on the dish row`);
+  }
 });
 
 test("Classic and Fine menu headers include invite before restaurant comment nav", () => {
@@ -100,18 +95,14 @@ test("Classic and Fine menu headers include invite before restaurant comment nav
   }
 });
 
-test("PublicMenuItemCard row opens detail; add box only when ordering available", () => {
+// Tap a dish to add it; no + button (Andre; 165d8d58). Where ordering is off, the tap opens the dish.
+test("PublicMenuItemCard row: tap adds only when orderable, otherwise opens the dish", () => {
   const src = read("src/components/menu-templates/PublicMenuItemCard.jsx");
-  assert.match(src, /function AddToOrderBox/);
+  assert.doesNotMatch(src, /function AddToOrderBox/);
   assert.match(src, /isOnlineOrderingAvailable\(data\)/);
-  assert.match(src, /canAddToOrder/);
-  assert.match(src, /openMenuItemDetail/);
+  assert.match(src, /if \(canAddToOrder\) addItemToOrder\(\);\s*else if \(nonOrderableOpensDish && canNavigate\) openMenuItemDetail\(\);/);
   assert.match(src, /navigate\(`\/menu-items\/\$\{normalizedItemId\}\?from=menu`\)/);
-  // Row click must not call commitMenuItemToBasket directly.
-  const onClickIdx = src.indexOf("onClick={() => {\n        if (canNavigate) {\n          openMenuItemDetail();");
-  assert.ok(onClickIdx > 0, "row onClick navigates to detail");
-  const onClickBlock = src.slice(onClickIdx, onClickIdx + 220);
-  assert.doesNotMatch(onClickBlock, /commitMenuItemToBasket/);
+  assert.match(src, /if \(!canAddToOrder\) return;/);
 });
 
 test("normalizeMenuDisplaySections never drops section titles", async () => {

@@ -25,7 +25,7 @@ test("food truck profile does not render a standalone Order action chip", () => 
     "utf8"
   );
   assert.match(actions, /profileType === "food_truck"/);
-  assert.match(actions, /!isFoodTruck && canShowOrderAction/);
+  assert.match(actions, /!isFoodTruck && !isDiningHall && canShowOrderAction/);
 });
 
 test("internal demo status is not read by the public food truck page", () => {

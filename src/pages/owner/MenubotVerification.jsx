@@ -1,0 +1,268 @@
+// R-025: verify an extraction against its original sources before it can be published.
+// Saving a list never verifies it; verification is the button here and the server enforces it.
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { OWNER_COLORS } from "./OwnerLayout.jsx";
+import {
+  fetchKnowledgeBotSource,
+  getKnowledgeBotVerification,
+  rejectKnowledgeBotJob,
+  reprocessKnowledgeBotSource,
+  verifyKnowledgeBotJob,
+} from "../../lib/ownerApi.js";
+
+const box = { border: `1px solid ${OWNER_COLORS.line}`, borderRadius: 12, padding: "12px 16px" };
+const button = {
+  border: `1px solid ${OWNER_COLORS.line}`,
+  borderRadius: 8,
+  background: "transparent",
+  color: OWNER_COLORS.ink,
+  padding: "6px 12px",
+  fontSize: 13,
+  cursor: "pointer",
+};
+const small = { fontSize: 12, color: OWNER_COLORS.muted };
+const money = (v) => (v == null || v === "" ? "no price" : `$${Number(v).toFixed(2)}`);
+const sourceLabel = (s, i) => s.file_name || s.url || `Source ${i + 1}`;
+
+export default function MenubotVerification({ jobId, revision, canEdit, onStatus, onEdit, onAddSources, onReadAgain, onRejected }) {
+  const [pack, setPack] = useState(null);
+  const [message, setMessage] = useState("");
+  const [unavailable, setUnavailable] = useState(false);
+  const [open, setOpen] = useState(null); // { sha256, type, href, text }
+  const [onlyOpen, setOnlyOpen] = useState(false);
+  const [checked, setChecked] = useState({});
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [reread, setReread] = useState(false);
+  const hrefRef = useRef(null);
+
+  const load = useCallback(async () => {
+    try {
+      const next = await getKnowledgeBotVerification(jobId);
+      setPack(next);
+      setMessage("");
+      onStatus?.({ required: true, verified: Boolean(next.verified) });
+    } catch (err) {
+      setPack(null);
+      // An older server has no verification step; leave publishing as it was.
+      if (err.status === 404 && !err.payload?.code) {
+        setUnavailable(true);
+        onStatus?.({ required: false, verified: false });
+        return;
+      }
+      setMessage(err.message);
+      onStatus?.({ required: true, verified: false });
+    }
+  }, [jobId, onStatus]);
+
+  useEffect(() => {
+    setChecked({});
+    setOpen(null);
+    load();
+  }, [load, revision]);
+
+  useEffect(() => () => hrefRef.current && URL.revokeObjectURL(hrefRef.current), []);
+
+  async function act(work) {
+    setBusy(true);
+    setMessage("");
+    try {
+      await work();
+    } catch (err) {
+      setMessage(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const openSource = (source) =>
+    act(async () => {
+      const blob = await fetchKnowledgeBotSource(jobId, source.sha256);
+      if (hrefRef.current) URL.revokeObjectURL(hrefRef.current);
+      const type = blob.type || source.mime_type || "";
+      const text = type.startsWith("text/") ? await blob.text() : null;
+      hrefRef.current = URL.createObjectURL(blob);
+      setOpen({ sha256: source.sha256, type, href: hrefRef.current, text });
+      setPack((p) => ({ ...p, sources: p.sources.map((s) => (s.sha256 === source.sha256 ? { ...s, viewed: true } : s)) }));
+    });
+
+  if (unavailable) return null;
+  if (!pack) return message ? <div style={{ ...box, fontSize: 13 }}>{message}</div> : <div style={small}>Loading verification…</div>;
+
+  const unseen = pack.sources.filter((s) => !s.viewed).length;
+  const unchecked = pack.unresolved.filter((d) => !checked[d.id]).length;
+  const failed = pack.quality.verdict === "FAIL";
+  const lines = onlyOpen && open ? pack.lines.filter((l) => l.source_ref?.sha256 === open.sha256) : pack.lines;
+  const canVerify = !failed && !busy && pack.sources.length > 0 && unseen === 0 && unchecked === 0;
+
+  return (
+    <div style={{ ...box, display: "grid", gap: 12 }} data-testid="menubot-verification">
+      <div>
+        <strong>{pack.verified ? "Verified" : failed ? "Failed quality check: cannot be published" : "Check this menu against its sources"}</strong>
+        {pack.quality.reasons?.length ? <div style={small}>{pack.quality.reasons.join(" · ")}</div> : null}
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        {pack.sources.map((s, i) => (
+          <span key={s.sha256} style={{ display: "inline-flex", gap: 4 }}>
+            <button type="button" style={button} disabled={busy} onClick={() => openSource(s)}>
+              {s.viewed ? "✓ " : ""}
+              {sourceLabel(s, i)}
+            </button>
+            {s.evidence_id && !s.url && s.mime_type !== "text/plain" ? (
+              <button
+                type="button"
+                style={button}
+                disabled={busy}
+                onClick={() =>
+                  act(async () => {
+                    const out = await reprocessKnowledgeBotSource(jobId, s.evidence_id);
+                    setReread(true);
+                    setMessage(`Read ${out.items_found} item(s) from ${sourceLabel(s, i)}. Read the menu again to use them.`);
+                  })
+                }
+              >
+                Read again
+              </button>
+            ) : null}
+          </span>
+        ))}
+      </div>
+
+      <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
+        <div style={{ ...box, minHeight: 200, maxHeight: 520, overflow: "auto" }}>
+          {!open ? <div style={small}>Open a source to see the original.</div> : null}
+          {open && open.type.startsWith("image/") ? <img src={open.href} alt="Original menu source" style={{ maxWidth: "100%" }} /> : null}
+          {/* The site's security policy does not allow framed files, so a PDF opens in its own tab. */}
+          {open && open.type === "application/pdf" ? (
+            <a href={open.href} target="_blank" rel="noreferrer">
+              Open the PDF in a new tab
+            </a>
+          ) : null}
+          {open && open.text != null ? <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, margin: 0 }}>{open.text}</pre> : null}
+          {open && open.text == null && !open.type.startsWith("image/") && open.type !== "application/pdf" ? (
+            <a href={open.href} download>
+              Download the source
+            </a>
+          ) : null}
+        </div>
+        <div style={{ ...box, maxHeight: 520, overflow: "auto", fontSize: 13 }}>
+          <label style={{ ...small, display: "block", marginBottom: 6 }}>
+            <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> Only lines from the open source
+          </label>
+          {lines.map((l, i) => (
+            <div key={`${l.name}-${i}`} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "3px 0" }}>
+              <span>
+                {l.name}
+                {l.section ? <span style={small}> · {l.section}</span> : null}
+              </span>
+              <span>{money(l.price)}</span>
+            </div>
+          ))}
+          {!lines.length ? <div style={small}>No lines.</div> : null}
+        </div>
+      </div>
+
+      {pack.unresolved.length ? (
+        <div>
+          <strong style={{ fontSize: 13 }}>Missing or uncertain ({pack.unresolved.length}) — these are not published</strong>
+          {pack.unresolved.map((d) => (
+            <label key={d.id} style={{ display: "block", fontSize: 13 }}>
+              <input type="checkbox" checked={Boolean(checked[d.id])} onChange={(e) => setChecked((c) => ({ ...c, [d.id]: e.target.checked }))} />{" "}
+              {d.name || "(no name)"} · {money(d.price)} <span style={small}>{d.reason}</span>
+            </label>
+          ))}
+        </div>
+      ) : null}
+
+      {pack.rejected.length || pack.set_aside.length ? (
+        <details style={{ fontSize: 13 }}>
+          <summary>
+            Rejected ({pack.rejected.length}) and set aside ({pack.set_aside.length})
+          </summary>
+          {pack.rejected.map((r, i) => (
+            <div key={`r${i}`}>
+              {r.name} · {money(r.price)} <span style={small}>{r.reasons.join(", ")}</span>
+            </div>
+          ))}
+          {pack.set_aside.map((r, i) => (
+            <div key={`s${i}`}>
+              {r.name} · {money(r.price)} <span style={small}>{r.kind === "deal" ? "goes to Deals" : r.reason}</span>
+            </div>
+          ))}
+        </details>
+      ) : null}
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+        <button
+          type="button"
+          style={{ ...button, background: canVerify ? OWNER_COLORS.accent : "transparent", color: canVerify ? "#fff" : OWNER_COLORS.muted }}
+          disabled={!canVerify || pack.verified}
+          onClick={() =>
+            act(async () => {
+              await verifyKnowledgeBotJob(jobId, { fingerprint: pack.fingerprint, acknowledged: Object.keys(checked).filter((k) => checked[k]) });
+              await load();
+            })
+          }
+        >
+          {pack.verified ? "Verified" : "I checked it against the sources — verify"}
+        </button>
+        {canEdit && !pack.locked ? (
+          <button type="button" style={button} disabled={busy} onClick={onEdit}>
+            Correct lines
+          </button>
+        ) : null}
+        <button type="button" style={button} disabled={busy} onClick={onAddSources}>
+          Add sources
+        </button>
+        {reread ? (
+          <button
+            type="button"
+            style={button}
+            disabled={busy}
+            onClick={() => {
+              if (window.confirm("Reading the menu again replaces your corrections. Continue?")) {
+                setReread(false);
+                onReadAgain();
+              }
+            }}
+          >
+            Read menu again
+          </button>
+        ) : null}
+      </div>
+      {!pack.verified && !failed ? (
+        <div style={small}>
+          {unseen ? `${unseen} source(s) not opened. ` : ""}
+          {unchecked ? `${unchecked} uncertain line(s) not ticked. ` : ""}
+          Saving corrections does not verify.
+        </div>
+      ) : null}
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <input
+          aria-label="Reason for rejecting"
+          placeholder="Reason for rejecting this menu"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          style={{ ...button, cursor: "text", flex: "1 1 220px" }}
+        />
+        <button
+          type="button"
+          style={button}
+          disabled={busy || !reason.trim()}
+          onClick={() => {
+            if (!window.confirm("Reject this whole menu? This job can never be published.")) return;
+            act(async () => {
+              await rejectKnowledgeBotJob(jobId, reason.trim());
+              onRejected();
+            });
+          }}
+        >
+          Reject whole menu
+        </button>
+      </div>
+      {message ? <div style={{ fontSize: 13 }}>{message}</div> : null}
+    </div>
+  );
+}

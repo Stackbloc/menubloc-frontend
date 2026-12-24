@@ -1,3 +1,4 @@
+import { useRouteRestaurantSync } from "../../lib/useRouteRestaurantSync.js";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import OperatorLayout from "./OperatorLayout.jsx";
@@ -19,6 +20,7 @@ export default function OperatorCkMenuEditorPage() {
   const uploadSessionId = searchParams.get("upload_session_id") || null;
 
   const rid = Number(restaurantId);
+  useRouteRestaurantSync(restaurantId);
   const mid = Number(menuId);
 
   const [loading, setLoading] = useState(true);

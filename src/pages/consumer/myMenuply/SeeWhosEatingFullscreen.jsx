@@ -59,6 +59,7 @@ import { clearStuckMediaChrome, restoreDocumentScroll } from "./pendingHighlight
 import FeedVideoPlayPauseButton, { PIP_PAUSE_TITLE } from "../../../components/consumer/feed/FeedVideoPlayPauseButton.jsx";
 import ClipSafetyMenu from "../../../components/safety/ClipSafetyMenu.jsx";
 import AppIcon from "../../../components/icons/AppIcon.jsx";
+import FeedPeopleStrip from "../../../components/consumer/feed/FeedPeopleStrip.jsx";
 import FeedCommentsSheet from "../../../components/consumer/feed/FeedCommentsSheet.jsx";
 import FeedMenuSpaceKey, { FEED_CAPTION_ABOVE_MENU_KEY } from "../../../components/consumer/feed/FeedMenuSpaceKey.jsx";
 import { feedItemCommentsOn } from "../../../lib/feedComments.js";
@@ -725,6 +726,13 @@ export default function SeeWhosEatingFullscreen({
           <AppIcon name="flag" size={14} color="rgba(255,255,255,0.75)" />
           <span>Report</span>
         </ClipSafetyMenu>
+      ) : null}
+      {isFeedHome && isAuthenticated ? (
+        <FeedPeopleStrip
+          clipId={item.id}
+          sponsored={item.kind === "sponsored" || Boolean(item.sponsored)}
+          hidden={menuBrowserOpen || commentsOpen || inviteOpen || railShareOpen || Boolean(commentInvite)}
+        />
       ) : null}
       {!isFeedHome && !menuBrowserOpen ? (
         <>

@@ -89,7 +89,7 @@ describe("Search → Social and Events radios (Andre 2026-11-19)", () => {
     const order = Array.from(document.querySelectorAll("[data-testid='search-social-plans'], [data-testid='search-social-events']")).map((el) => el.getAttribute("data-testid"));
     expect(order).toEqual(["search-social-plans", "search-social-events"]);
     expect(screen.getByTestId("search-plan-eating_plan:5").textContent).toContain("Maya · Tacos at Guisados · Fri, Nov 20 · 7:00 PM");
-    expect(screen.getByTestId("search-plan-eating_plan:5-action").textContent).toBe("Ask to Join");
+    expect(screen.getByTestId("search-plan-eating_plan:5-action").textContent).toBe("Ask");
     expect(screen.getByTestId("search-event-venue_event:9").getAttribute("href")).toBe("/events/taco-night");
     expect(screen.getByTestId("search-event-diner_event:3").getAttribute("href")).toBe("/join-event/abc");
     expect(screen.getByTestId("search-event-diner_event:3").textContent).toContain("7ish");

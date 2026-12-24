@@ -98,7 +98,8 @@ test("Phase B: calendar setting, plan sharing, Ask to Join, answer — website c
   assert.match(sharing, /code === "open_invite"/);
   assert.match(page, /if \(p\.open_invite\) return;/);
   const button = read("src/pages/consumer/myMenuply/SocialPlanActionButton.jsx");
-  assert.match(button, /ask: "Ask to Join", asked: "Requested ✓", going: "Going ✓"/);
+  // "Ask to Join" reads "Ask" (Andre 2026-12-20, 44ea0dc8).
+  assert.match(button, /ask: "Ask", asked: "Requested ✓", going: "Going ✓"/);
   const section = read("src/pages/consumer/myMenuply/ConnectsNowSection.jsx");
   assert.match(section, /Wants to join · \$\{a\.plan_title\}/);
   assert.match(read("src/pages/consumer/ConsumerConnectionPeerPage.jsx"), /<PeerPlansSection peerId=\{peerId\} name=\{name\} \/>/);

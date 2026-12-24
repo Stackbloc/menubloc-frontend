@@ -17,7 +17,6 @@ const SRC_ROOT = join(import.meta.dirname, "../src");
  */
 const KNOWN_EMPTY_PROD_FALLBACK_FILES = new Set([
   "src/components/menuCatalog/CatalogMenuRenderer.jsx",
-  "src/components/menuCatalog/CatalogDrinksMenuRenderer.jsx",
   "src/components/TasteIndexBadge.jsx",
   "src/lib/menuVerificationApi.js",
   "src/pages/RestaurantQrUpsell.jsx",

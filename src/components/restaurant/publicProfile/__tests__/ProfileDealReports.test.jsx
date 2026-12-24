@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 describe("Profile: Reported by diners", () => {
-  it("lists showing reports with terms + labels; tap plays the clip muted", async () => {
+  it("lists showing reports with terms + labels; tap starts the clip muted; sound stays on once turned on", async () => {
     mockRows = [
       {
         deal_report_id: 7, video_url: "https://cdn.test/a.mp4", dish_name: "Caesar Salad", description: "Student special",
@@ -51,7 +51,8 @@ describe("Profile: Reported by diners", () => {
     expect(video.muted).toBe(true);
     video.muted = false;
     fireEvent(video, new Event("volumechange"));
-    expect(video.muted).toBe(true);
+    // Sound allowed since 2026-12-04 (Andre): the player must not force the clip mute again.
+    expect(video.muted).toBe(false);
   });
 
   it("no reports: the section is hidden", async () => {

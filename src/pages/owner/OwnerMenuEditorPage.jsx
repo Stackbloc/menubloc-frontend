@@ -119,7 +119,9 @@ function MenuUploadPanel({ restaurantId, onUploaded, defaultOpen = false }) {
         const res = await submitOwnerMenuTextIngest(restaurantId, menuText);
         setResult({
           ok: true,
-          message: `Parsed ${res.parsed_item_count} items, inserted ${res.inserted_item_count}.`,
+          message: res.held_for_ck
+            ? `Read ${res.parsed_item_count} items. Sent to CK for verification: nothing is published until a person checks it against your text and CK accepts it.`
+            : `Parsed ${res.parsed_item_count} items, inserted ${res.inserted_item_count}.`,
         });
         setMenuText("");
       } else {

@@ -193,9 +193,29 @@ export const getOwnerDinerLive = (params = {}) => {
   const serialized = qs.toString();
   return get(`/api/owner/dashboard/diners/live${serialized ? `?${serialized}` : ""}`);
 };
+/** R-049: platform-wide Connects Live (aggregate counts only). params: window, from, to, cluster_id, meal. */
+export const getOwnerConnectsLive = (params = {}) => {
+  const qs = new URLSearchParams();
+  for (const key of ["window", "from", "to", "cluster_id", "meal"]) {
+    if (params[key] != null && params[key] !== "") qs.set(key, String(params[key]));
+  }
+  const serialized = qs.toString();
+  return get(`/api/owner/dashboard/diners/connects-live${serialized ? `?${serialized}` : ""}`);
+};
+
+/** R-049: Connects Session Success Rate (aggregate). params: from, to, cluster_id. */
+export const getOwnerConnectsSessionSuccess = (params = {}) => {
+  const qs = new URLSearchParams();
+  for (const key of ["from", "to", "cluster_id"]) {
+    if (params[key] != null && params[key] !== "") qs.set(key, String(params[key]));
+  }
+  const serialized = qs.toString();
+  return get(`/api/owner/dashboard/diners/connects-sessions${serialized ? `?${serialized}` : ""}`);
+};
+
 export const getOwnerOnlineDiners = (params = {}) => {
   const qs = new URLSearchParams();
-  for (const key of ["page", "page_size", "q", "sort", "platform", "cluster_id"]) {
+  for (const key of ["page", "page_size", "q", "sort", "platform", "cluster_id", "state"]) {
     if (params[key] != null && params[key] !== "") qs.set(key, String(params[key]));
   }
   const serialized = qs.toString();
@@ -1549,6 +1569,16 @@ export const approveMenubotClusterJobs = (slug, jobIds) =>
 
 export const applyKnowledgeBotJob = (jobId, body = {}) =>
   post(`/api/owner/knowledge-bot/jobs/${encodeURIComponent(String(jobId))}/apply`, body);
+
+// R-025: verification against the original sources.
+const kbJob = (jobId) => `/api/owner/knowledge-bot/jobs/${encodeURIComponent(String(jobId))}`;
+export const getKnowledgeBotVerification = (jobId) => get(`${kbJob(jobId)}/verification`);
+export const verifyKnowledgeBotJob = (jobId, body) => post(`${kbJob(jobId)}/verification`, body);
+export const rejectKnowledgeBotJob = (jobId, reason) => post(`${kbJob(jobId)}/reject`, { reason });
+export const reprocessKnowledgeBotSource = (jobId, evidenceId) =>
+  post(`${kbJob(jobId)}/sources/${encodeURIComponent(String(evidenceId))}/reprocess`, {});
+export const fetchKnowledgeBotSource = (jobId, sha256) =>
+  ownerAnalyticsDownload(`${kbJob(jobId)}/source-evidence/${encodeURIComponent(sha256)}`);
 
 export const retryKnowledgeBotFailed = (jobId) =>
   post(`/api/owner/knowledge-bot/jobs/${encodeURIComponent(String(jobId))}/retry-failed`, {});

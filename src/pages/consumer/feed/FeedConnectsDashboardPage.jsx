@@ -9,6 +9,8 @@
  */
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import PeopleYouMayKnowList from "../../../components/social/PeopleYouMayKnow.jsx";
+import { usePeopleYouMayKnow } from "../../../hooks/usePeopleYouMayKnow.js";
 import DinerAvatar from "../../../components/social/DinerAvatar.jsx";
 import { useConsumer } from "../../../context/ConsumerContext.jsx";
 import { getConnectsHome, listConnections } from "../../../lib/consumerApi.js";
@@ -58,6 +60,8 @@ export default function FeedConnectsDashboardPage() {
   const [unavailable, setUnavailable] = useState(false);
   // My Connects count: the accepted Connects, the same list as Connect Summary.
   const [connectCount, setConnectCount] = useState(null);
+  // People You May Know (plan 88 Phase 1, 2026-12-21): loads on its own, so it never holds up the dashboard.
+  const known = usePeopleYouMayKnow("connects", 3, isAuthenticated);
 
   useEffect(() => {
     if (!isAuthenticated) return undefined;
@@ -228,6 +232,17 @@ export default function FeedConnectsDashboardPage() {
           <p style={styles.muted} data-testid="connects-open-plans-empty">{`No ${mealOf(shownMeal).label.toLowerCase()} plans from your Connects ${day ? "that day" : "today"} yet.`}</p>
         )}
       </section>
+
+      {/* Plan 88 Phase 1 (Andre 2026-12-21): under the dining sections; the whole section is gone when there's nobody. */}
+      {known.people?.length || known.undo ? (
+        <section style={styles.eating} data-testid="connects-pymk">
+          <div style={styles.panelHead}>
+            <h2 style={styles.eatTitle}>People You May Know</h2>
+            {known.hasMore ? <Link to="/feed/connects/may-know" style={{ ...styles.seeAll, color: tint.color }} data-testid="connects-pymk-all">See All ›</Link> : null}
+          </div>
+          <PeopleYouMayKnowList state={known} color={tint.color} />
+        </section>
+      ) : null}
 
       {/* R-027 addendum: always shown, last; no non-Connect cards here. Carries this day + meal. */}
       <Link to={`/feed/connects/meet-new?${new URLSearchParams({ meal: shownMeal || "", ...(day ? { day } : {}) }).toString()}`} style={styles.meetRow} data-testid="connects-meet-new">

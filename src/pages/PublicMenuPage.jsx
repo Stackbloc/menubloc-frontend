@@ -1259,7 +1259,7 @@ export default function PublicMenuPage() {
         sections: (next.sections || []).map((section) => ({
           ...section,
           items: (section.items || []).map((item) => {
-            const key = String(item?.menu_item_id ?? item?.id ?? "");
+            const key = String(item?.menu_item_id ?? "");
             const override = itemPhotoOverrides[key];
             if (!override) return item;
             return {

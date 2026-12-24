@@ -23,7 +23,8 @@ test("Classic/Fine keep the ⓘ and now also show the header address + maps link
 
 test("ⓘ is About this menu: review date or not-claimed note + report email naming the menu (Andre 2026-10-31)", () => {
   const btn = read("src/components/menu/MenuInfoButton.jsx");
-  for (const s of ['aria-label="About this menu"', "menuTrustText", "menuReportMailto", "submit a report", "isUnclaimedProfile"]) {
+  // Copy by claim status with a green/red ring (Andre 2026-11-15, b32c518f).
+  for (const s of ['aria-label="About this menu"', "menuClaimInfo", "menuReportMailto", "REPORT_LINK_TEXT", "isClaimedProfile"]) {
     assert.ok(btn.includes(s), s);
   }
   // Directions, phone and the profile live on the profile now (the restaurant name links there).

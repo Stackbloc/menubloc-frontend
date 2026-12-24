@@ -415,3 +415,4 @@ This directory contains active and completed handoff documents for Menuply/Grubb
 > Audits document facts. Handoffs document implementation state. Reference docs document repeatable procedures. Neither replaces the other.
 
 | 2026-07-18 | **Menu item photo Phase 1A production rollout** | [2026-07-18_menu-item-photo-phase1a-production-rollout.md](./2026-07-18_menu-item-photo-phase1a-production-rollout.md) | **PHASE 1A PRODUCTION FOUNDATION COMPLETE** — commit 25da0d84, 0192 applied, bucket live. |
+| 2026-12-20 | **Public Circles website** | [2026-12-20_public-circles-web_handoff.md](./2026-12-20_public-circles-web_handoff.md) | **BUILT, UNCOMMITTED** — Circles tab, Public Circles pages, profile line and toggle, operator page; live-backend verification and baseline vs new test results recorded |
