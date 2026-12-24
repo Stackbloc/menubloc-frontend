@@ -15,9 +15,9 @@
 set -euo pipefail
 
 HOST="${1:-https://menuply.com}"
-# Locked tip 2026-12-23: menubloc-frontend-jntfku3zf-menuply.vercel.app / index-CVemWp-s.js (FE abfc1ed6;BE 8f5cb1e4;R-039: brand-name menu direct navigation)
-LOCKED_BUNDLE="index-CVemWp-s.js"
-LOCKED_DEPLOY="menubloc-frontend-jntfku3zf-menuply.vercel.app"
+# Locked tip 2026-12-24: menubloc-frontend-9urycv5a0-menuply.vercel.app / index-C-q8hEo4.js (FE b88395e9;BE c2c5d992;Customize Today Try again button (CPD as exception))
+LOCKED_BUNDLE="index-C-q8hEo4.js"
+LOCKED_DEPLOY="menubloc-frontend-9urycv5a0-menuply.vercel.app"
 
 DEPLOYMENT="${TIP_GATE_DEPLOYMENT:-}"
 # fetch <path> <curl args…> — live host by default, a specific deployment in pre-promotion mode
