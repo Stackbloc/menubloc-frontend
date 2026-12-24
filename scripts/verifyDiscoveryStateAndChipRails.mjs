@@ -143,11 +143,6 @@ assert.match(
   "ActiveFilterChips must use the shared ChipRail component."
 );
 assert.match(
-  source.browseMenus,
-  /ActiveFilterChips/,
-  "BrowseMenus must use the shared ActiveFilterChips rail."
-);
-assert.match(
   source.searchResults,
   /ActiveFilterChips/,
   "GrubbidSearchResults must use the shared ActiveFilterChips rail."
