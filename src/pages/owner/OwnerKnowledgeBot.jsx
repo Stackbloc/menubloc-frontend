@@ -3,6 +3,7 @@ import { asRestaurant, setRecordRestaurant, setUnsavedChanges } from "../../lib/
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import OwnerLayout, { OWNER_COLORS, PageCard, SectionTitle } from "./OwnerLayout.jsx";
+import MenusTabs from "./MenusTabs.jsx";
 import OwnerFilePicker from "../../components/files/OwnerFilePicker.jsx";
 import {
   applyKnowledgeBotJob,
@@ -479,7 +480,7 @@ export default function OwnerKnowledgeBot() {
       await fn();
     } catch (err) {
       if (err?.payload?.code === "confirmation_required") {
-        setError("This is a franchise-wide or large change. Tick the confirmation box, then publish again.");
+        setError("This is a franchise-wide or large change. Tick the confirmation box, then send it again.");
       } else if (err instanceof TypeError || /failed to fetch|load failed|networkerror/i.test(String(err?.message || ""))) {
         // Plan 76 A2 (2026-11-27): a dropped connection isn't the answer. If publishing started,
         // the job keeps going on the server and this page follows it.
@@ -796,6 +797,7 @@ export default function OwnerKnowledgeBot() {
         </div>
       }
     >
+      <MenusTabs active="add" />
       <PageCard style={{ padding: "22px 24px" }}>
         {fromAgent ? (
           <Link to="/owner/bots/agent" style={{ ...smallButtonStyle, display: "inline-block", textDecoration: "none", color: "inherit", marginBottom: 12 }}>
@@ -1064,7 +1066,7 @@ export default function OwnerKnowledgeBot() {
                 </Notice>
               )
             ) : row?.status === "applying" ? (
-              <Notice>Publishing… This page updates by itself when it's done. You can leave; History shows the result.</Notice>
+              <Notice>Sending… This page updates by itself when it's done. You can leave; History shows the result.</Notice>
             ) : row?.status === "failed" && row?.error_message ? (
               <Notice tone="error"><strong>Not published:</strong> {row.error_message}</Notice>
             ) : null}
@@ -1216,7 +1218,7 @@ export default function OwnerKnowledgeBot() {
                   style={primaryButtonStyle({ busy: Boolean(busy), disabled: publishBlocked || editingMenu || awaitingVerification })}
                 >
                   {busy === "publish"
-                    ? "Publishing…"
+                    ? "Sending…"
                     : pricePlan
                       ? pricePlan.target === "market_overrides"
                         ? `Update prices on ${pricePlan.store_count} stores`
@@ -1226,7 +1228,7 @@ export default function OwnerKnowledgeBot() {
                             : `Add ${newDishCount} new dish${newDishCount === 1 ? "" : "es"}`
                           : `Update ${priceChangeCount} price${priceChangeCount === 1 ? "" : "s"}`
                       : chainStore?.ready
-                        ? `Publish ${chainStore.chain_name} menu to this store (${items.length} items)`
+                        ? `Send ${chainStore.chain_name} menu for this store to CK (${items.length} items)`
                         : addChoicesActive && items.length
                           ? effectiveAddMode === "replace"
                             ? `Replace the menu with ${items.length} items`
@@ -1234,10 +1236,10 @@ export default function OwnerKnowledgeBot() {
                               ? `Add ${items.length} items as a new tab`
                               : effectiveAddMode === "add"
                                 ? `Add ${items.length} items to “${placementInfo.target_menu?.name || "the menu"}”`
-                                : `Publish ${items.length} items`
+                                : `Send ${items.length} items to CK`
                           : items.length
-                            ? `Publish ${items.length} items`
-                            : "Publish"}
+                            ? `Send ${items.length} items to CK`
+                            : "Send to CK"}
                 </button>
               )}
               {canEditMenu && !editingMenu ? (

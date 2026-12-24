@@ -36,6 +36,62 @@ export function outcomeText(result) {
   return `Not published. ${r?.reason ? String(r.reason).replace(/_/g, " ") : "CK did not accept it."}`;
 }
 
+/** One submission beside its original pages, with the statement the person makes before publishing. */
+export function VerificationDetail({ open, checked, onChecked, busy, onVerify, onReject = null }) {
+  const [reason, setReason] = useState("");
+  return (
+    <div style={{ ...card, padding: 18, marginTop: 16 }} data-testid="verify-detail">
+      <h2 style={{ margin: 0, fontSize: 18 }}>{open.restaurant?.restaurant_name || "Unknown restaurant"}</h2>
+      <p style={{ fontSize: 13, margin: "4px 0 12px" }}>
+        {open.menubot_job_id ? "Menubot submission" : (SOURCE_LABEL[open.src] || open.src)}{open.public_restaurant_id ? ` · Restaurant #${open.public_restaurant_id}` : ""}
+      </p>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
+        {(open.source_pages || []).map((p, i) => {
+          const href = evidenceHref(p.image_url);
+          const isImage = p.kind === "image" || IMAGE_NAME.test(p.file_name || "") || (!p.file_name && !p.kind);
+          if (!href) return p.text ? (
+            <pre key={`t${i}`} data-testid="source-text" style={{ maxWidth: 420, maxHeight: 200, overflow: "auto", fontSize: 12, whiteSpace: "pre-wrap", margin: 0 }}>{p.text}</pre>
+          ) : null;
+          return (
+            <a key={href} href={href} target="_blank" rel="noreferrer" data-testid="source-original">
+              {isImage
+                ? <img src={href} alt={`Original page ${i + 1}`} style={{ height: 200, borderRadius: 8 }} />
+                : <span style={{ fontSize: 13 }}>Open original{p.file_name ? `: ${p.file_name}` : ` ${i + 1}`}</span>}
+            </a>
+          );
+        })}
+      </div>
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 14 }}>
+          <thead><tr><th style={cell}>Section</th><th style={cell}>Line read</th><th style={cell}>Price</th></tr></thead>
+          <tbody>
+            {(open.items || []).map((item, i) => (
+              <tr key={`${item.name}-${i}`}><td style={cell}>{item.section || ""}</td><td style={cell}>{item.name}</td><td style={cell}>{item.price ?? ""}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <label style={{ display: "block", marginBottom: 12, fontSize: 14 }}>
+        <input type="checkbox" checked={checked} onChange={(e) => onChecked(e.target.checked)} />
+        {" "}I compared these dishes and prices with the original pages.
+      </label>
+      <button type="button" disabled={!checked || busy} style={pill("#1f7a3d", "#fff")} onClick={onVerify}>
+        {busy ? "Working…" : "Verify and publish"}
+      </button>
+      {onReject ? (
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14 }}>
+          <input aria-label="Reason for rejecting" placeholder="Reason for rejecting" value={reason} maxLength={300}
+            onChange={(e) => setReason(e.target.value)}
+            style={{ flex: 1, minWidth: 220, padding: "8px 12px", borderRadius: 8, border: "1px solid #c9bdb0", fontSize: 14 }} />
+          <button type="button" disabled={!reason.trim() || busy} style={pill("#fff", "#b42318", "#b42318")} onClick={() => onReject(reason.trim())}>
+            Reject
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export default function HeldMenuVerificationPanel({ api, intro = null }) {
   const [list, setList] = useState(null);
   const [open, setOpen] = useState(null);
@@ -92,45 +148,7 @@ export default function HeldMenuVerificationPanel({ api, intro = null }) {
         </div>
       ))}
 
-      {open ? (
-        <div style={{ ...card, padding: 18, marginTop: 16 }} data-testid="verify-detail">
-          <h2 style={{ margin: 0, fontSize: 18 }}>{open.restaurant?.restaurant_name || "Unknown restaurant"}</h2>
-          <p style={{ fontSize: 13, margin: "4px 0 12px" }}>
-            {open.menubot_job_id ? "Menubot submission" : (SOURCE_LABEL[open.src] || open.src)}{open.public_restaurant_id ? ` · Restaurant #${open.public_restaurant_id}` : ""}
-          </p>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
-            {(open.source_pages || []).map((p, i) => {
-              const href = evidenceHref(p.image_url);
-              const isImage = p.kind === "image" || IMAGE_NAME.test(p.file_name || "") || (!p.file_name && !p.kind);
-              if (!href) return p.text ? (
-                <pre key={`t${i}`} data-testid="source-text" style={{ maxWidth: 420, maxHeight: 200, overflow: "auto", fontSize: 12, whiteSpace: "pre-wrap", margin: 0 }}>{p.text}</pre>
-              ) : null;
-              return (
-                <a key={href} href={href} target="_blank" rel="noreferrer" data-testid="source-original">
-                  {isImage
-                    ? <img src={href} alt={`Original page ${i + 1}`} style={{ height: 200, borderRadius: 8 }} />
-                    : <span style={{ fontSize: 13 }}>Open original{p.file_name ? `: ${p.file_name}` : ` ${i + 1}`}</span>}
-                </a>
-              );
-            })}
-          </div>
-          <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 14 }}>
-            <thead><tr><th style={cell}>Section</th><th style={cell}>Line read</th><th style={cell}>Price</th></tr></thead>
-            <tbody>
-              {(open.items || []).map((item, i) => (
-                <tr key={`${item.name}-${i}`}><td style={cell}>{item.section || ""}</td><td style={cell}>{item.name}</td><td style={cell}>{item.price ?? ""}</td></tr>
-              ))}
-            </tbody>
-          </table>
-          <label style={{ display: "block", marginBottom: 12, fontSize: 14 }}>
-            <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
-            {" "}I compared these dishes and prices with the original pages.
-          </label>
-          <button type="button" disabled={!checked || busy} style={pill("#1f7a3d", "#fff")} onClick={verify}>
-            {busy ? "Working…" : "Verify and publish"}
-          </button>
-        </div>
-      ) : null}
+      {open ? <VerificationDetail open={open} checked={checked} onChecked={setChecked} busy={busy} onVerify={verify} /> : null}
     </>
   );
 }
