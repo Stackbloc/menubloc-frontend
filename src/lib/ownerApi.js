@@ -193,6 +193,26 @@ export const getOwnerDinerLive = (params = {}) => {
   const serialized = qs.toString();
   return get(`/api/owner/dashboard/diners/live${serialized ? `?${serialized}` : ""}`);
 };
+/** R-049: platform-wide Connects Live (aggregate counts only). params: window, from, to, cluster_id, meal. */
+export const getOwnerConnectsLive = (params = {}) => {
+  const qs = new URLSearchParams();
+  for (const key of ["window", "from", "to", "cluster_id", "meal"]) {
+    if (params[key] != null && params[key] !== "") qs.set(key, String(params[key]));
+  }
+  const serialized = qs.toString();
+  return get(`/api/owner/dashboard/diners/connects-live${serialized ? `?${serialized}` : ""}`);
+};
+
+/** R-049: Connects Session Success Rate (aggregate). params: from, to, cluster_id. */
+export const getOwnerConnectsSessionSuccess = (params = {}) => {
+  const qs = new URLSearchParams();
+  for (const key of ["from", "to", "cluster_id"]) {
+    if (params[key] != null && params[key] !== "") qs.set(key, String(params[key]));
+  }
+  const serialized = qs.toString();
+  return get(`/api/owner/dashboard/diners/connects-sessions${serialized ? `?${serialized}` : ""}`);
+};
+
 export const getOwnerOnlineDiners = (params = {}) => {
   const qs = new URLSearchParams();
   for (const key of ["page", "page_size", "q", "sort", "platform", "cluster_id", "state"]) {

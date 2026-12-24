@@ -59,6 +59,7 @@ export const OWNER_ROUTE_SCOPES = [
   ["/owner/training-lab/:caseId", "global"],
   ["/owner/analytics", "global"],
   ["/owner/diners", "global"],
+  ["/owner/connects-live", "global"],
   ["/owner/diners/usc", "global"],
   ["/owner/diners/list", "global"],
   ["/owner/diners/:dinerId", "global"],
