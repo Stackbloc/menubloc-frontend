@@ -38,10 +38,11 @@ describe("CRM clickable fields contract", () => {
     assert.match(src, /open_only/);
     assert.match(src, /pipeline_stages/);
     assert.match(src, /mailto:/);
-    assert.match(src, /\/crm\/subscriptions/);
+    // Restaurant paid subscriptions retired (Andre 2026-12-23, a18095a4): no link to the removed screen.
+    assert.doesNotMatch(src, /\/crm\/subscriptions/);
     assert.match(src, /status=\$\{encodeURIComponent\(row\.status\)\}/);
     assert.match(src, /source=\$\{encodeURIComponent\(row\.source\)\}/);
-    assert.match(src, /placeholder="Source"/);
+    assert.match(src, />\s*Source\s*<select\s+value=\{filters\.source\}/);
   });
 
   it("tasks page hydrates overdue_only and due_today from URL", () => {

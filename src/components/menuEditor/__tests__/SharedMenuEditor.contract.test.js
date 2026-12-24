@@ -47,12 +47,12 @@ describe("Shared MenuEditor contract", () => {
     );
   });
 
-  it("PdfUploadPage operator success deep-links to CK editor", () => {
+  it("PdfUploadPage operator success deep-links to the Menu Worksheet", () => {
     const src = read("src/pages/PdfUploadPage.jsx");
-    expect(src).toMatch(/Open structured menu editor/);
+    expect(src).toMatch(/Open Menu Worksheet/);
     expect(src).toMatch(/public_menu_id/);
     expect(src).toMatch(/upload_session_id/);
-    expect(src).toMatch(/ck-menus/);
+    expect(src).toMatch(/\/operator\/restaurants\/\$\{publicRestaurantId\}\/menus\/\$\{publicMenuId\}\/worksheet/);
   });
 
   it("Section field is a dropdown of existing sections with New section option", () => {

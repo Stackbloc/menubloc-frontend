@@ -28,7 +28,8 @@ test("Make Me This API + single picker + profile badges", () => {
   assert.doesNotMatch(hub, /MakeMeThisInboxPanel/);
   assert.match(hub, /want-cravings-action-open/);
   assert.doesNotMatch(hub, /want-cravings-action-mmt/);
-  assert.match(hub, /Join Me \/ Take Me Out/);
+  assert.match(hub, /Join Me/);
+  assert.match(hub, /Take Me Out/);
   assert.doesNotMatch(hub, /want-cravings-invite-open/);
   assert.doesNotMatch(hub, /Invite & Make Me This/);
   assert.doesNotMatch(hub, /Invite &amp; Make Me This/);

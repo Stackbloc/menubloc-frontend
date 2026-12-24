@@ -33,7 +33,7 @@ test("start page lets Continue through for a typed place and passes the name, no
 test("modal sends restaurant_id for Menuply places, place_name for typed ones", () => {
   const modal = read("src/components/InviteToEatModal.jsx");
   assert.match(modal, /restaurant_id: restaurantId \|\| undefined/);
-  assert.match(modal, /place_name: restaurantId \? undefined : unlistedPlaceNameFor\(restaurantName\)/);
+  assert.match(modal, /place_name: restaurantId \|\| placeOpen \? undefined : unlistedPlaceNameFor\(restaurantName\) \|\| undefined/);
   assert.match(modal, /disabled=\{busy \|\| !\(restaurantId \|\| unlistedPlaceNameFor\(restaurantName\)\)\}/);
 });
 

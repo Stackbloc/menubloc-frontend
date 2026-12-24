@@ -254,7 +254,9 @@ test("Eat invitation public page uses live About Us; named private invitee; gues
   assert.doesNotMatch(page, /invite-first-name/);
   assert.doesNotMatch(page, /Create a free Menuply account to respond/);
   assert.doesNotMatch(page, /invite-auth-prompt/);
-  assert.doesNotMatch(page, /\/account\/login/);
+  // Answering never needs an account; the one sign-in link belongs to joining an open invite (Andre 2026-11-09, b55006a9).
+  assert.equal((page.match(/\/account\/login/g) || []).length, 1);
+  assert.match(page, /<Link to="\/account\/login">Sign in ›<\/Link>/);
   assert.doesNotMatch(page, /invite_description|AI_restaurant_description/);
 
   const app = read("src/App.jsx");

@@ -23,7 +23,8 @@ function appearanceSurfaceSnippet(src) {
   const marker = "applyMenuAppearance && appearanceTokens";
   const idx = src.indexOf(marker);
   assert.ok(idx >= 0, "expected Menu Appearance surface wrapper");
-  return src.slice(idx, idx + 650);
+  // Through the template call itself, however long the wrapper grows.
+  return src.slice(idx, src.indexOf("<PublicMenuMainContent", idx) + 200);
 }
 
 test("PublicMenuPage appearance surface must not use overflow:hidden around sticky menus", () => {

@@ -52,7 +52,7 @@ test("Dining Crew detail uses ShareModal invite share — not prototype code dum
   const page = read("src/pages/consumer/DiningCrewsPage.jsx");
   assert.match(page, /ShareModal/);
   assert.match(page, /buildDiningCrewInviteShareData/);
-  assert.match(page, /Invite people to join/);
+  assert.match(page, />\s*Invite people\s*</);
   assert.match(page, /CrewInvitePeopleSheet/);
   assert.match(page, /listConnections/);
   assert.match(page, /dining-crew-share-invite/);

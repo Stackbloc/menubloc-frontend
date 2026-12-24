@@ -27,6 +27,6 @@ test("search Connect line passes the motion clip", () => {
 
 test("Diner QR card plays the motion clip (respecting the show-photo setting)", () => {
   const src = read("src/pages/consumer/DinerQrPage.jsx");
-  assert.match(src, /showAvatar \? payload\?\.card\?\.avatar_motion_url/);
+  assert.match(src, /showAvatar \? \(qrSettings \? qrSettings\.photo_motion_url : payload\?\.card\?\.avatar_motion_url\)/);
   assert.match(src, /data-testid="diner-qr-avatar-motion"/);
 });

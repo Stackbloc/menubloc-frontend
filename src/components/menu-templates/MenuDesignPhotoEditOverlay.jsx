@@ -117,7 +117,7 @@ export function useMenuDesignPhotoEditController({
     const photoId = result?.photo?.id || null;
     if (onItemPhotoChange) {
       onItemPhotoChange({
-        menuItemId: item?.menu_item_id ?? item?.id,
+        menuItemId: item?.menu_item_id,
         publicMenuItemId: publicId,
         imageUrl: url,
         photoId,
@@ -136,7 +136,7 @@ export function useMenuDesignPhotoEditController({
       persistHiddenStock({ ...hiddenStock, [slotKey]: true });
       if (onItemPhotoChange) {
         onItemPhotoChange({
-          menuItemId: item?.menu_item_id ?? item?.id,
+          menuItemId: item?.menu_item_id,
           imageUrl: null,
           photoId: null,
         });
@@ -147,7 +147,7 @@ export function useMenuDesignPhotoEditController({
         persistHiddenStock(next);
         if (onItemPhotoChange && previousUrl) {
           onItemPhotoChange({
-            menuItemId: item?.menu_item_id ?? item?.id,
+            menuItemId: item?.menu_item_id,
             imageUrl: previousUrl,
             photoId: null,
           });
@@ -163,7 +163,7 @@ export function useMenuDesignPhotoEditController({
     const previous = {
       photoId,
       imageUrl: item.image_url || item.photo_url || null,
-      menuItemId: item?.menu_item_id ?? item?.id,
+      menuItemId: item?.menu_item_id,
     };
     await deleteMenuItemPhoto(photoId);
     if (onItemPhotoChange) {

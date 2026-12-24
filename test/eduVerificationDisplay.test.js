@@ -14,7 +14,7 @@ describe("eduVerificationDisplay", () => {
       institutionShort: "USC",
       institutionName: "University of Southern California",
     });
-    expect(badge).toBe("✓ Verified .edu address — USC");
+    expect(badge).toBe("✓ Verified USC student"); // Andre 2026-11-06
     expect(badge.includes("@")).toBe(false);
   });
 
@@ -27,7 +27,7 @@ describe("eduVerificationDisplay", () => {
       edu_email: "secret@usc.edu",
     });
     expect(status.edu_verified).toBe(true);
-    expect(status.badge).toBe("✓ Verified .edu address — USC");
+    expect(status.badge).toBe("✓ Verified USC student");
     expect(JSON.stringify(status).includes("secret@")).toBe(false);
   });
 });

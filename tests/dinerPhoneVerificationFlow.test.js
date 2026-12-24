@@ -11,7 +11,8 @@ test("signup uses email and password with one-time phone verification", () => {
   assert.match(consumerSignup, /type="email"/);
   assert.match(consumerSignup, /<SmsAuthModal/);
   assert.match(consumerSignup, /requires_phone_verification/);
-  assert.match(consumerSignup, /onSuccess=.*account\/welcome/);
+  assert.match(consumerSignup, /onSuccess=\{navigateAfterAuth\}/);
+  assert.match(consumerSignup, /function navigateAfterAuth\(\) \{[\s\S]*?navigate\("\/account\/welcome", \{ replace: true, state: \{ redirectTo \} \}\);\s*\}/);
   assert.doesNotMatch(consumerSignup, /Sign up with phone number/);
 
   assert.match(dinerSignup, /type="email"/);

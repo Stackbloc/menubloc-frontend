@@ -53,7 +53,7 @@ test("filterClusterRestaurantsForMenuBrowser drops non-ready and dedupes", () =>
 });
 
 test("BrowseMenus and sequence hook wire clusterSlug to fetchClusterRestaurants", () => {
-  assert.match(browseSrc, /clusterSlug:\s*isMenuBrowserClusterScope\(venueSlug\)\s*\?\s*venueSlug\s*:\s*null/);
+  assert.match(browseSrc, /clusterSlug:\s*isClusterScoped\s*\?\s*venueSlug\s*:\s*null/);
   assert.match(hookSrc, /fetchClusterRestaurants/);
   assert.match(hookSrc, /filterClusterRestaurantsForMenuBrowser/);
   assert.match(hookSrc, /scopedClusterSlug/);

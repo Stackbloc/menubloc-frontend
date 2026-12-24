@@ -15,8 +15,10 @@ function read(rel) {
 
 function testSidebarMerchantAccount() {
   const layout = read("src/pages/operator/OperatorLayout.jsx");
-  assert.match(layout, /\/operator\/merchant/);
-  assert.match(layout, /operator\.nav\.merchantAccount/);
+  const account = read("src/pages/operator/OperatorMyAccount.jsx");
+  assert.match(layout, /\/operator\/my-account/);
+  assert.match(account, /label: "Merchant Account"/);
+  assert.match(account, /navigate\("\/operator\/merchant"\)/);
   assert.doesNotMatch(layout, /\/operator\/orders\?tab=history/);
   assert.doesNotMatch(layout, /operator\.nav\.orderHistory/);
 }

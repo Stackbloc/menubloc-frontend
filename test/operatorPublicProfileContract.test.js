@@ -132,17 +132,18 @@ function testPublicProfileMenuLikeShareRail() {
   assert.match(page, /restaurantMenuPathFromRow/);
   assert.match(editorial, /PublicProfileShell/);
   assert.match(editorial, /profileType="restaurant"/);
-  assert.match(hero, /ViewMenuLink/);
-  assert.match(hero, /FollowRestaurantButton/);
-  assert.match(hero, /source=\{followSource\}/);
-  assert.match(hero, /variant="menu"/);
+  // Social icons replace the old buttons, Menu first (plan 85, 2026-12-04).
+  assert.match(hero, /aria-label="View menu"/);
+  assert.match(hero, /<SocialStrip/);
+  assert.match(hero, /followSource=\{followSource\}/);
+  assert.match(hero, /lead=\{menuLead\}/);
   assert.match(hero, /profile-hero-actions/);
   assert.doesNotMatch(hero, /profile-hero-call/);
   assert.match(hero, /profile-hero-phone/);
   assert.match(hero, /profile-hero-maps-address/);
   assert.doesNotMatch(hero, /profile-hero-directions/);
   assert.doesNotMatch(hero, /profile-action-order/); // 2026-12-04 (Andre): no Order button
-  assert.match(shell, /followSource=\{isFoodTruck \? "food_truck_profile" : "restaurant_profile"\}/);
+  assert.match(shell, /followSource=\{\s*isDiningHall\s*\? "dining_hall_profile"\s*: isFoodTruck\s*\? "food_truck_profile"\s*: "restaurant_profile"/);
   assert.match(shell, /restaurant-profile-view-menu|food-truck-view-menu/);
   assert.match(favorites, /House Favs/);
   assert.doesNotMatch(favorites, /View Menu →/);
@@ -150,7 +151,8 @@ function testPublicProfileMenuLikeShareRail() {
   const railStart = hero.indexOf('data-testid="profile-hero-actions"');
   const railSlice = hero.slice(railStart, railStart + 1600);
   assert.ok(railStart > -1, "hero actions rail missing");
-  assert.match(railSlice, /ViewMenuLink[\s\S]*FollowRestaurantButton[\s\S]*ShareButton[\s\S]*InviteToEatButton[\s\S]*FoodCommentNavButton/);
+  // Social icons, Menu first (plan 85, Andre 2026-12-04).
+  assert.match(railSlice, /<SocialStrip[\s\S]*lead=\{menuLead\}/);
   assert.doesNotMatch(railSlice, /profile-hero-call|label="Call"/);
   assert.doesNotMatch(page, />\s*Follow\s*</);
   assert.doesNotMatch(page, /Following/);
@@ -191,8 +193,8 @@ function testClaimedProfileUsesEditorialPresentation() {
   assert.match(shell, /ProfileBillboardBlock/);
   assert.match(shell, /ProfileFavoriteMenuItems/);
   assert.match(shell, /restaurant-profile-view-menu|food-truck-view-menu/);
-  assert.match(shell, /ProfileUpdates/);
-  assert.match(shell, /ProfileDealsSection/);
+  assert.match(shell, /<ProfileToday/);
+  assert.doesNotMatch(shell, /<ProfileUpdates|<ProfileDealsSection/);
   assert.match(about, /ProfilePhotoStrip/);
   assert.doesNotMatch(shell, /ProfileRestaurantInfo/);
   assert.match(shell, /showClaimInvites/);
@@ -242,12 +244,10 @@ function testClaimedProfileUsesEditorialPresentation() {
   const billboardIdx = shell.indexOf("<ProfileBillboardBlock");
   const aboutIdx = shell.indexOf("<ProfileAboutFounded");
   const favIdx = shell.indexOf("<ProfileFavoriteMenuItems");
-  const dealsIdx = shell.indexOf("<ProfileDealsSection");
-  const updatesIdx = shell.indexOf("<ProfileUpdates");
+  const todayIdx = shell.indexOf("<ProfileToday");
   assert.ok(billboardIdx > -1 && aboutIdx > billboardIdx, "about/founded after windows");
+  assert.ok(todayIdx > billboardIdx && aboutIdx > todayIdx, "today card between windows and about");
   assert.ok(favIdx > aboutIdx, "favorites after about/founded");
-  assert.ok(dealsIdx > favIdx, "deals after favorites");
-  assert.ok(updatesIdx > dealsIdx, "updates after deals");
   assert.match(page, /canonicalRestaurantSlug/);
   assert.match(page, /\/restaurants\/:state\/:city\/:restaurantSlug/);
   assert.match(page, /firstBillboardImage/);
@@ -287,7 +287,7 @@ function testSharedPublicProfileShell() {
   assert.match(actions, /canShowOrderAction/);
   assert.match(actions, /profile-action-order/);
   assert.match(actions, /profileType === "food_truck"/);
-  assert.match(actions, /!isFoodTruck && canShowOrderAction/);
+  assert.match(actions, /!isFoodTruck && !isDiningHall && canShowOrderAction/);
   assert.match(primitives, /display_only/);
   assert.match(primitives, /Located today/);
   assert.match(primitives, /isFoodTruckProfile/);

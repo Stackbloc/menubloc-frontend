@@ -16,41 +16,36 @@ const sheet = read("src/components/consumer/feed/QuickPostSheet.jsx");
 
 test("quick post: clip first, caption, chips; no form rows or warning banners", () => {
   assert.match(sheet, /Upload media/);
-  assert.doesNotMatch(sheet, /Choose a clip|How is it|Happy hour|I made this|@home|quick-post-invite|quick-post-missing|Add a clip first|Restaurant \(optional\)/);
-  for (const id of ["quick-post-record", "quick-post-upload", "quick-post-food", "quick-post-food-check", "quick-post-where-open", "quick-post-where", "quick-post-at-home", "quick-post-tag-recommend", "quick-post-submit", "quick-post-tile-photo", "quick-post-change-clip", "quick-post-cancel"]) {
+  // "Cooking @home / No restaurant" is back as a checkbox (Andre 2026-11-14 mockup, 6bbdf904).
+  assert.match(sheet, /Cooking @home \/ No restaurant/);
+  assert.doesNotMatch(sheet, /Choose a clip|How is it|Happy hour|I made this|quick-post-invite|quick-post-missing|Add a clip first|Restaurant \(optional\)/);
+  // Capture Your Clip → Tag Your Clip (Andre 2026-11-14 redesign; matched to the app 2026-12-10).
+  for (const id of ["quick-post-upload", "quick-post-food", "quick-post-food-check", "quick-post-where", "quick-post-at-home", "quick-post-tag-recommend", "quick-post-submit", "quick-post-tip", "quick-post-logo", "quick-post-close"]) {
     assert.match(sheet, new RegExp(`data-testid="${id}"`), id);
   }
-  // Before the clip: the Menuply logo, "What's your clip about?" (optional), Record / Upload media, one tip.
-  assert.match(sheet, /\{!file \? \(\s*\/\/ Step 1: what the clip is about \(optional\), then Record or Upload media\./);
-  assert.match(sheet, /<BrandLogo /);
-  assert.match(sheet, /What's your clip about\?/);
-  for (const key of ["restaurant", "dish", "home"]) assert.match(sheet, new RegExp(`key: "${key}"`));
-  assert.match(sheet, /data-testid=\{`quick-post-about-\$\{a\.key\}`\}/);
-  assert.match(sheet, /Up to 10 minutes\. Show the food up close, in good light\./);
-  assert.match(sheet, /: "What food is your clip about\?"\}/);
-  // Any food clip, not only eating: examples under the empty box (Andre 2026-10-30).
-  assert.match(sheet, /Like tacos, a matcha latte, homemade lasagna/);
-  assert.doesNotMatch(sheet, /What (food )?are you eating/);
-  // What you typed is always the first chip, in green (Andre 2026-10-30: "lobster").
-  assert.match(sheet, /\{ key: "typed", label: typedFood, typed: true, testId: "quick-post-food-typed"/);
-  assert.match(sheet, /chipTyped: \{ color: GREEN/);
+  assert.match(sheet, /file \? "Tag Your Clip" : "Capture Your Clip"/);
+  assert.match(sheet, /Record up to \{RECORD_SECONDS\} seconds\./);
+  assert.match(sheet, /Close-ups in good light look best\./);
+  // What you typed is always the first chip, set apart (Andre 2026-10-30: "lobster").
+  assert.match(sheet, /key: "typed",[\s\S]{0,160}typed: true,\s*testId: "quick-post-food-typed"/);
+  assert.match(sheet, /chipTyped: \{ color: C\.ink/);
   // Typing on a phone: small clip, sheet at the top, so the keyboard can't cover the box.
   assert.match(sheet, /const typing = foodFocused \|\| placeFocused/);
   // Cancel throws the draft away (Andre 2026-10-30), on the button, Escape and a tap outside.
   assert.match(sheet, /function cancel\(\) \{[\s\S]*?setFile\(null\);[\s\S]*?onClose\?\.\(\);/);
   assert.equal((sheet.match(/\bcancel\(\);|onClick=\{cancel\}/g) || []).length, 3);
   assert.match(sheet, /🏠 Home/);
-  assert.match(sheet, />\s*\{busy \? `Posting…\$\{uploadPercent != null \? ` \$\{uploadPercent\}%` : ""\}` : "Post"\}/);
+  assert.match(sheet, /\{busy \? `Posting…\$\{uploadPercent != null \? ` \$\{uploadPercent\}%` : ""\}` : editing \?/);
 });
 
 test("what you type counts: exact suggestion, else the typed name; Post with no food jumps to the caption", () => {
   assert.match(sheet, /return \{ kind: "typed", name: typedFood \}/);
-  assert.match(sheet, /const canPost = Boolean\(file\) && !busy && \(Boolean\(food\) \|\| placeOnly\)/);
-  assert.match(sheet, /if \(!food && !placeOnly\) \{\s*if \(about === "restaurant"\) setPlaceOpen\(true\);\s*else foodRef\.current\?\.focus\(\);/);
+  // A restaurant alone is enough, picked or typed (Andre 2026-11-14).
+  assert.match(sheet, /const canPost = Boolean\(file\) && !busy && !saving && tagged/);
+  assert.match(sheet, /const placeOnly = !food && Boolean\(postPlace\)/);
   // A restaurant clip posts with only the restaurant (Andre 2026-10-30); the item is named after it.
-  assert.match(sheet, /const placeOnly = !food && about === "restaurant" && Boolean\(place\)/);
   assert.match(read("src/lib/feedVideoCompose.js"), /String\(restaurant\?\.restaurant_name \|\| ""\)\.trim\(\) \|\|/);
-  assert.match(sheet, /isRecommend: Boolean\(recommend && place\)/);
+  assert.match(sheet, /isRecommend: recommended/);
 });
 
 test("food is structured: suggested food names or Use …; no type codes in the browser", () => {

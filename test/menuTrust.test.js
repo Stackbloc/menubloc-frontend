@@ -2,26 +2,21 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { menuTrustText, menuReportMailto, isUnclaimedProfile } from "../src/lib/menuTrust.js";
+import { menuClaimInfo, menuReportMailto, isClaimedProfile } from "../src/lib/menuTrust.js";
 
-const NO_GUARANTEE = "Menuply cannot guarantee the accuracy of the menu information.";
+// Copy by claim status, green/red ring (Andre 2026-11-15, b32c518f): replaces the single trust sentence.
+test("menu claim info + report email", () => {
+  const claimed = menuClaimInfo({ claimed: true, reviewedAt: "2026-10-12T19:00:00Z" });
+  assert.equal(claimed.headline, "Claimed by the restaurant");
+  assert.ok(claimed.detail.includes("October 12, 2026"));
+  const unclaimed = menuClaimInfo({ claimed: false, reviewedAt: null });
+  assert.equal(unclaimed.headline, "Not claimed by the restaurant");
+  assert.equal(unclaimed.prices, null);
+  assert.equal(menuClaimInfo({ claimed: null }).headline, null);
 
-test("menu trust text + report email", () => {
-  assert.equal(
-    menuTrustText({ reviewedAt: "2026-10-12T19:00:00Z", unclaimed: false, franchiseStore: false }),
-    `The information in this menu was last reviewed or edited by the restaurant owner/operator on October 12, 2026. ${NO_GUARANTEE}`
-  );
-  assert.equal(
-    menuTrustText({ reviewedAt: null, unclaimed: true, franchiseStore: false }),
-    `This menu has not been claimed or verified by the restaurant owner/operator. ${NO_GUARANTEE}`
-  );
-  assert.equal(menuTrustText({ reviewedAt: null, unclaimed: true, franchiseStore: true }), NO_GUARANTEE);
-  assert.equal(menuTrustText({ reviewedAt: null, unclaimed: false, franchiseStore: false }), NO_GUARANTEE);
-
-  assert.equal(isUnclaimedProfile({ claim_status: "unclaimed" }), true);
-  assert.equal(isUnclaimedProfile({ claim_status: "claimed" }), false);
-  assert.equal(isUnclaimedProfile({ claim_status: "claim_pending" }), false);
-  assert.equal(isUnclaimedProfile({ claim_status: "unclaimed", claimable: false }), false);
+  assert.equal(isClaimedProfile({ claim_status: "claimed" }), true);
+  assert.equal(isClaimedProfile({ claim_status: "unclaimed" }), false);
+  assert.equal(isClaimedProfile({ claim_status: "claim_pending" }), false);
 
   const url = menuReportMailto({
     restaurantId: 10272,

@@ -42,7 +42,9 @@ test("Closed in bulk", () => {
 });
 
 test("both hours editors mount the bulk panel and a per-day 24 hrs box", () => {
-  const owner = readFileSync(join(root, "src/pages/owner/OwnerProfileManager.jsx"), "utf8");
+  // The owner editor is the shared form OwnerProfileManager mounts.
+  assert.match(readFileSync(join(root, "src/pages/owner/OwnerProfileManager.jsx"), "utf8"), /<WeeklyHoursForm/);
+  const owner = readFileSync(join(root, "src/components/hours/WeeklyHoursForm.jsx"), "utf8");
   const operator = readFileSync(join(root, "src/pages/operator/OperatorHoursEditor.jsx"), "utf8");
   for (const src of [owner, operator]) {
     assert.match(src, /<HoursBulkSet/);

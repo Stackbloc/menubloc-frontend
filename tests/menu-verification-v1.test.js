@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-const ROOT = "/Users/andrebarber/Desktop/menubloc/menubloc-frontend";
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 test("App route includes /menu-verification/:token", () => {
   const appPath = path.join(ROOT, "src/App.jsx");

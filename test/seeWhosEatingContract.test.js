@@ -61,7 +61,8 @@ test("See Who's Eating reel: guest watch, CK dish, existing camera, Connect noti
   assert.match(fullscreen, /onEnded/);
   assert.doesNotMatch(fullscreen, /showRestaurantSecondary/);
   assert.match(fullscreen, /liveFeedCreatorProfilePath/);
-  assert.match(fullscreen, /isLiveFeedVenueItem/);
+  // Name tap opens the poster's profile (Andre 2026-11-05, b2552202), so no venue special case is left here.
+  assert.match(fullscreen, /isLiveFeedGuestCreator/);
   assert.match(fullscreen, /see-whos-eating-video-tap/);
   assert.match(read("src/components/consumer/feed/FeedPlaceCaption.jsx"), /resolveFeedPlaceCaption/);
   assert.match(read("src/components/consumer/feed/FeedPlaceCaption.jsx"), /#5eead4/);

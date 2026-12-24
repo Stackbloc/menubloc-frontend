@@ -54,7 +54,9 @@ test("Discoverable diner profile wires Connect End Block Report", () => {
   assert.match(page, /getPublicDinerClips/);
   assert.match(page, /getPublicDinerConnects/);
   assert.match(page, /can_view_list/);
-  assert.match(page, /Invite to Eat/);
+  // The button is an icon with the word "Invite" (web follows app, Andre 2026-11-06, 77c8e91a).
+  assert.match(page, /Invite/);
+  assert.match(page, /onInvite/);
   assert.match(page, /viewer_may_invite/);
   assert.doesNotMatch(page, /navigate\(\s*`\/account\/login\?next=\$\{encodeURIComponent\(`\/account\/diners/);
   const app = read("src/App.jsx");

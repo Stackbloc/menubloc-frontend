@@ -105,7 +105,9 @@ test("Menu Lab preview opens designEdit mode and overlay exists", () => {
     join(root, "src/components/menu-templates/ModernAsianMenuTemplate.jsx"),
     "utf8",
   );
-  assert.match(editor, /designEdit=1/);
+  const previewUrl = readFileSync(join(root, "src/lib/menuLabPreviewUrl.js"), "utf8");
+  assert.match(editor, /buildMenuLabPreviewPath\(rid, \{[^}]*designEdit: true/);
+  assert.match(previewUrl, /params\.set\("designEdit", "1"\)/);
   assert.match(overlay, /MenuDesignPhotoSlot/);
   assert.match(overlay, /MenuDesignSectionSlot/);
   assert.match(overlay, /Photo removed/);

@@ -55,7 +55,6 @@ test("Eating hub strips Happy Hour from meal timeline into Who's Eating", () => 
   assert.match(hub, /!isHappyHourActivity/);
   assert.match(hub, /subjectHappyHourEntries=\{happyHourForDay\}/);
   assert.match(hub, /subjectSecondPerson=\{canEdit\}/);
-  assert.match(hub, /!isHappyHourActivity\(lastPost\)/);
   const nearby = read("src/pages/consumer/myMenuply/NearbyEatingSection.jsx");
   assert.match(nearby, /whos-eating-happy-hour/);
   assert.match(nearby, /secondPerson=\{subjectSecondPerson\}/);

@@ -156,7 +156,7 @@ test("X sheet lists Upload media (library) separate from camera What I'm Eating"
   const sheet = read("src/components/MenuplyActionSheet.jsx");
   assert.match(sheet, /id: "upload-media"/);
   assert.match(sheet, /Upload media/);
-  assert.match(sheet, /compose=ate&media=library/);
+  assert.match(sheet, /myMenuplyProfileHref\(\{ compose: "ate", media: "library" \}\)/);
   assert.match(sheet, /"ate", "want", "profile-gallery", "upload-media"/);
 });
 
@@ -241,8 +241,8 @@ test("Eating compose copy and meal time chips", () => {
   const utils = read("src/pages/consumer/myMenuply/eatingHubUtils.js");
   assert.match(utils, /What I'm Eating/);
   assert.match(utils, /Want to Eat/);
-  assert.match(utils, /Eating Plan/);
-  assert.match(utils, /Schedule a future meal/);
+  assert.match(utils, /Social Plans · Meals/);
+  assert.match(read("src/pages/consumer/myMenuply/SectionHeader.jsx"), /What's cookin'/);
   const compose = read("src/pages/consumer/myMenuply/EatingCompose.jsx");
   assert.match(compose, /WHAT_I_ATE_MEAL_PERIODS/);
   assert.match(compose, /eating-meal-\$\{slot\.id\}/);
@@ -256,7 +256,7 @@ test("Site footer has no Discover column (Events/Waiter/Menus removed)", () => {
   assert.doesNotMatch(footer, /to="\/browse-menus"/);
   assert.doesNotMatch(footer, /to="\/deals"/);
   assert.match(footer, />For Businesses</);
-  assert.match(footer, /to="\/restaurant\/onboarding"/);
+  assert.match(footer, /to="\/restaurant\/signup"/);
 });
 
 test("social design tokens exist", () => {
