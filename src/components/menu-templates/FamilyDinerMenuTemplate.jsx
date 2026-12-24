@@ -1,3 +1,4 @@
+import SectionNote from "./SectionNote.jsx";
 import { Link } from "react-router-dom";
 import GoogleMapsPinIcon from "./GoogleMapsPinIcon.jsx";
 import ShareButton from "../share/ShareButton.jsx";
@@ -199,6 +200,7 @@ export default function FamilyDinerMenuTemplate(ctx) {
                 >
                   {title}
                 </h2>
+                <SectionNote section={section} />
                 <div style={{ background: "#ffffff", border: "1px solid #eadfce", borderRadius: 8, padding: isMobile ? "2px 14px" : "4px 20px" }}>
                   {items.map((it, iIdx) => (
                     <PublicMenuItemCard

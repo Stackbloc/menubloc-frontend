@@ -1,3 +1,4 @@
+import SectionNote from "./SectionNote.jsx";
 import { MenuHeaderSocialSlot, ReplacedByMenuSocial } from "./MenuHeaderIconRail.jsx";
 import { Link } from "react-router-dom";
 import ShareButton from "../share/ShareButton.jsx";
@@ -315,6 +316,7 @@ export default function TakeoutMenuTemplate(ctx) {
               >
                 {title}
               </div>
+              <SectionNote section={sec} />
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 {items.map((it, iIdx) => (
                   <PublicMenuItemCard

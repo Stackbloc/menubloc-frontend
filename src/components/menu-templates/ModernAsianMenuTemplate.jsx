@@ -1,3 +1,4 @@
+import SectionNote from "./SectionNote.jsx";
 import { MenuHeaderSocialSlot, ReplacedByMenuSocial } from "./MenuHeaderIconRail.jsx";
 import { Link } from "react-router-dom";
 import ShareButton from "../share/ShareButton.jsx";
@@ -161,6 +162,7 @@ export default function ModernAsianMenuTemplate(ctx) {
                       </h2>
                       <div style={{ height: 1, flex: 1, background: "rgba(201,163,91,0.34)" }} />
                     </div>
+                    <SectionNote section={section} align="center" />
                     <div style={{ display: "grid", gap: 4 }}>
                       {items.map((it, iIdx) => (
                         <PublicMenuItemCard

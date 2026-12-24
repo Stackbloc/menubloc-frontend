@@ -1,3 +1,4 @@
+import SectionNote from "./SectionNote.jsx";
 import { MenuHeaderSocialSlot, ReplacedByMenuSocial } from "./MenuHeaderIconRail.jsx";
 import { Link } from "react-router-dom";
 import GoogleMapsPinIcon from "./GoogleMapsPinIcon.jsx";
@@ -186,6 +187,7 @@ export default function DarkPremiumMenuTemplate(ctx) {
                   </h2>
                   <div style={{ height: 1, flex: 1, background: "rgba(182,139,69,0.35)" }} />
                 </div>
+                <SectionNote section={section} align="center" />
                 {showSectionImages && sectionImage ? (
                   <div
                     aria-hidden="true"

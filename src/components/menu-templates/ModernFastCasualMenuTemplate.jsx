@@ -1,3 +1,4 @@
+import SectionNote from "./SectionNote.jsx";
 import { Link } from "react-router-dom";
 import ShareButton from "../share/ShareButton.jsx";
 import PublicMenuItemCard from "./PublicMenuItemCard.jsx";
@@ -171,6 +172,7 @@ export default function ModernFastCasualMenuTemplate(ctx) {
                 <h2 style={{ margin: "0 0 10px", color: "#111827", fontSize: 24, lineHeight: 1.15, fontWeight: 950 }}>
                   {title}
                 </h2>
+                <SectionNote section={section} />
                 <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "repeat(2, minmax(0, 1fr))", gap: 12 }}>
                   {items.map((it, iIdx) => (
                     <PublicMenuItemCard

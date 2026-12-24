@@ -1,3 +1,4 @@
+import SectionNote from "./SectionNote.jsx";
 import { MenuHeaderSocialSlot, ReplacedByMenuSocial } from "./MenuHeaderIconRail.jsx";
 import { Link } from "react-router-dom";
 import GoogleMapsPinIcon from "./GoogleMapsPinIcon.jsx";
@@ -390,6 +391,7 @@ export default function PremiumBistroMenuTemplate(ctx) {
               return (
                 <div key={String(section?.id ?? `${title}-${sIdx}`)} id={`premium-bistro-section-${sIdx}`}>
                   <SectionHeading title={title} accent={accent} isMobile={isMobile} />
+                  <SectionNote section={section} align="center" />
                   <div style={{ display: "flex", flexDirection: "column" }}>
                     {items.map((it, iIdx) => (
                       <PublicMenuItemCard
