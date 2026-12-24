@@ -541,15 +541,6 @@ export default function CrmLeadList({ mode = "leads" }) {
                   </FilterLink>
                 ),
               },
-              {
-                key: "subscription_plan",
-                label: "Plan",
-                render: (row) => {
-                  const plan = row.subscription_plan || row.subscription_plan_code;
-                  if (!plan) return "—";
-                  return <FilterLink to="/crm/subscriptions">{plan}</FilterLink>;
-                },
-              },
             ]}
           />
         )}

@@ -191,7 +191,7 @@ test("food truck onboarding skips worksheet, merchant, and delivery until panel"
   assert.equal(resolveFoodTruckOnboardingRoute({
     ...base,
     completed_step_keys: [...base.completed_step_keys, "menu_uploaded"],
-  }), "/operator/subscription?onboarding=food_truck");
+  }), "/foodtruck/onboarding/details?activated=1");
   assert.equal(resolveFoodTruckOnboardingRoute({
     ...base,
     subscription_active: true,

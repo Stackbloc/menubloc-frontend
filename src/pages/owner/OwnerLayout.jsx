@@ -100,8 +100,6 @@ const NAV_SECTIONS_STATIC = [
     items: [
       { to: "/owner/restaurants", label: "Restaurant Intelligence" },
       { to: "/owner/search/meal-time", label: "Right now meals" },
-      { to: "/owner/revenue", label: "Revenue" },
-      { to: "/owner/subscription-designer", label: "Subscription Designer" },
       { to: "/owner/market-expansion", label: "Market Expansion" },
       { to: "/owner/qr-stickers", label: "QR Stickers" },
       { to: "/owner/feed-invite-qr", label: "Feed Invite QR" },

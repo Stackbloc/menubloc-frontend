@@ -480,7 +480,7 @@ export default function MenuDesignSelectPage() {
       <div style={s.subheading}>
         {isPro
           ? "Beautiful menu design powered by Adobe. Pick a style that fits your restaurant and continue into upload."
-          : "Your plan includes the Clean Classic design. Upgrade to Pro to unlock all styles including Adobe-powered designs."}
+          : "Your account includes the Clean Classic design."}
       </div>
 
       <div style={s.grid}>

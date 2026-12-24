@@ -39,10 +39,6 @@ function testSettingsAccountFields() {
   const src = read("src/pages/operator/OperatorMyAccount.jsx");
   assert.match(src, /Account type/);
   assert.match(src, /Account opened/);
-  assert.match(src, /Next billing date/);
-  assert.match(src, /Change account type/);
-  assert.match(src, /Cancel/);
-  assert.match(src, /cancelPlatformSubscription/);
 }
 
 function testMarketplaceNav() {

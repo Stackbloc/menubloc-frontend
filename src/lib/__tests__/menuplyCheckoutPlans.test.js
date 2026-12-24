@@ -215,34 +215,6 @@ describe("source contracts for active selectors", () => {
     return fs.readFileSync(path.resolve(here, relativeFromLibTest), "utf8");
   }
 
-  it("OperatorSubscription source does not submit pro_* for new checkout", async () => {
-    const file = await readSource("../../pages/operator/OperatorSubscription.jsx");
-    expect(file).not.toMatch(/handleStripeCheckout\(\s*["']pro_monthly["']/);
-    expect(file).not.toMatch(/handleStripeCheckout\(\s*["']pro_annual["']/);
-    expect(file).toMatch(/starter_monthly/);
-    expect(file).toMatch(/starter_annual/);
-    expect(file).toMatch(/founders_monthly/);
-    expect(file).toMatch(/founders_annual/);
-    expect(file).toMatch(/FOOD_TRUCK_ANNUAL_PLAN_CODE/);
-    expect(file).toMatch(/CHECKOUT_PRICE_LABELS/);
-    expect(file).toMatch(/buildOperatorStripeCheckoutBody/);
-    expect(file).toMatch(/isPaidSubscriptionConfirmed/);
-    expect(file).not.toMatch(/\$299/);
-  });
-
-  it("SubscriptionSelect free path skips Stripe and Founder's shows $319", async () => {
-    const file = await readSource("../../pages/SubscriptionSelect.jsx");
-    expect(file).toMatch(/choosePublished/);
-    expect(file).toMatch(/FREE_PLAN_CODE/);
-    expect(file).toMatch(/buildOwnerStripeCheckoutBody/);
-    expect(file).toMatch(/isFreePlanCode\(planCode\)/);
-    expect(file).toMatch(/CHECKOUT_PRICE_LABELS\.founders_annual/);
-    expect(file).not.toMatch(/\$299\/year/);
-    expect(file).not.toMatch(/returnedPlanCode === "pro_annual"/);
-    expect(file).toMatch(/Payment received/);
-    expect(file).not.toMatch(/Plan confirmed/);
-  });
-
   it("Food truck annual plan is remembered from unified RestaurantSignup path", async () => {
     const file = await readSource("../../pages/RestaurantSignup.jsx");
     expect(file).toMatch(/rememberIntendedCheckoutPlanCode\(FOOD_TRUCK_ANNUAL_PLAN_CODE\)/);

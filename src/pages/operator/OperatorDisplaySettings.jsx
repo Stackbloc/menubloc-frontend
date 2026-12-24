@@ -167,23 +167,8 @@ export default function OperatorDisplaySettings() {
             Menu updates appear automatically — no reprinting, no extra software.
           </p>
           <p style={{ margin: "0 0 24px", fontSize: 14, color: "#8a9ab0", lineHeight: 1.6 }}>
-            Available on the Pro plan.
+            Not available for this account.
           </p>
-          <a
-            href="/operator/subscription"
-            style={{
-              display: "inline-block",
-              background: "#1F4E3D",
-              color: "#fff",
-              borderRadius: 10,
-              padding: "11px 24px",
-              fontSize: 14,
-              fontWeight: 700,
-              textDecoration: "none",
-            }}
-          >
-            Upgrade to Pro →
-          </a>
         </div>
       </OperatorLayout>
     );

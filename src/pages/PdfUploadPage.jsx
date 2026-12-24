@@ -607,7 +607,7 @@ export default function PdfUploadPage() {
         stage_id: "menu_uploaded",
         status: "completed",
         append_completed_key: "menu_uploaded",
-        current_step_key: "subscription_active",
+        current_step_key: "onboarding_complete",
         extra: {
           onboarding_kind: "food_truck",
           menu_id: publicMenuId,
@@ -617,7 +617,7 @@ export default function PdfUploadPage() {
         .catch(() => {})
         .finally(() => {
           setTimeout(() => {
-            nav("/operator/subscription?onboarding=food_truck", { replace: true });
+            nav("/foodtruck/onboarding/details?activated=1", { replace: true });
           }, 1200);
         });
       return;
@@ -1052,8 +1052,8 @@ export default function PdfUploadPage() {
                 <br />
                 While we prepare your menu, let's finish setting up your Food Truck account.
               </p>
-              <Link to="/operator/subscription?onboarding=food_truck" style={s.profileLink}>
-                Continue to plan selection
+              <Link to="/foodtruck/onboarding/details?activated=1" style={s.profileLink}>
+                Continue
               </Link>
             </div>
           </div>

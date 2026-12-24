@@ -5,7 +5,6 @@ import { useCrm } from "../../context/CrmContext.jsx";
 
 const NAV = [
   { to: "/crm", label: "Dashboard" },
-  { to: "/crm/subscriptions", label: "Subscriptions" },
   { to: "/crm/commissions", label: "Commissions" },
   { to: "/crm/orders", label: "Orders" },
   { to: "/crm/leads", label: "Leads" },
