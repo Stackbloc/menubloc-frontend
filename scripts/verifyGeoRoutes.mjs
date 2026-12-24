@@ -31,9 +31,9 @@ async function checkEndpoint(url, label) {
 
 async function preflightCheck() {
   try {
-    await checkEndpoint("http://127.0.0.1:3001/health", "Backend");
+    await checkEndpoint(`${backendBaseUrl}/health`, "Backend");
   } catch (err) {
-    console.error("❌ Backend not running on :3001");
+    console.error(`❌ Backend not reachable at ${backendBaseUrl}`);
     console.error(err.message);
     process.exit(1);
   }
