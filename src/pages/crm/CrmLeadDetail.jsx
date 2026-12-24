@@ -285,13 +285,10 @@ export default function CrmLeadDetail() {
               <div style={overviewGridStyle}>
                 <Field label="Restaurant ID" value={lead.restaurant_id} />
                 <Field label="Claim status" value={<Badge type="account" value={lead.claim_status} />} />
-                <Field label="Subscription" value={<Badge type="account" value={lead.subscription_status} />} />
-                <Field label="Plan" value={fieldValue(lead.subscription_plan)} />
                 <Field label="Onboarding" value={<Badge type="account" value={lead.onboarding_status} />} />
                 <Field label="Signup started" value={formatDateTime(lead.signup_started_at)} />
                 <Field label="First menu upload" value={formatDateTime(lead.first_menu_upload_at)} />
                 <Field label="Profile published" value={formatDateTime(lead.profile_published_at)} />
-                <Field label="Paid subscriber" value={formatDateTime(lead.paid_subscriber_at)} />
                 <Field label="Menus" value={`${lead.menu_count || 0} menus / ${lead.menu_item_count || 0} items`} />
                 <Field label="Recent activity" value={fieldValue(lead.recent_activity_count)} />
                 <Field label="Open tasks" value={fieldValue(lead.open_task_count)} />

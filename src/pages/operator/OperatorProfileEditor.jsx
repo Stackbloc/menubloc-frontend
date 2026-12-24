@@ -82,8 +82,7 @@ function LockedField({ benefitName }) {
     }}>
       <span style={{ fontSize: 14 }}>🔒</span>
       <span>
-        <strong>{benefitName}</strong> is not included in your current plan.{" "}
-        <a href="/operator/subscription" style={{ color: "#1F4E3D", fontWeight: 700 }}>Upgrade →</a>
+        <strong>{benefitName}</strong> is not available for this account.
       </span>
     </div>
   );

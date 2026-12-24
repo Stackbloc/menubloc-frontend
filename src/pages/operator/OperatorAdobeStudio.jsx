@@ -359,8 +359,7 @@ export default function OperatorAdobeStudio() {
           </h2>
           <p style={{ margin: 0, color: "#5b6675", lineHeight: 1.6 }}>
             Non-Pro operators do not see this workspace in navigation, and direct API access is blocked with
-            backend `403` responses. Upgrade to Pro to unlock the 10 preset layouts, printable Adobe PDF export,
-            menu variant generation, and Instagram asset workflows.
+            backend `403` responses.
           </p>
         </div>
       </OperatorLayout>

@@ -1,8 +1,7 @@
 /**
- * Contract: SubscriptionSelect /restaurant/subscription is invitation economics,
- * not a Standard/Pro/Founder's onboarding pitch. FREE_PLAN_CODE preserved.
- * Optional Paid Upgrades UI removed; Stripe checkout wiring kept for intended paid plans.
- * Cold /pricing redirects to invitation signup in App.jsx.
+ * Contract: paid restaurant plans are retired (Andre, 2026-12-23).
+ * /restaurant/subscription is a pass-through that records the free account;
+ * no screen offers, prices or starts a paid restaurant plan.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -12,47 +11,28 @@ import test from "node:test";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, "..");
+const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
 
-function read(rel) {
-  return fs.readFileSync(path.join(root, rel), "utf8");
-}
-
-test("SubscriptionSelect free path is Menuply invitation, not Standard pitch", () => {
+test("signup plan step records the free account and offers nothing to buy", () => {
   const src = read("src/pages/SubscriptionSelect.jsx");
   assert.match(src, /FREE_PLAN_CODE/);
-  assert.match(src, /choosePublished/);
-  assert.match(src, /6% commission\. No subscription fee\./);
-  assert.match(src, /Continue with Menuply/);
-  assert.match(src, /\[FREE_PLAN_CODE\]:\s*"Menuply"/);
-  assert.doesNotMatch(src, /Optional paid upgrades/i);
-  assert.doesNotMatch(src, /Show Pro and Founder/);
-  assert.doesNotMatch(src, /Choose Standard/);
-  assert.doesNotMatch(src, /Select Standard/);
-  assert.doesNotMatch(src, /Continue with Standard/);
-  assert.doesNotMatch(src, /Built for Better Value/);
-  assert.doesNotMatch(src, /PlanComparisonTable/);
-  assert.doesNotMatch(src, /title:\s*"Standard"/);
-  assert.doesNotMatch(src, /\[FREE_PLAN_CODE\]:\s*"Standard"/);
+  assert.doesNotMatch(src, /checkout-session|CHECKOUT_PRICE_LABELS|founders|\$\d/i);
 });
 
-test("Cold /pricing redirects to restaurant signup invitation", () => {
-  const src = read("src/App.jsx");
-  assert.match(
-    src,
-    /path="\/pricing"[^>]*element=\{crmHost \? <HostRouteRedirect to="\/crm" \/> : <Navigate to="\/restaurant\/signup" replace \/>\}/
-  );
-  assert.match(
-    src,
-    /path="\/restaurant\/subscription"[^>]*element=\{crmHost \? <HostRouteRedirect to="\/crm" \/> : <SubscriptionSelect \/>\}/
-  );
-});
-
-test("Paid Stripe checkout wiring remains on SubscriptionSelect", () => {
-  const src = read("src/pages/SubscriptionSelect.jsx");
-  assert.match(src, /buildOwnerStripeCheckoutBody/);
-  assert.match(src, /isFreePlanCode\(planCode\)/);
-  assert.match(src, /handlePro/);
-  assert.match(src, /handleFounder/);
-  assert.match(src, /CHECKOUT_PRICE_LABELS\.founders_annual/);
-  assert.match(src, /\/owner\/subscription\/checkout-session/);
+test("subscription screens and links are gone", () => {
+  const app = read("src/App.jsx");
+  assert.doesNotMatch(app, /path="\/(operator\/subscription|owner\/revenue|owner\/subscription-designer|crm\/subscriptions|restaurant\/subscription-terms)/);
+  assert.match(app, /path="\/restaurant\/subscription"/);
+  for (const rel of [
+    "src/pages/owner/OwnerLayout.jsx",
+    "src/pages/crm/CrmLayout.jsx",
+    "src/pages/operator/OperatorMyAccount.jsx",
+    "src/pages/operator/OperatorMenuEditor.jsx",
+    "src/pages/operator/OperatorProfileEditor.jsx",
+    "src/pages/operator/OperatorDisplaySettings.jsx",
+    "src/pages/PdfUploadPage.jsx",
+    "src/lib/foodTruckOnboarding.js",
+  ]) {
+    assert.doesNotMatch(read(rel), /["'`]\/(operator\/subscription|owner\/subscription-designer|crm\/subscriptions)/, rel);
+  }
 });

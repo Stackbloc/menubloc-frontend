@@ -15,9 +15,9 @@
 set -euo pipefail
 
 HOST="${1:-https://menuply.com}"
-# Locked tip 2026-12-22: menubloc-frontend-bo46srrbw-menuply.vercel.app / index-DRIOxuXq.js (FE fa601425;BE c1171b0c;Circles website follows the app design (Andre 2026-12-21, CPD as exception for the unchanged known failures))
-LOCKED_BUNDLE="index-DRIOxuXq.js"
-LOCKED_DEPLOY="menubloc-frontend-bo46srrbw-menuply.vercel.app"
+# Locked tip 2026-12-24: menubloc-frontend-4yxh4wd26-menuply.vercel.app / index-Ds__bkuC.js (FE a18095a4;BE da10430f;Retire restaurant paid subscriptions (CPD as exception))
+LOCKED_BUNDLE="index-Ds__bkuC.js"
+LOCKED_DEPLOY="menubloc-frontend-4yxh4wd26-menuply.vercel.app"
 
 DEPLOYMENT="${TIP_GATE_DEPLOYMENT:-}"
 # fetch <path> <curl args…> — live host by default, a specific deployment in pre-promotion mode
@@ -48,7 +48,6 @@ fetch "/assets/${bundle}" -sSL -m 45 -o "$js" || true
 
 count() { grep -o "$1" "$js" 2>/dev/null | wc -l | tr -d ' ' || true; }
 
-sd=$(count 'subscription-designer')
 coming=$(count 'Coming Soon')
 qr=$(count 'qr-kits/order')
 view=$(count 'restaurant-profile-view-menu')
@@ -64,7 +63,6 @@ echo "host=${HOST}"
 echo "bundle=${bundle}"
 echo "locked_bundle=${LOCKED_BUNDLE}"
 echo "locked_deploy=${LOCKED_DEPLOY}"
-echo "subscription-designer=${sd}"
 echo "Coming_Soon=${coming}"
 echo "qr-kits/order=${qr}"
 echo "restaurant-profile-view-menu=${view}"
@@ -78,7 +76,6 @@ content_fail=0
 [[ "$bundle" != "$LOCKED_BUNDLE" ]] && bundle_mismatch=1
 
 mark_content() { echo "$1"; content_fail=1; }
-[[ "$sd" -ge 20 ]] || mark_content "FAIL: subscription-designer FE markers missing"
 [[ "$coming" -ge 1 ]] || mark_content "FAIL: Marketplace Coming Soon missing"
 [[ "$qr" -ge 1 ]] || mark_content "FAIL: qr-kits/order missing"
 [[ "$view" -ge 1 ]] || mark_content "FAIL: restaurant-profile-view-menu missing"

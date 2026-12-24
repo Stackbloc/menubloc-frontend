@@ -76,6 +76,7 @@ const NAV_SECTIONS_STATIC = [
       { to: "/owner", label: "Dashboard", end: true },
       { to: "/owner/analytics", label: "Analytics" },
       { to: "/owner/diners", label: "Diner accounts" },
+      { to: "/owner/connects-live", label: "Connects Live" },
       { to: "/owner/videos", label: "Clip Manager" },
       { to: "/owner/phms", label: "Platform Health" },
       { to: "/owner/menu-pipeline", label: "Menu Pipeline" },
@@ -100,8 +101,6 @@ const NAV_SECTIONS_STATIC = [
     items: [
       { to: "/owner/restaurants", label: "Restaurant Intelligence" },
       { to: "/owner/search/meal-time", label: "Right now meals" },
-      { to: "/owner/revenue", label: "Revenue" },
-      { to: "/owner/subscription-designer", label: "Subscription Designer" },
       { to: "/owner/market-expansion", label: "Market Expansion" },
       { to: "/owner/qr-stickers", label: "QR Stickers" },
       { to: "/owner/feed-invite-qr", label: "Feed Invite QR" },

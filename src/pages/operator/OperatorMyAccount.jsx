@@ -12,7 +12,6 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import OperatorLayout from "./OperatorLayout.jsx";
 import { useOperator } from "../../context/OperatorContext.jsx";
 import * as api from "../../lib/operatorApi.js";
-import { getSubscriptionStatusLabel, formatMoney } from "../../components/payments/paymentHelpers.js";
 import PrimaryQrCard from "../../components/qr/PrimaryQrCard.jsx";
 import OperatorDeliveryPortalPanel from "./OperatorDeliveryPortalPanel.jsx";
 import MenuplyRestaurantIdBadge from "../../components/restaurant/MenuplyRestaurantIdBadge.jsx";
@@ -62,18 +61,6 @@ export function myAccountHref(tabId, settingsPanelId = "account") {
   return `/operator/my-account?tab=${encodeURIComponent(tab === "profile_redirect" || tab === "menu_redirect" ? "settings" : tab)}`;
 }
 
-function getPlanTier(planCode) {
-  if (!planCode) return "published";
-  if (planCode === "published_free" || planCode === "verified") return "published";
-  if (planCode === "founders_annual" || planCode === "founders_monthly") return "founders";
-  if (planCode?.startsWith("starter")) return "pro";
-  if (planCode?.startsWith("pro")) return "pro";
-  if (planCode === "foodtruck_verified_annual" || planCode === "food_truck_annual") {
-    return "food_truck";
-  }
-  return "published";
-}
-
 function getPlanDisplayName(planCode) {
   // Internal free entitlement may be Standard — customer-facing name is Menuply only.
   if (!planCode || planCode === "verified" || planCode === "published_free" || planCode === "standard" || planCode === "standard_free") {
@@ -117,34 +104,6 @@ function Row({ label, value, last }) {
       <span style={{ fontSize: 13, color: "#78716c", fontWeight: 500 }}>{label}</span>
       <span style={{ fontSize: 13, color: "#0f1720", fontWeight: 650, textAlign: "right" }}>{value}</span>
     </div>
-  );
-}
-
-function StatusBadge({ status }) {
-  const normalized = String(status || "").toLowerCase();
-  const colors = {
-    active: { bg: "#f0faf6", color: "#1F4E3D" },
-    trialing: { bg: "#f0f7ff", color: "#1e40af" },
-    past_due: { bg: "#fff7ed", color: "#92400e" },
-    canceling: { bg: "#fef3c7", color: "#92400e" },
-    cancelled: { bg: "#f3f4f6", color: "#6b7280" },
-    canceled: { bg: "#f3f4f6", color: "#6b7280" },
-  };
-  const style = colors[normalized] || { bg: "#f3f4f6", color: "#6b7280" };
-  return (
-    <span
-      style={{
-        background: style.bg,
-        color: style.color,
-        fontWeight: 700,
-        fontSize: 12,
-        padding: "3px 10px",
-        borderRadius: 20,
-        display: "inline-block",
-      }}
-    >
-      {getSubscriptionStatusLabel(status) || status || "—"}
-    </span>
   );
 }
 
@@ -374,15 +333,11 @@ export default function OperatorMyAccount() {
   }
 
   const [subscription, setSubscription] = useState(null);
-  const [billingOverview, setBillingOverview] = useState(null);
   const [primaryQr, setPrimaryQr] = useState(null);
   const [accountOpenedAt, setAccountOpenedAt] = useState(null);
   const [menuplyPublicId, setMenuplyPublicId] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [cancelConfirm, setCancelConfirm] = useState(false);
-  const [cancelBusy, setCancelBusy] = useState(false);
-  const [cancelMessage, setCancelMessage] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
@@ -394,14 +349,12 @@ export default function OperatorMyAccount() {
     setLoading(true);
     setError("");
     try {
-      const [subData, billingData, qrData, profileData] = await Promise.allSettled([
+      const [subData, qrData, profileData] = await Promise.allSettled([
         api.getPlatformSubscriptionStatus(rid),
-        api.getBillingOverview(rid),
         api.getPrimaryQr(rid),
         api.getProfile(rid),
       ]);
       setSubscription(subData.status === "fulfilled" ? subData.value : null);
-      setBillingOverview(billingData.status === "fulfilled" ? billingData.value : null);
       setPrimaryQr(qrData.status === "fulfilled" ? qrData.value?.qr || null : null);
       const profile = profileData.status === "fulfilled" ? profileData.value?.profile : null;
       setAccountOpenedAt(profile?.created_at || selectedRestaurant?.created_at || null);
@@ -417,7 +370,6 @@ export default function OperatorMyAccount() {
       loadAccountData(selectedRestaurant.id);
     } else {
       setSubscription(null);
-      setBillingOverview(null);
       setPrimaryQr(null);
       setAccountOpenedAt(null);
       setMenuplyPublicId("");
@@ -462,7 +414,6 @@ export default function OperatorMyAccount() {
   const planCode = subscription?.plan_code || contextSubscription?.plan_slug || null;
   const planDisplayOverride =
     !subscription?.plan_code && contextSubscription?.plan_name ? contextSubscription.plan_name : null;
-  const tier = getPlanTier(planCode);
   const marketplaceCommissionLabel = getMarketplaceCommissionDisclosure(
     subscription?.commission_rate_bps != null
       ? {
@@ -472,33 +423,6 @@ export default function OperatorMyAccount() {
         }
       : planCode || FREE_PLAN_CODE
   );
-  const isFreeTier = tier === "published";
-  const normalizedStatus = String(subscription?.status || "").toLowerCase();
-
-  const canCancel =
-    Boolean(subscription?.stripe_subscription_id && subscription?.current_period_end) &&
-    ["active", "trialing", "past_due"].includes(normalizedStatus) &&
-    !subscription?.cancel_at_period_end;
-
-  const nextBillingDate = isFreeTier
-    ? "—"
-    : formatLongDate(subscription?.current_period_end);
-
-  async function handleCancel() {
-    if (!selectedRestaurant?.id) return;
-    setCancelBusy(true);
-    try {
-      await api.cancelPlatformSubscription({ restaurantId: selectedRestaurant.id, atPeriodEnd: true });
-      setCancelMessage("Cancellation scheduled. Your plan remains active until the end of the billing period.");
-      setCancelConfirm(false);
-      await loadAccountData(selectedRestaurant.id);
-    } catch {
-      setCancelMessage("Unable to process cancellation. Please try again.");
-    } finally {
-      setCancelBusy(false);
-    }
-  }
-
   async function handleChangePassword() {
     setPasswordError("");
     setPasswordMessage("");
@@ -582,119 +506,7 @@ export default function OperatorMyAccount() {
                       </div>
                     }
                   />
-                  <Row label="Account opened" value={formatLongDate(accountOpenedAt)} />
-                  <Row
-                    label="Status"
-                    value={
-                      <StatusBadge
-                        status={
-                          subscription?.status ||
-                          contextSubscription?.status ||
-                          (isFreeTier ? "active" : null)
-                        }
-                      />
-                    }
-                  />
-                  <Row label="Next billing date" value={nextBillingDate} last={!billingOverview} />
-
-                  {billingOverview ? (
-                    <>
-                      {billingOverview.subscription?.subscription_fee_amount_cents != null ? (
-                        <Row
-                          label="Subscription fee"
-                          value={formatMoney(billingOverview.subscription.subscription_fee_amount_cents)}
-                        />
-                      ) : null}
-                      {billingOverview.payment_method?.present ? (
-                        <Row
-                          label="Payment method"
-                          value={
-                            billingOverview.payment_method.brand
-                              ? `${billingOverview.payment_method.brand.charAt(0).toUpperCase()}${billingOverview.payment_method.brand.slice(1)} ···· ${billingOverview.payment_method.last4}`
-                              : "On file"
-                          }
-                          last
-                        />
-                      ) : (
-                        <div style={{ height: 0 }} />
-                      )}
-                    </>
-                  ) : null}
-
-                  {!isFreeTier && subscription?.cancel_at_period_end && !cancelMessage ? (
-                    <p style={{ margin: "12px 0 0", fontSize: 13, color: "#92400e" }}>
-                      Your plan will not renew. Access continues until {nextBillingDate}.
-                    </p>
-                  ) : null}
-                  {cancelMessage ? (
-                    <p style={{ margin: "12px 0 0", fontSize: 13, color: "#1F4E3D" }}>{cancelMessage}</p>
-                  ) : null}
-
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 16 }}>
-                    <button
-                      type="button"
-                      onClick={() => navigate("/operator/subscription")}
-                      style={BTN_PRIMARY}
-                    >
-                      Change account type
-                    </button>
-                    {canCancel && !cancelConfirm ? (
-                      <button
-                        type="button"
-                        onClick={() => setCancelConfirm(true)}
-                        style={{
-                          background: "none",
-                          color: "#78716c",
-                          border: "none",
-                          padding: "10px 8px",
-                          fontSize: 13,
-                          fontWeight: 600,
-                          cursor: "pointer",
-                          fontFamily: "inherit",
-                        }}
-                      >
-                        Cancel
-                      </button>
-                    ) : null}
-                  </div>
-
-                  {cancelConfirm ? (
-                    <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid #f0f4f8" }}>
-                      <p style={{ margin: "0 0 12px", fontSize: 13, color: "#374151", lineHeight: 1.5 }}>
-                        Your Menuply access stays active until <strong>{nextBillingDate}</strong>, then
-                        continues with no subscription fee.
-                      </p>
-                      <div style={{ display: "flex", gap: 10 }}>
-                        <button
-                          type="button"
-                          onClick={handleCancel}
-                          disabled={cancelBusy}
-                          style={{
-                            background: "#7f1d1d",
-                            color: "#fff",
-                            border: "none",
-                            borderRadius: 8,
-                            padding: "9px 14px",
-                            fontSize: 13,
-                            fontWeight: 700,
-                            cursor: cancelBusy ? "default" : "pointer",
-                            opacity: cancelBusy ? 0.7 : 1,
-                            fontFamily: "inherit",
-                          }}
-                        >
-                          {cancelBusy ? "Processing…" : "Confirm cancellation"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setCancelConfirm(false)}
-                          disabled={cancelBusy}
-                          style={BTN_SECONDARY}
-                        >
-                          Keep plan
-                        </button>
-                      </div>
-                    </div>
-                  ) : null}
+                  <Row label="Account opened" value={formatLongDate(accountOpenedAt)} last />
                 </>
               )}
             </SectionCard>

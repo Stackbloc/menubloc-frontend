@@ -207,6 +207,7 @@ const OPERATOR_PAGE_TITLE_KEYS = {
   "Intent-Based Offers": "operator.nav.bidFree",
   "Adobe Studio": "operator.nav.adobeStudio",
   "Menu Studio": "operator.nav.menuStudio",
+  "Photo Import": "operator.nav.photoImport",
   "Brand Settings": "operator.nav.brandSettings",
   "Merchant Account": "operator.nav.merchantAccount",
 };
@@ -469,6 +470,11 @@ export default function OperatorLayout({ title, children }) {
         to: "/operator/menulab",
         label: t("operator.nav.menuLab", "Menu Lab"),
         icon: "▦",
+      },
+      {
+        to: "/operator/photo-import",
+        label: t("operator.nav.photoImport", "Photo Import"),
+        icon: "▣",
       },
     ];
     if (showAdobe) {

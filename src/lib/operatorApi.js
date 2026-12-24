@@ -80,7 +80,7 @@ export const changeOperatorPassword = (currentPassword, newPassword) =>
 export const getSubscription = () => get("/operator/subscription");
 export const getPlans = () => get("/operator/subscription/plans");
 export const upgradeSubscription = (body) => post("/operator/subscription/upgrade", body);
-export const getBillingOverview = (rid) => get(`/operator/restaurants/${rid}/billing/overview`);
+export const getBillingOverview = (rid) => get(`/operator/restaurants/${rid}/billing`);
 export const openBillingPortal = async (rid, body = {}) => {
   const result = await post(`/operator/restaurants/${rid}/billing/portal`, body);
   if (result?.portal_url && typeof window !== "undefined") {
@@ -88,9 +88,6 @@ export const openBillingPortal = async (rid, body = {}) => {
   }
   return result;
 };
-export const syncAdobeUsageCharge = (rid) => post(`/operator/restaurants/${rid}/billing/usage/adobe/sync`, {});
-export const createUsageInvoice = (rid, usageChargeId) =>
-  post(`/operator/restaurants/${rid}/billing/usage/${usageChargeId}/invoice`, {});
 
 // ── Restaurant: Adobe Design / Export ─────────────────────────────────────
 export const getAdobeDesignConfig = (rid) =>
@@ -785,8 +782,6 @@ export const getMenuOutputs = (rid) =>
   get(`/operator/restaurants/${rid}/outputs`);
 export const createMenuOutput = (rid, body) =>
   post(`/operator/restaurants/${rid}/outputs`, body);
-export const getMenuOutput = (rid, oid) =>
-  get(`/operator/restaurants/${rid}/outputs/${oid}`);
 export const triggerMenuOutputExport = (rid, oid) =>
   post(`/operator/restaurants/${rid}/outputs/${oid}/export`, {});
 export const deleteMenuOutput = (rid, oid) =>
@@ -824,6 +819,25 @@ export const uploadMenuItemPhoto = (itemId, file, { isPrimary = true } = {}) => 
   if (isPrimary) formData.append("is_primary", "true");
   return reqForm(`/operator/menu-items/${itemId}/photo`, formData);
 };
+// ── Photo Import (same importer as the owner Photo Bot; restaurant-scoped) ──
+const photoImportPath = (rid, action) => `/operator/restaurants/${encodeURIComponent(rid)}/photo-import/${action}`;
+/** Read-only: fetch source photos and suggested matches. body = { url }. */
+export const previewPhotoImport = (rid, body) => post(photoImportPath(rid, "preview"), body);
+/** Import approved pairs: body = { url, selections: [{ image_id, menu_item_id }] }. */
+export const applyPhotoImport = (rid, body) => post(photoImportPath(rid, "apply"), body);
+/** Read-only: match uploaded photo file names. body = { filenames: [...] }. */
+export const previewPhotoImportUpload = (rid, body) => post(photoImportPath(rid, "upload-preview"), body);
+/** Read-only: match the Photo Bot bookmark's list. body = { page_url, items }. */
+export const previewPhotoImportHelper = (rid, body) => post(photoImportPath(rid, "helper-preview"), body);
+/** Import approved pairs from the bookmark's list: body = { page_url, items, selections }. */
+export const applyPhotoImportHelper = (rid, body) => post(photoImportPath(rid, "helper-apply"), body);
+/** Import uploaded files: files = File[], selections = [{ image_id: <file name>, menu_item_id }]. */
+export function applyPhotoImportUpload(rid, files, selections) {
+  const fd = new FormData();
+  for (const file of files) fd.append("photos", file, file.name);
+  fd.append("selections", JSON.stringify(selections));
+  return reqForm(photoImportPath(rid, "upload-apply"), fd);
+}
 export const patchMenuItemPhoto = (photoId, body) =>
   patch(`/operator/menu-item-photos/${photoId}`, body);
 export const deleteMenuItemPhoto = (photoId) =>

@@ -166,7 +166,6 @@ test("profile and social tabs link to dedicated What I Ate page", () => {
   assert.match(section, /Show my food diary to Connections and on tagged restaurant profiles/);
   assert.match(section, /layout === "page"/);
   assert.match(section, /what-i-ate-page-grid/);
-  assert.match(section, /suggestWhatIAteTodayMenuItems/);
   assert.match(app, /\/account\/what-i-ate/);
   assert.match(app, /\/account\/connections\/:peerId\/what-i-ate/);
   assert.match(api, /\/api\/consumer\/what-i-ate-today\/suggestions/);

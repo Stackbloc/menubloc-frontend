@@ -15,10 +15,10 @@ export const HELPER_READY_MESSAGE = "menuply-photo-bot-ready";
 export const HELPER_ITEMS_MESSAGE = "menuply-photo-bot-items";
 
 /* Runs on the restaurant's page. Must stay self-contained (it is serialized). */
-function menuplyPhotoGrabber(origin, readyType, itemsType) {
+function menuplyPhotoGrabber(origin, readyType, itemsType, helperPath) {
   var startY = window.scrollY;
   var pageUrl = location.href;
-  var win = window.open(origin + "/owner/photo-bot?helper=1", "menuply-photo-bot");
+  var win = window.open(origin + helperPath + "?helper=1", "menuply-photo-bot");
   if (!win) {
     alert("Allow pop-ups for this page, then click the Menuply Photo Bot bookmark again.");
     return;
@@ -117,8 +117,8 @@ function menuplyPhotoGrabber(origin, readyType, itemsType) {
 }
 
 /** The bookmark's href for this Menuply origin (https://menuply.com, or localhost when testing). */
-export function buildPhotoBotBookmarklet(origin) {
-  const args = [origin, HELPER_READY_MESSAGE, HELPER_ITEMS_MESSAGE].map((a) => JSON.stringify(a)).join(",");
+export function buildPhotoBotBookmarklet(origin, helperPath = "/owner/photo-bot") {
+  const args = [origin, HELPER_READY_MESSAGE, HELPER_ITEMS_MESSAGE, helperPath].map((a) => JSON.stringify(a)).join(",");
   // Encoded so characters like "#" and "%" survive as a URL.
   return `javascript:${encodeURIComponent(`(${menuplyPhotoGrabber.toString()})(${args});void 0`)}`;
 }

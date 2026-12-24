@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useLanguage } from "../../context/LanguageContext.jsx";
 import { Link } from "react-router-dom";
-import { getCrmOrders, getCrmBilling, getCrmSubscriptions } from "../../lib/crmApi.js";
+import { getCrmOrders, } from "../../lib/crmApi.js";
 import {
   Badge,
   CrmCard,
@@ -15,23 +15,11 @@ function fmt(cents) {
   return `$${(Number(cents || 0) / 100).toFixed(2)}`;
 }
 
-function fmtDate(value) {
-  if (!value) return "—";
-  return new Date(value).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
-}
-
 function fmtDateTime(value) {
   if (!value) return "—";
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString();
 }
-
-const BILLING_STATUS_COLORS = {
-  paid:    { bg: "#e8f3ef", color: "#173f35" },
-  pending: { bg: "#fffbe6", color: "#92400e" },
-  failed:  { bg: "#fef2f2", color: "#991b1b" },
-  refunded:{ bg: "#f1f5f9", color: "#64748b" },
-};
 
 function Tab({ label, active, onClick, count }) {
   return (
@@ -60,90 +48,6 @@ function Tab({ label, active, onClick, count }) {
         </span>
       )}
     </button>
-  );
-}
-
-// ── Subscriptions & Billing tab ────────────────────────────────────────────────
-function BillingTab() {
-  const [billing, setBilling] = useState([]);
-  const [subs, setSubs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    Promise.all([getCrmBilling(), getCrmSubscriptions()])
-      .then(([b, s]) => { setBilling(b.billing || []); setSubs(s.subscriptions || []); })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, []);
-
-  const activePaid = subs.filter((s) => s.status === "active" && s.monthly_price_cents > 0);
-  const totalBilled = billing.reduce((sum, b) => sum + (b.billing_status === "paid" ? b.amount_cents : 0), 0);
-  const pending = billing.filter((b) => b.billing_status === "pending");
-
-  if (loading) return <div style={{ padding: 40, textAlign: "center", color: "#64748b" }}>Loading…</div>;
-  if (error) return <div style={{ padding: 20, color: "#991b1b", fontSize: 13 }}>{error}</div>;
-
-  return (
-    <div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14, marginBottom: 24 }}>
-        <StatTile label="Active paid subs" value={activePaid.length} />
-        <StatTile label="Billing events" value={billing.length} />
-        <StatTile label="Pending invoices" value={pending.length} />
-        <StatTile label="Total collected" value={fmt(totalBilled)} />
-      </div>
-
-      <div style={{ marginBottom: 10, fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.12em", color: "#64748b" }}>
-        Billing History
-      </div>
-
-      {billing.length === 0 ? (
-        <div style={{ padding: 40, textAlign: "center", color: "#64748b", background: "#fff", border: "1px solid #d9e0ea", borderRadius: 16 }}>
-          No billing events yet.
-        </div>
-      ) : (
-        <div style={{ background: "#fff", border: "1px solid #d9e0ea", borderRadius: 16, overflow: "hidden" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-            <thead>
-              <tr style={{ background: "#f8fafc" }}>
-                {["Subscriber", "Plan", "Amount", "Status", "Date", "Invoice"].map((h) => (
-                  <th key={h} style={{ padding: "10px 16px", textAlign: "left", fontWeight: 700, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em", color: "#64748b", borderBottom: "1px solid #d9e0ea" }}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {billing.map((b) => {
-                const badge = BILLING_STATUS_COLORS[b.billing_status] || BILLING_STATUS_COLORS.pending;
-                return (
-                  <tr key={b.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                    <td style={{ padding: "12px 16px" }}>
-                      <div style={{ fontWeight: 700, color: "#0f1720" }}>{b.full_name || "—"}</div>
-                      <div style={{ color: "#64748b", fontSize: 12, marginTop: 2 }}>{b.email}</div>
-                    </td>
-                    <td style={{ padding: "12px 16px" }}>
-                      <div style={{ fontWeight: 700, color: "#0f1720" }}>{b.plan_name}</div>
-                      <div style={{ color: "#64748b", fontSize: 11, marginTop: 2, textTransform: "capitalize" }}>{b.billing_cycle}</div>
-                    </td>
-                    <td style={{ padding: "12px 16px", fontWeight: 800, fontSize: 15, color: "#0f1720" }}>{fmt(b.amount_cents)}</td>
-                    <td style={{ padding: "12px 16px" }}>
-                      <span style={{ background: badge.bg, color: badge.color, borderRadius: 8, padding: "3px 10px", fontWeight: 700, fontSize: 11, textTransform: "capitalize" }}>
-                        {b.billing_status}
-                      </span>
-                    </td>
-                    <td style={{ padding: "12px 16px", color: "#0f1720" }}>{fmtDate(b.billing_date)}</td>
-                    <td style={{ padding: "12px 16px", color: "#64748b", fontSize: 12 }}>{b.external_invoice_id || "—"}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <div style={{ marginTop: 24, padding: "16px 20px", background: "#f8fafc", border: "1px solid #d9e0ea", borderRadius: 16, fontSize: 13, color: "#64748b" }}>
-        <strong style={{ color: "#0f1720" }}>Commission tracking</strong> — not yet set up. A commission table will be added once the commission structure is defined.
-      </div>
-    </div>
   );
 }
 
@@ -273,7 +177,7 @@ function FoodOrdersTab() {
 // ── Main page ─────────────────────────────────────────────────────────────────
 export default function AdminOrdersPage() {
   const { t } = useLanguage();
-  const [tab, setTab] = useState("billing");
+  const [tab, setTab] = useState("food");
 
   return (
     <CrmPage
@@ -285,12 +189,11 @@ export default function AdminOrdersPage() {
       }
     >
       <div style={{ display: "flex", gap: 0, marginBottom: 0, borderBottom: "1px solid #d9e0ea" }}>
-        <Tab label="Subscriptions & Billing" active={tab === "billing"} onClick={() => setTab("billing")} />
         <Tab label="Food Orders" active={tab === "food"} onClick={() => setTab("food")} />
       </div>
 
       <div style={{ paddingTop: 24 }}>
-        {tab === "billing" ? <BillingTab /> : <FoodOrdersTab />}
+        <FoodOrdersTab />
       </div>
     </CrmPage>
   );

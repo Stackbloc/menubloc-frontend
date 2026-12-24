@@ -50,7 +50,7 @@ function CommissionRates() {
     }
   }
 
-  const LABELS = { partner: "Partner (paid subscribers)", marketplace: "Marketplace (free/public listings)" };
+  const LABELS = { partner: "Partner", marketplace: "Marketplace (free/public listings)" };
 
   return (
     <div style={{ background: "#fff", border: "1px solid #d9e0ea", borderRadius: 16, padding: "20px 24px", marginBottom: 28 }}>

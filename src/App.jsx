@@ -130,7 +130,6 @@ import OperatorClaimSearch from "./pages/operator/OperatorClaimSearch.jsx";
 import OperatorProfileEditor from "./pages/operator/OperatorProfileEditor.jsx";
 import OperatorHoursEditor from "./pages/operator/OperatorHoursEditor.jsx";
 import OperatorReservationsPage from "./pages/operator/OperatorReservationsPage.jsx";
-import OperatorSubscription from "./pages/operator/OperatorSubscription.jsx";
 import OperatorMyAccount from "./pages/operator/OperatorMyAccount.jsx";
 import OperatorMerchantAccountPage from "./pages/operator/OperatorMerchantAccountPage.jsx";
 import OperatorAdobeStudio from "./pages/operator/OperatorAdobeStudio.jsx";
@@ -176,6 +175,7 @@ import OwnerRecovery from "./pages/owner/OwnerRecovery.jsx";
 import OwnerResetPassword from "./pages/owner/OwnerResetPassword.jsx";
 import OwnerDashboard from "./pages/owner/OwnerDashboard.jsx";
 import OwnerDiners from "./pages/owner/OwnerDiners.jsx";
+import OwnerConnectsLive from "./pages/owner/diners/OwnerConnectsLive.jsx";
 import OwnerDinerProfile from "./pages/owner/OwnerDinerProfile.jsx";
 import OwnerDinersUsc from "./pages/owner/OwnerDinersUsc.jsx";
 import OwnerDinerList from "./pages/owner/OwnerDinerList.jsx";
@@ -183,7 +183,6 @@ import OwnerVideoCuration from "./pages/owner/OwnerVideoCuration.jsx";
 import OwnerPlatformIntelligence from "./pages/owner/intelligence/OwnerPlatformIntelligence.jsx";
 import OwnerRestaurants from "./pages/owner/OwnerRestaurants.jsx";
 import OwnerRestaurantManagement from "./pages/owner/OwnerRestaurantManagement.jsx";
-import OwnerRevenue from "./pages/owner/OwnerRevenue.jsx";
 import OwnerAnalytics from "./pages/owner/OwnerAnalytics.jsx";
 import OwnerSupportTickets from "./pages/owner/OwnerSupportTickets.jsx";
 import OwnerErrors from "./pages/owner/OwnerErrors.jsx";
@@ -208,11 +207,6 @@ import OwnerMarketExpansion from "./pages/owner/OwnerMarketExpansion.jsx";
 import OwnerPhmsRouter from "./pages/owner/phms/OwnerPhmsRouter.jsx";
 import OwnerDeploymentOperations from "./pages/owner/OwnerDeploymentOperations.jsx";
 import OwnerHomepageControl from "./pages/owner/OwnerHomepageControl.jsx";
-import SubscriptionDesignerList from "./pages/owner/subscriptionDesigner/SubscriptionDesignerList.jsx";
-import SubscriptionDesignerPlanEditor from "./pages/owner/subscriptionDesigner/SubscriptionDesignerPlanEditor.jsx";
-import SubscriptionDesignerFeatures from "./pages/owner/subscriptionDesigner/SubscriptionDesignerFeatures.jsx";
-import SubscriptionDesignerPreview from "./pages/owner/subscriptionDesigner/SubscriptionDesignerPreview.jsx";
-import SubscriptionDesignerAudit from "./pages/owner/subscriptionDesigner/SubscriptionDesignerAudit.jsx";
 import OwnerHelpCenter from "./pages/owner/OwnerHelpCenter.jsx";
 import OwnerKnowledgeBot from "./pages/owner/OwnerKnowledgeBot.jsx";
 import OwnerKnowledgeBotHistory from "./pages/owner/OwnerKnowledgeBotHistory.jsx";
@@ -239,6 +233,7 @@ import OwnerTeach from "./pages/owner/OwnerTeach.jsx";
 import OwnerAgent000 from "./pages/owner/OwnerAgent000.jsx";
 import OperatorQrStickers from "./pages/operator/OperatorQrStickers.jsx";
 import OperatorMenuStudio from "./pages/operator/OperatorMenuStudio.jsx";
+import OperatorPhotoImport from "./pages/operator/OperatorPhotoImport.jsx";
 import OperatorBrandSettings from "./pages/operator/OperatorBrandSettings.jsx";
 import OperatorFeedVideoPage from "./pages/operator/OperatorFeedVideoPage.jsx";
 import OperatorCartNegotiationSettings from "./pages/operator/OperatorCartNegotiationSettings.jsx";
@@ -342,7 +337,6 @@ import Terms from "./pages/Terms.jsx";
 import MenuPriceIntegrity from "./pages/MenuPriceIntegrity.jsx";
 import PrivacyPolicy from "./pages/PrivacyPolicy.jsx";
 import RestaurantMerchantTerms from "./pages/RestaurantMerchantTerms.jsx";
-import RestaurantSubscriptionTerms from "./pages/RestaurantSubscriptionTerms.jsx";
 import PhotoStandards from "./pages/PhotoStandards.jsx";
 import AboutMenuply from "./pages/AboutMenuply.jsx";
 import Contact from "./pages/Contact.jsx";
@@ -382,7 +376,6 @@ import BuildInfoPage from "./pages/BuildInfoPage.jsx";
 import CrmLogin from "./pages/crm/CrmLogin.jsx";
 import CrmForgotPassword from "./pages/crm/CrmForgotPassword.jsx";
 import CrmResetPassword from "./pages/crm/CrmResetPassword.jsx";
-import CrmSubscriptions from "./pages/crm/CrmSubscriptions.jsx";
 import CrmCommissions from "./pages/crm/CrmCommissions.jsx";
 
 function OperatorRoute({ children }) {
@@ -1053,7 +1046,6 @@ function AppShell({ easyMenu, crmHost, venuesHost }) {
         <Route path="/menu-price-integrity" element={crmHost ? <HostRouteRedirect to="/crm" /> : <MenuPriceIntegrity />} />
         <Route path="/privacy" element={crmHost ? <HostRouteRedirect to="/crm" /> : <PrivacyPolicy />} />
         <Route path="/restaurant/terms" element={crmHost ? <HostRouteRedirect to="/crm" /> : <RestaurantMerchantTerms />} />
-        <Route path="/restaurant/subscription-terms" element={crmHost ? <HostRouteRedirect to="/crm" /> : <RestaurantSubscriptionTerms />} />
         <Route path="/photo-standards" element={<PhotoStandards />} />
         <Route path="/about" element={crmHost ? <HostRouteRedirect to="/crm" /> : <AboutMenuply />} />
         <Route path="/contact" element={crmHost ? <HostRouteRedirect to="/crm" /> : <Contact />} />
@@ -1203,12 +1195,12 @@ function AppShell({ easyMenu, crmHost, venuesHost }) {
         <Route path="/operator/marketplace" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorQrKitOrder /></OperatorRoute>} />
         <Route path="/operator/qr-kits/order" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorMarketplaceLegacyRedirect />} />
         <Route path="/operator/qr-stickers" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorQrStickers /></OperatorRoute>} />
-        <Route path="/operator/subscription" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorSubscription /></OperatorRoute>} />
         <Route path="/operator/my-account" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorMyAccount /></OperatorRoute>} />
         <Route path="/operator/distributor-relationships" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorDistributorRelationships /></OperatorRoute>} />
         <Route path="/operator/billboards" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorBillboardsPage /></OperatorRoute>} />
         <Route path="/operator/display-settings" element={crmHost ? <HostRouteRedirect to="/crm" /> : <Navigate to="/operator/billboards" replace />} />
         <Route path="/operator/menu-studio" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorMenuStudio /></OperatorRoute>} />
+        <Route path="/operator/photo-import" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorPhotoImport /></OperatorRoute>} />
         <Route path="/operator/menudesign" element={<Navigate to="/operator/menulab" replace />} />
         <Route path="/operator/brand" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorBrandSettings /></OperatorRoute>} />
 
@@ -1239,6 +1231,7 @@ function AppShell({ easyMenu, crmHost, venuesHost }) {
         <Route path="/owner/recover" element={crmHost ? <HostRouteRedirect to="/crm/login" /> : <OwnerRecovery />} />
         <Route path="/owner/reset-password" element={crmHost ? <HostRouteRedirect to="/crm/login" /> : <OwnerResetPassword />} />
         <Route path="/owner" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerDashboard /></OwnerRoute>} />
+        <Route path="/owner/connects-live" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerConnectsLive /></OwnerRoute>} />
         <Route path="/owner/diners" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerDiners /></OwnerRoute>} />
         <Route path="/owner/diners/usc" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerDinersUsc /></OwnerRoute>} />
         <Route path="/owner/diners/list" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerDinerList /></OwnerRoute>} />
@@ -1252,7 +1245,6 @@ function AppShell({ easyMenu, crmHost, venuesHost }) {
         <Route path="/owner/venues" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerVenuesListPage /></OwnerRoute>} />
         <Route path="/owner/venues/:id" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerVenueDetailPage /></OwnerRoute>} />
         <Route path="/owner/ads" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerAdsPage /></OwnerRoute>} />
-        <Route path="/owner/revenue" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerRevenue /></OwnerRoute>} />
         <Route path="/owner/health" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerTechHealth /></OwnerRoute>} />
         <Route path="/owner/errors" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerErrors /></OwnerRoute>} />
         <Route path="/owner/feedback" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerFeedback /></OwnerRoute>} />
@@ -1312,19 +1304,12 @@ function AppShell({ easyMenu, crmHost, venuesHost }) {
         <Route path="/owner/market-expansion" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerMarketExpansion /></OwnerRoute>} />
         <Route path="/owner/phms/*" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerPhmsRouter /></OwnerRoute>} />
         <Route path="/owner/homepage" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerHomepageControl /></OwnerRoute>} />
-        <Route path="/owner/subscription-designer" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><SubscriptionDesignerList /></OwnerRoute>} />
-        <Route path="/owner/subscription-designer/new" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><SubscriptionDesignerPlanEditor /></OwnerRoute>} />
-        <Route path="/owner/subscription-designer/plans/:planId" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><SubscriptionDesignerPlanEditor /></OwnerRoute>} />
-        <Route path="/owner/subscription-designer/features" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><SubscriptionDesignerFeatures /></OwnerRoute>} />
-        <Route path="/owner/subscription-designer/preview" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><SubscriptionDesignerPreview /></OwnerRoute>} />
-        <Route path="/owner/subscription-designer/audit" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><SubscriptionDesignerAudit /></OwnerRoute>} />
         <Route path="/owner/deployments" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerDeploymentOperations /></OwnerRoute>} />
 
         <Route path="/crm/login" element={<CrmLogin />} />
         <Route path="/crm/forgot-password" element={<CrmForgotPassword />} />
         <Route path="/crm/reset-password" element={<CrmResetPassword />} />
         <Route path="/crm" element={<CrmRoute><CrmDashboard /></CrmRoute>} />
-        <Route path="/crm/subscriptions" element={<CrmRoute><CrmSubscriptions /></CrmRoute>} />
         <Route path="/crm/commissions" element={<CrmRoute><CrmCommissions /></CrmRoute>} />
         <Route path="/crm/orders" element={<CrmRoute><AdminOrdersPage /></CrmRoute>} />
         <Route path="/crm/orders/:orderId" element={<CrmRoute><AdminOrderDetailPage /></CrmRoute>} />

@@ -2,7 +2,6 @@ import React, { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { OWNER_COLORS, PageCard, SectionTitle } from "../OwnerLayout.jsx";
 import { fiApi } from "../../../lib/ownerFoodIntelligenceApi.js";
-import { OntologyList } from "./OntologyExplorer.jsx";
 import { Banner, Btn, Loading, Tag, inputStyle, labelStyle, linkStyle, useLoad, when } from "./fiUi.jsx";
 
 /**
@@ -10,7 +9,7 @@ import { Banner, Btn, Loading, Tag, inputStyle, labelStyle, linkStyle, useLoad, 
  *
  *   By concept (default)  Chicken → its parts and kinds → every food type that is chicken (direct, inherited down the
  *                         key tree, or through a narrower concept) → the full knowledge record → its dishes in MIMS.
- *   By food form          the original key tree (same knowledge panel).
+ *   By food form          food types grouped by their governed food-form facets (2026-12-23), same knowledge panel.
  *   Gaps                  missing knowledge as assignments: Andre picks items and assigns them to Agent 000, whose
  *                         findings are CK proposals (held for him). Nothing here writes knowledge directly.
  *
@@ -445,15 +444,45 @@ function ConceptDetail({ id, onSelect, onOpenKey }) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// By food form (the original key tree, read live from the ontology; the version snapshot is history only)
+// By food form: the SAME food intelligence seen by physical format. Each food type is listed under the governed food
+// form(s) recorded for it (its own, or the nearest parent key's). It is not the identity tree: Breakfast, Seafood, Indian
+// and the like are never forms. Unknown (nothing recorded) is kept apart from "no physical form applies" (a governed record).
+// Read-only: GET /food_ontology/forms. Changes are CK proposals.
 // ---------------------------------------------------------------------------------------------
 
+function FormKeyRow({ k, onOpenKey }) {
+  return (
+    <div style={{ display: "flex", gap: 8, alignItems: "baseline", padding: "5px 4px", borderBottom: `1px solid ${C.line}`, fontSize: 13 }}>
+      <button type="button" style={{ ...linkStyle, background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left" }} onClick={() => onOpenKey(k.key)}>{k.label}</button>
+      {k.inherited ? <Tag>inherited</Tag> : null}
+      <span style={{ color: C.muted, fontSize: 12 }}>{k.path.slice(0, -1).join(" › ")}{k.dishes ? ` · ${k.dishes.toLocaleString()} dishes` : ""}</span>
+    </div>
+  );
+}
+
 function FormsView({ onOpenKey }) {
-  const tree = useLoad(() => fiApi.ontologyTree(), []);
-  const stats = useLoad(() => fiApi.ontologyKeyStats().catch(() => ({ keys: {} })), []);
-  if (tree.loading && !tree.data) return <Loading />;
-  if (tree.error) return <Banner tone="error">{errText(tree.error)}</Banner>;
-  return <OntologyList records={tree.data?.records || []} selected={null} onSelect={(k) => { const n = Number(String(k).replace(/^K/, "")); if (Number.isInteger(n) && n > 0) onOpenKey(n); }} stats={stats.data} />;
+  const view = useLoad(() => fiApi.ontologyForms(), []);
+  const [open, setOpen] = useState(null);
+  if (view.loading && !view.data) return <Loading />;
+  if (view.error) return <Banner tone="error">{errText(view.error)}</Banner>;
+  const { forms = [], not_applicable: na = { keys: [] }, unknown = { keys: [] }, stats = {} } = view.data || {};
+  const section = (id, title, note, keys) => (
+    <div key={id} style={{ borderBottom: `1px solid ${C.line}` }}>
+      <button type="button" onClick={() => setOpen(open === id ? null : id)} style={{ ...linkStyle, background: "none", border: "none", padding: "8px 4px", cursor: "pointer", width: "100%", textAlign: "left", fontWeight: 600 }}>
+        {open === id ? "▾" : "▸"} {title} <span style={{ color: C.muted, fontWeight: 400 }}>· {note}</span>
+      </button>
+      {open === id ? <div style={{ maxHeight: 420, overflowY: "auto", paddingLeft: 12 }}>{keys.map((k) => <FormKeyRow key={k.key} k={k} onOpenKey={onOpenKey} />)}</div> : null}
+    </div>
+  );
+  return (
+    <PageCard style={{ padding: 18 }}>
+      <SectionTitle title="By food form" subtitle={`${stats.with_form ?? 0} of ${stats.leaf_keys ?? 0} food types have a governed form (${stats.coverage_pct ?? 0}%) · ${stats.unknown ?? 0} unknown · ${stats.not_applicable ?? 0} no form applies`} />
+      <Muted>The same food intelligence by physical format. A food type can appear under more than one form. Cuisine, protein, mealtime and meal role are separate dimensions.</Muted>
+      {forms.filter((f) => f.key_count > 0).map((f) => section(f.facet_id, f.label, `${f.key_count} food types${f.dish_count ? ` · ${f.dish_count.toLocaleString()} dishes` : ""}`, f.keys))}
+      {na.keys.length ? section("__na", "No physical form applies", `${na.key_count} food types (recorded)`, na.keys) : null}
+      {section("__unknown", "Unknown: no form recorded", `${unknown.key_count} food types · not a finding that no form applies`, unknown.keys)}
+    </PageCard>
+  );
 }
 
 // ---------------------------------------------------------------------------------------------
