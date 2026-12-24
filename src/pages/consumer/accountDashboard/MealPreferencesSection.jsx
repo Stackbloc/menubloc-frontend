@@ -186,6 +186,13 @@ export default function MealPreferencesSection() {
     [flush]
   );
 
+  // After a failed save the choices stay on screen; this sends them again.
+  const retry = () => {
+    dirty.current = true;
+    setError("");
+    flush();
+  };
+
   const choose = (mealKey, row, key) => commit({ ...(latest.current || {}), [mealKey]: applyChoice(normalizeMeal(latest.current?.[mealKey]), row, key) });
   const setMode = (mealKey, row, required) => commit({ ...(latest.current || {}), [mealKey]: setRequired(latest.current?.[mealKey], row, required) });
   const doReset = () => {
@@ -215,6 +222,12 @@ export default function MealPreferencesSection() {
         <p style={styles.sectionDesc}>{error || "Loading…"}</p>
       ) : (
         <>
+          {error ? (
+            <div role="alert" style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
+              <span style={{ fontSize: 14, color: "#a90028" }}>{error}</span>
+              <button type="button" style={g.reset} onClick={retry}>Try again</button>
+            </div>
+          ) : null}
           <h4 style={{ ...g.part, marginTop: 4 }}>Mealtime preferences</h4>
           <div style={g.wrap} data-testid="preference-matrix">
             <div style={g.grid(meals.length)}>
