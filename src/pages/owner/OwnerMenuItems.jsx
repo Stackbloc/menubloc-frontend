@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import OwnerLayout, { OWNER_COLORS, PageCard, EmptyState } from "./OwnerLayout.jsx";
+import { useOwner } from "../../context/OwnerContext.jsx";
+import { useActiveRestaurant } from "./OwnerRestaurantContextHeader.jsx";
+import { setActiveRestaurant } from "../../lib/ownerRestaurantContext.js";
 import {
   getOwnerMimsFacets,
   searchOwnerMimsItems,
@@ -1127,6 +1130,19 @@ export default function OwnerMenuItems() {
   }, [search]);
   const openId = search.get("item");
 
+  // R-026 phase 3: a bare address starts on the restaurant the administrator is already working on, with a visible
+  // "Show all". An address that names a restaurant, a record, the restaurants view or scope=all is left alone.
+  const { owner } = useOwner();
+  const active = useActiveRestaurant();
+  useEffect(() => {
+    if (!active?.id) return;
+    if (search.get("restaurant_id") || search.get("scope") === "all" || search.get("list") || search.get("item")) return;
+    const next = new URLSearchParams(search);
+    next.set("restaurant_id", String(active.id));
+    next.set("metro_id", "all"); // the restaurant may not be in the default metro
+    setSearch(next, { replace: true });
+  }, [active?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const [facets, setFacets] = useState(null);
   const [result, setResult] = useState({ key: null, items: [] });
 
@@ -1205,7 +1221,10 @@ export default function OwnerMenuItems() {
     next.delete("list");
     next.delete("page");
     next.set("restaurant_id", String(r.id));
+    next.delete("scope");
     setSearch(next, { replace: true });
+    // Choosing a restaurant here sets the active restaurant for every other restaurant tool (R-026 rule 6).
+    setActiveRestaurant({ id: r.id, name: r.restaurant_name || r.name || `Restaurant #${r.id}`, city: r.city, state: r.state }, owner?.id);
   };
   const oneRestaurant = !restaurantsView && params.restaurant_id ? (state.items || [])[0]?.restaurant_name || `#${params.restaurant_id}` : null;
   const seg = (on) => ({ ...buttonStyle, background: on ? C.accentSoft : "transparent", fontWeight: on ? 700 : 500 });
@@ -1251,7 +1270,13 @@ export default function OwnerMenuItems() {
                 {oneRestaurant ? (
                   <div style={{ fontSize: 13, color: C.muted }}>
                     Only {oneRestaurant}{" "}
-                    <button type="button" style={{ ...buttonStyle, height: 26, padding: "0 8px", fontSize: 12 }} onClick={() => setParam("restaurant_id", "")}>
+                    <button type="button" style={{ ...buttonStyle, height: 26, padding: "0 8px", fontSize: 12 }} onClick={() => {
+                      const next = new URLSearchParams(search);
+                      next.delete("restaurant_id");
+                      next.delete("page");
+                      next.set("scope", "all");
+                      setSearch(next, { replace: true });
+                    }}>
                       Show all
                     </button>{" "}
                     <Link to={restaurantManagerHref(params.restaurant_id)} style={{ color: C.accent, fontSize: 12, fontWeight: 600 }}>
