@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { formatApiErrorForDisplay } from "../lib/apiErrorDisplay.js";
+import { OWNER_API_BASE } from "../lib/ownerApi.js";
 
 /**
  * R-025 held-menu verification, shared by Owner → Menus to verify (platform reviewers) and Operator → Menus to verify
@@ -13,6 +14,12 @@ const pill = (bg, fg, border = "transparent") => ({
 });
 const cell = { textAlign: "left", padding: "6px 10px", borderTop: "1px solid #eadfd3", fontSize: 14 };
 const card = { border: "1px solid #eadfd3", borderRadius: 12, background: "#fff" };
+/** The server hands back a relative, short-lived, signed link for an archived Menubot original; point it at the API. */
+export function evidenceHref(url) {
+  if (!url) return null;
+  return /^https?:\/\//i.test(url) ? url : `${OWNER_API_BASE}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+const IMAGE_NAME = /\.(png|jpe?g|webp|gif)$/i;
 const SOURCE_LABEL = { capture: "Diner capture", upload: "Owner / operator upload" };
 
 export function awaitingVerification(overview) {
@@ -89,14 +96,23 @@ export default function HeldMenuVerificationPanel({ api, intro = null }) {
         <div style={{ ...card, padding: 18, marginTop: 16 }} data-testid="verify-detail">
           <h2 style={{ margin: 0, fontSize: 18 }}>{open.restaurant?.restaurant_name || "Unknown restaurant"}</h2>
           <p style={{ fontSize: 13, margin: "4px 0 12px" }}>
-            {SOURCE_LABEL[open.src] || open.src}{open.public_restaurant_id ? ` · Restaurant #${open.public_restaurant_id}` : ""}
+            {open.menubot_job_id ? "Menubot submission" : (SOURCE_LABEL[open.src] || open.src)}{open.public_restaurant_id ? ` · Restaurant #${open.public_restaurant_id}` : ""}
           </p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
-            {(open.source_pages || []).map((p, i) => (p.image_url ? (
-              <a key={p.image_url} href={p.image_url} target="_blank" rel="noreferrer">
-                <img src={p.image_url} alt={`Original page ${i + 1}`} style={{ height: 200, borderRadius: 8 }} />
-              </a>
-            ) : null))}
+            {(open.source_pages || []).map((p, i) => {
+              const href = evidenceHref(p.image_url);
+              const isImage = p.kind === "image" || IMAGE_NAME.test(p.file_name || "") || (!p.file_name && !p.kind);
+              if (!href) return p.text ? (
+                <pre key={`t${i}`} data-testid="source-text" style={{ maxWidth: 420, maxHeight: 200, overflow: "auto", fontSize: 12, whiteSpace: "pre-wrap", margin: 0 }}>{p.text}</pre>
+              ) : null;
+              return (
+                <a key={href} href={href} target="_blank" rel="noreferrer" data-testid="source-original">
+                  {isImage
+                    ? <img src={href} alt={`Original page ${i + 1}`} style={{ height: 200, borderRadius: 8 }} />
+                    : <span style={{ fontSize: 13 }}>Open original{p.file_name ? `: ${p.file_name}` : ` ${i + 1}`}</span>}
+                </a>
+              );
+            })}
           </div>
           <table style={{ width: "100%", borderCollapse: "collapse", marginBottom: 14 }}>
             <thead><tr><th style={cell}>Section</th><th style={cell}>Line read</th><th style={cell}>Price</th></tr></thead>
