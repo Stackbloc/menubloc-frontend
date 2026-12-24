@@ -238,6 +238,7 @@ import OwnerTeach from "./pages/owner/OwnerTeach.jsx";
 import OwnerAgent000 from "./pages/owner/OwnerAgent000.jsx";
 import OperatorQrStickers from "./pages/operator/OperatorQrStickers.jsx";
 import OperatorMenuStudio from "./pages/operator/OperatorMenuStudio.jsx";
+import OperatorPhotoImport from "./pages/operator/OperatorPhotoImport.jsx";
 import OperatorBrandSettings from "./pages/operator/OperatorBrandSettings.jsx";
 import OperatorFeedVideoPage from "./pages/operator/OperatorFeedVideoPage.jsx";
 import OperatorCartNegotiationSettings from "./pages/operator/OperatorCartNegotiationSettings.jsx";
@@ -1207,6 +1208,7 @@ function AppShell({ easyMenu, crmHost, venuesHost }) {
         <Route path="/operator/billboards" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorBillboardsPage /></OperatorRoute>} />
         <Route path="/operator/display-settings" element={crmHost ? <HostRouteRedirect to="/crm" /> : <Navigate to="/operator/billboards" replace />} />
         <Route path="/operator/menu-studio" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorMenuStudio /></OperatorRoute>} />
+        <Route path="/operator/photo-import" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorPhotoImport /></OperatorRoute>} />
         <Route path="/operator/menudesign" element={<Navigate to="/operator/menulab" replace />} />
         <Route path="/operator/brand" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OperatorRoute><OperatorBrandSettings /></OperatorRoute>} />
 
