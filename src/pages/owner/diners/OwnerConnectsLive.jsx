@@ -6,7 +6,7 @@ import { LIVE_REFRESH_MS, showNumber } from "./liveDisplay.js";
 
 /**
  * Platform-wide Connects Live (R-049). Administrative and read-only: counts only, never diners, and nothing here can
- * create a Connect, an invitation or a plan. Presence, availability, Vibes and real participation are shown apart on
+ * create a Connect, an invitation or a plan. Presence, live vibes and real participation are shown apart on
  * purpose: someone online is not necessarily available, and someone available has not necessarily planned a meal.
  */
 
@@ -76,17 +76,12 @@ function ConnectsLiveBody() {
   const [meal, setMeal] = useState("");
   const [clusterId, setClusterId] = useState(0);
   const [clusters, setClusters] = useState([]);
+  const [activity, setActivity] = useState(null);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [data, setData] = useState(null);
   const [success, setSuccess] = useState(null);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    getOwnerDinerLive({ range: "1d" })
-      .then((p) => setClusters(Array.isArray(p?.clusters) ? p.clusters : []))
-      .catch(() => setClusters([]));
-  }, []);
 
   const load = () => {
     const params = { window: windowKind, meal: meal || undefined, cluster_id: clusterId || undefined };
@@ -94,6 +89,12 @@ function ConnectsLiveBody() {
       if (from) params.from = from;
       if (to) params.to = to;
     }
+    getOwnerDinerLive({ range: "1d", cluster_id: params.cluster_id })
+      .then((p) => {
+        setActivity(p?.now || null);
+        if (Array.isArray(p?.clusters)) setClusters(p.clusters);
+      })
+      .catch(() => setActivity(null)); // unknown shows as a dash, never as 0
     getOwnerConnectsLive(params)
       .then((p) => {
         setData(p);
@@ -152,7 +153,7 @@ function ConnectsLiveBody() {
         </div>
         {win ? (
           <div style={{ marginTop: 8, fontSize: 12, color: OWNER_COLORS.muted }}>
-            Plans dated {win.from}{win.to !== win.from ? ` through ${win.to}` : ""} ({win.timezone}). Availability, Vibes and visits are as of now.
+            Plans dated {win.from}{win.to !== win.from ? ` through ${win.to}` : ""} ({win.timezone}). Live vibes and visits are as of now; the daily peaks come from the 5-minute count.
           </div>
         ) : null}
         {error ? <div style={{ marginTop: 8, color: "#9f1239", fontSize: 13 }}>{error}</div> : null}
@@ -162,22 +163,63 @@ function ConnectsLiveBody() {
       {data && !notTracked ? (
         <>
           <PageCard style={{ padding: 20 }}>
-            <SectionTitle title="Who is up for a meal" subtitle={data.availability.note} />
+            <SectionTitle title="Diner activity" subtitle="Online and in Connects right now, and Connects visits for the dates chosen. Counts only." />
             <div style={GRID}>
-              {data.availability.by_meal.map((m) => (
-                <Stat key={m.meal} testId={`connects-available-${m.meal}`} label={`Available for ${m.label.toLowerCase()}`} value={showNumber(m.available)} />
-              ))}
-              <Stat testId="connects-online-available" label="Online now and available" value={showNumber(data.availability.online_now_and_available)} sub="open the app right now" />
+              <Stat testId="connects-online-diners" label="Diners online now" value={showNumber(activity?.users)} sub="signed in, seen in the last 2 minutes" />
+              <Stat testId="connects-online-visitors" label="Signed-out visitors now" value={showNumber(activity?.anon)} />
               <Stat testId="connects-visits-now" label="In Connects now" value={showNumber(data.connects_sessions?.active_last_15_min)} sub="Connects visits in the last 15 minutes" />
+              {windowKind !== "tomorrow" ? (
+                <>
+                  <Stat testId="connects-visits-window" label="Connects visits" value={showNumber(data.connects_sessions?.in_window)} sub="in the dates shown" />
+                  <Stat testId="connects-diners-window" label="Diners who visited Connects" value={showNumber(data.connects_sessions?.diners_in_window)} sub="in the dates shown" />
+                </>
+              ) : null}
             </div>
           </PageCard>
 
           <PageCard style={{ padding: 20 }}>
-            <SectionTitle title="Vibes on right now" />
+            <SectionTitle title="Who is up for a meal" subtitle={data.up_for_meal.basis} />
+            {data.up_for_meal.live_now ? (
+              <div style={GRID}>
+                {data.up_for_meal.live_now.by_meal.map((m) => (
+                  <Stat
+                    key={m.meal}
+                    testId={`connects-upfor-${m.meal}`}
+                    label={`Live vibes for ${m.label.toLowerCase()}`}
+                    value={showNumber(m.vibes)}
+                    sub={m.by_kind.map((k) => `${k.vibes} ${k.label}`).join(" · ") || undefined}
+                  />
+                ))}
+                <Stat testId="connects-online-vibe" label="Online now with a live vibe" value={showNumber(data.up_for_meal.live_now.online_now_with_a_vibe)} sub="open the app right now" />
+              </div>
+            ) : (
+              <div data-testid="connects-upfor-none" style={{ fontSize: 13, color: OWNER_COLORS.muted }}>
+                {data.up_for_meal.future_note || "Live vibes are shown for today."}
+              </div>
+            )}
+            <div style={{ marginTop: 6, fontSize: 12, color: OWNER_COLORS.muted }}>{data.up_for_meal.note}</div>
+          </PageCard>
+
+          <PageCard style={{ padding: 20 }}>
+            <SectionTitle
+              title="Vibe counts by day"
+              subtitle={`Most live vibes at once, by meal. ${data.up_for_meal.days_scope}${data.up_for_meal.recorded_since ? ` Recorded since ${data.up_for_meal.recorded_since}.` : ""}`}
+            />
             <SimpleTable
-              rows={data.vibes.active}
-              columns={[["Vibe", "vibe", (r) => String(r.vibe).replace(/_/g, " ")], ["Diners", "diners", (r) => showNumber(r.diners)]]}
-              emptyLabel="No Vibes are on."
+              rows={(data.up_for_meal.days || []).flatMap((d) =>
+                d.by_meal.map((m) => ({ key: `${d.day}-${m.meal}`, day: d.day, meal: m.label, most: m.most_vibes_at_once, kinds: m.by_kind.map((k) => `${k.peak} ${k.label}`).join(" · ") }))
+              )}
+              columns={[["Day", "day", (r) => r.day], ["Meal", "meal", (r) => r.meal], ["Most vibes at once", "most", (r) => showNumber(r.most)], ["By vibe", "kinds", (r) => r.kinds || "—"]]}
+              emptyLabel="No vibe counts recorded for these days yet."
+            />
+          </PageCard>
+
+          <PageCard style={{ padding: 20 }}>
+            <SectionTitle title="Vibes on right now" subtitle="Live vibes by kind: a count of vibes, not of diners." />
+            <SimpleTable
+              rows={data.up_for_meal.live_now?.by_kind || []}
+              columns={[["Vibe", "label", (r) => r.label], ["Vibes", "vibes", (r) => showNumber(r.vibes)]]}
+              emptyLabel="No live vibes."
             />
           </PageCard>
 

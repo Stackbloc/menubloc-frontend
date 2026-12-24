@@ -27,9 +27,14 @@ describe("Connects Live page", () => {
     assert.match(read("src/pages/owner/OwnerLayout.jsx"), /to: "\/owner\/connects-live"/);
     assert.match(read("src/lib/ownerScopeRegistry.js"), /"\/owner\/connects-live", "global"/);
   });
-  it("keeps presence, availability, Vibes and participation as separate sections", () => {
-    for (const t of ["Who is up for a meal", "Vibes on right now", "Plans", "Invitation outcomes"]) assert.match(page, new RegExp(t));
-    assert.match(page, /Online now and available/);
+  it("keeps presence, live vibes and participation as separate sections; vibes are counted, not diners", () => {
+    for (const t of ["Who is up for a meal", "Vibe counts by day", "Vibes on right now", "Plans", "Invitation outcomes"]) assert.match(page, new RegExp(t));
+    assert.match(page, /Online now with a live vibe/);
+    for (const t of ["Diner activity", "Diners online now", "Diners who visited Connects"]) assert.match(page, new RegExp(t));
+    assert.match(page, /up_for_meal\.live_now/);
+    assert.match(page, /Most vibes at once/);
+    assert.doesNotMatch(page, /data\.availability|Available for/, "the saved-preference headcount is gone");
+    assert.doesNotMatch(page, /data\.vibes\.active/);
   });
   it("calls the server routes that exist", () => {
     assert.match(read("src/lib/ownerApi.js"), /diners\/connects-live/);
