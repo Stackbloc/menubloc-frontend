@@ -1,3 +1,4 @@
+import { useRouteRestaurantSync } from "../../lib/useRouteRestaurantSync.js";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import OperatorLayout from "./OperatorLayout.jsx";
@@ -38,6 +39,7 @@ export default function OperatorMenuWorksheetPage() {
   const isOnboarding = searchParams.get("onboarding") === "1";
 
   const rid = Number(restaurantId);
+  useRouteRestaurantSync(restaurantId);
   const mid = Number(menuId);
 
   const [loading, setLoading] = useState(true);
