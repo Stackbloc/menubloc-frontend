@@ -112,7 +112,7 @@ export const TERMS_DOCUMENT = {
         "You must accept these Community Standards before you post, whether or not you have an account. They apply to every photograph, video, comment, post, Circle, event, profile and message on Menuply.",
         "Do not post or share:",
         "Menuply has zero tolerance for child sexual abuse and exploitation. Any content or conduct that sexualizes, grooms, exploits or endangers a child is removed and the account is disabled.",
-        "Uploads and text may be checked automatically before they appear, including by a third-party moderation service, and by a person. Content may be refused, held for review or removed, and accounts may be disabled. You can report content and block users in the app and on the website, and you can report a concern, including a child safety concern, to inquiries@menuply.com."
+        "Uploads and text may be checked automatically before they appear, including by a third-party moderation service, and by a person. Content may be refused, held for review or removed, and accounts may be disabled. You can report content and block users in the app and on the website, and you can report a concern, including a child safety concern, to inquiries@menuply.com. Our Child Safety Standards are at menuply.com/child-safety."
       ],
       "items": [
         "hateful or discriminatory content;",
@@ -336,6 +336,42 @@ export const TERMS_DOCUMENT = {
   ]
 };
 
+export const CHILD_SAFETY_DOCUMENT = {
+  title: "Menuply Child Safety Standards",
+  description: "Menuply's standards against child sexual abuse and exploitation, for the Menuply app and website operated by Stackbloc Corporation.",
+  effectiveDate: "December 25, 2026",
+  sections: [
+    {
+      heading: "Zero tolerance",
+      paragraphs: [
+        "Menuply prohibits child sexual abuse and exploitation (CSAE), including child sexual abuse material (CSAM). This applies to every photograph, video, comment, post, Circle, event, profile and message on the Menuply app and website.",
+        "Do not post, share, request or link to:",
+      ],
+      items: [
+        "any image, video or text that sexualizes a child;",
+        "grooming, sextortion, or any attempt to meet or contact a child for a sexual purpose;",
+        "the sale, trade or promotion of child sexual abuse material or of a child; or",
+        "content that endangers a child or encourages others to do so.",
+      ],
+    },
+    {
+      heading: "How to report a concern",
+      paragraphs: [
+        "In the app or on the website, use Report on a post, clip, comment, Circle or event and choose the child safety reason where it is offered, or report the person from their profile. You can also block them.",
+        "You can email our child safety contact at inquiries@menuply.com with the subject line \"Child safety\". Do not attach, forward or download suspected child sexual abuse material. Tell us where it is on Menuply.",
+        "If a child is in immediate danger, contact your local emergency services first. In the United States you can also report to the National Center for Missing & Exploited Children (NCMEC) at report.cybertip.org.",
+      ],
+    },
+    {
+      heading: "What we do",
+      paragraphs: [
+        "We review child safety reports with priority, remove violating content and disable the accounts responsible.",
+        "When we learn of apparent child sexual abuse material, we report it to NCMEC, preserve the information the law requires, and cooperate with law enforcement as required by applicable law.",
+      ],
+    },
+  ],
+};
+
 export const PRIVACY_DOCUMENT = {
   "title": "Menuply Privacy Policy",
   "description": "How Stackbloc Corporation collects, uses, shares, and retains personal information when you use Menuply.",
@@ -514,6 +550,16 @@ export const PRIVACY_DOCUMENT = {
       ]
     },
     {
+      "heading": "Content Moderation and Safety",
+      "paragraphs": [
+        "What diners post is checked against a list of prohibited words and phrases that runs on Menuply's own systems.",
+        "We may also send content that is being made public, such as public posts, comments, public profile text, profile photos, photographs and still frames taken from videos, to OpenAI's moderation service to detect material that breaks our Community Standards. We send the content being checked, not your name, email address or account identifier. According to OpenAI's published API data controls, moderation requests are not used to train its models and are not retained, except that images its child sexual abuse scanning flags may be kept for review and reporting.",
+        "We do not send private messages, or posts you have not made public, to that service. Content that you or someone else later makes public is checked at that point.",
+        "Content that is uncertain is held out of public view until a Menuply reviewer decides. We keep a record of moderation decisions, including the text of held or refused posts, and of reports, blocks and your acceptance of the Community Standards. When you report something, our reviewers see the reported item and your report.",
+        "Automated checks are not perfect. Sound in videos is not automatically checked."
+      ]
+    },
+    {
       "heading": "Media Storage and Content Delivery",
       "paragraphs": [
         "User photographs, videos, audio, avatars, and related media may be stored using third-party infrastructure and content-delivery services.",
@@ -607,7 +653,8 @@ export const PRIVACY_DOCUMENT = {
       "heading": "Children",
       "paragraphs": [
         "Menuply is not directed to children under 13, and we do not knowingly collect personal information from children under 13 through the consumer service.",
-        "Users should not use Menuply to publish personal information about children in violation of applicable law."
+        "Users should not use Menuply to publish personal information about children in violation of applicable law.",
+        "Our Child Safety Standards, including how to report a concern, are at menuply.com/child-safety."
       ]
     },
     {

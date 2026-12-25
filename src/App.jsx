@@ -338,6 +338,7 @@ import MenuCapturePage from "./pages/MenuCapturePage.jsx";
 import Terms from "./pages/Terms.jsx";
 import MenuPriceIntegrity from "./pages/MenuPriceIntegrity.jsx";
 import PrivacyPolicy from "./pages/PrivacyPolicy.jsx";
+import ChildSafetyStandards from "./pages/ChildSafetyStandards.jsx";
 import RestaurantMerchantTerms from "./pages/RestaurantMerchantTerms.jsx";
 import PhotoStandards from "./pages/PhotoStandards.jsx";
 import AboutMenuply from "./pages/AboutMenuply.jsx";
@@ -1047,6 +1048,7 @@ function AppShell({ easyMenu, crmHost, venuesHost }) {
         <Route path="/terms" element={crmHost ? <HostRouteRedirect to="/crm" /> : <Terms />} />
         <Route path="/menu-price-integrity" element={crmHost ? <HostRouteRedirect to="/crm" /> : <MenuPriceIntegrity />} />
         <Route path="/privacy" element={crmHost ? <HostRouteRedirect to="/crm" /> : <PrivacyPolicy />} />
+        <Route path="/child-safety" element={crmHost ? <HostRouteRedirect to="/crm" /> : <ChildSafetyStandards />} />
         <Route path="/restaurant/terms" element={crmHost ? <HostRouteRedirect to="/crm" /> : <RestaurantMerchantTerms />} />
         <Route path="/photo-standards" element={<PhotoStandards />} />
         <Route path="/about" element={crmHost ? <HostRouteRedirect to="/crm" /> : <AboutMenuply />} />
