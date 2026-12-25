@@ -7,6 +7,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import PublicMenuItemCard from "./PublicMenuItemCard.jsx";
+import SectionNote from "./SectionNote.jsx";
 import GoogleMapsPinIcon from "./GoogleMapsPinIcon.jsx";
 import MenuAddressLines from "./MenuAddressLines.jsx";
 import MenuHeaderNameWithActions, { MenuHeaderShareBelowAddress } from "./MenuHeaderIconRail.jsx";
@@ -130,6 +131,14 @@ export default function ComposedMenu({ ctx, composition, onFallback }) {
     </h2>
   );
 
+  // The category's shared note travels with its heading, so both are measured and placed together.
+  const headingBlock = (s) => (
+    <>
+      {heading(s.title)}
+      <SectionNote section={s} align={ornate ? "center" : "left"} />
+    </>
+  );
+
   // Real heights: render every heading and dish off screen at the column width, then lay out.
   useLayoutEffect(() => {
     const el = measureRef.current;
@@ -206,7 +215,7 @@ export default function ComposedMenu({ ctx, composition, onFallback }) {
         return (
           <div key={`${b.kind}-${b.sectionIndex}-${b.kind === "item" ? iIdx : `${b.column}-${b.y}`}`}
             style={{ position: "absolute", left: b.x * scale, top: b.y * scale, width: b.w * scale, zIndex: 2 }}>
-            {b.kind === "heading" ? heading(b.title) : card(b.item, b.sectionIndex, iIdx)}
+            {b.kind === "heading" ? headingBlock(section) : card(b.item, b.sectionIndex, iIdx)}
           </div>
         );
       })}
@@ -271,7 +280,7 @@ export default function ComposedMenu({ ctx, composition, onFallback }) {
       <div ref={measureRef} aria-hidden="true" inert="" style={{ position: "absolute", left: -10000, top: 0, width: columnPx || 1, visibility: "hidden", fontFamily: body }}>
         {columnPx ? sections.map((s, sIdx) => (
           <div key={sIdx}>
-            <div data-measure={`h${sIdx}`}>{heading(s.title)}</div>
+            <div data-measure={`h${sIdx}`} style={{ display: "flow-root" }}>{headingBlock(s)}</div>
             {s.items.map((it, iIdx) => <div key={iIdx} data-measure={`i${sIdx}-${iIdx}`} style={{ display: "flow-root" }}>{card(it, sIdx, iIdx, true)}</div>)}
           </div>
         )) : null}

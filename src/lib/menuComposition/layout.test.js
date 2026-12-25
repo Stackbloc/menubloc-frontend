@@ -30,6 +30,20 @@ describe("layoutMenu", () => {
     }
   });
 
+  it("shows each category heading once, even when the category runs over columns and pages", () => {
+    const r = layoutMenu({ variant: desktop, sections: menu(3, 60) });
+    expect(r.pages.length).toBeGreaterThan(1);
+    const headings = r.pages.flatMap((p) => p.blocks).filter((b) => b.kind === "heading");
+    expect(headings.map((b) => b.sectionIndex)).toEqual([0, 1, 2]);
+    expect(itemsOf(r)).toHaveLength(180);
+  });
+
+  it("makes room for a category's shared note", () => {
+    const [plain] = menu(1, 1);
+    const height = (section) => layoutMenu({ variant: desktop, sections: [section] }).pages[0].blocks[0].h;
+    expect(height({ ...plain, description: "Ask your server about allergens. ".repeat(6) })).toBeGreaterThan(height(plain));
+  });
+
   it("mobile is one flowing page", () => {
     const r = layoutMenu({ variant: mobile, sections: menu(6, 40) });
     expect(r.pages).toHaveLength(1);

@@ -1,3 +1,4 @@
+import SectionNote from "./SectionNote.jsx";
 import { Link } from "react-router-dom";
 import ShareButton from "../share/ShareButton.jsx";
 import ChipRail from "../chips/ChipRail.jsx";
@@ -419,6 +420,7 @@ export default function ClassicMenuTemplate(ctx) {
                   >
                     {title}
                   </div>
+                  <SectionNote section={sec} />
 
                   {showSectionImages && sectionImage ? (
                     <div aria-hidden="true" style={{ margin: "12px 0", borderRadius: 12, overflow: "hidden" }}>

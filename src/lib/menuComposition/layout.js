@@ -6,9 +6,10 @@
  * layoutMenu({ variant, sections, measure, maxPages }) → { pages, fallback }
  *   variant   composition.variants.desktop | .mobile
  *   sections  [{ title, items: [{ id, name, description, price }] }]  (already filtered)
- *   pages     [{ template, h, blocks: [{ regionId, column, x, y, w, h, kind, sectionIndex, item?, continued? }] }]
+ *   pages     [{ template, h, blocks: [{ regionId, column, x, y, w, h, kind, sectionIndex, item? }] }]
  *   fallback  null | "no_region" | "item_too_tall" | "too_long"  (non-null: show the Standard menu)
  * Items are never dropped or shortened: what doesn't fit moves to the next column, region or page.
+ * A category heading (and its shared note) is placed once, never repeated on the next column or page.
  */
 
 export const MAX_PAGES = 30;
@@ -20,7 +21,10 @@ const lines = (text, size, width) => Math.max(1, Math.ceil((String(text || "").l
 export function defaultMeasure(kind, data, width, { mobile = false } = {}) {
   const name = mobile ? 16 : 20;
   const desc = mobile ? 13 : 16;
-  if (kind === "heading") return Math.round(lines(data.title, name * 1.4, width) * name * 1.8 + 8);
+  if (kind === "heading") {
+    const note = data.description ? lines(data.description, desc, width) * desc * 1.45 + 12 : 0;
+    return Math.round(lines(data.title, name * 1.4, width) * name * 1.8 + 8 + note);
+  }
   const priceRoom = data.price ? 80 : 0;
   let h = lines(data.name, name, Math.max(80, width - priceRoom)) * name * 1.3;
   if (data.description) h += lines(data.description, desc, width) * desc * 1.4 + 4;
@@ -105,12 +109,11 @@ export function layoutMenu({ variant, sections, measure, maxPages = MAX_PAGES })
         // An empty column that still can't hold one heading + one item never will.
         if (used === 0) return { pages, fallback: "item_too_tall" };
         if (!nextColumn()) return { pages, fallback: "too_long" };
-        headed = false; // repeat the heading at the top of the new column
         continue;
       }
       used += gapBefore;
       if (!headed) {
-        place("heading", headingH, { sectionIndex: s, title: section.title, continued: i > 0 });
+        place("heading", headingH, { sectionIndex: s, title: section.title });
         used += ITEM_GAP;
         headed = true;
       }

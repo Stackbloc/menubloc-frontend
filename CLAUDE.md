@@ -1047,3 +1047,7 @@ Restoration is always preferred over reinvention.
 If a previous implementation already satisfies the requested behavior, that implementation is the default baseline.
 
 Do not invent Version 2 when the task is to repair Version 1.
+
+## Menu design and presentation standard (2026-12-24, Andre)
+
+Every menu layout and menu-building path follows `docs/guardrails/2026-12-24_menu-design-presentation-standard.md` in the workspace root: a category is headed once, shared information is a category or menu note (not repeated in dish descriptions), dish ingredients and allergen text are never removed, and all menu functions and food data are preserved.

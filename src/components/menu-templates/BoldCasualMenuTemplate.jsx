@@ -1,3 +1,4 @@
+import SectionNote from "./SectionNote.jsx";
 import { MenuHeaderSocialSlot, ReplacedByMenuSocial } from "./MenuHeaderIconRail.jsx";
 import { Link } from "react-router-dom";
 import GoogleMapsPinIcon from "./GoogleMapsPinIcon.jsx";
@@ -363,6 +364,7 @@ export default function BoldCasualMenuTemplate(ctx) {
                   }}>
                     {title}
                   </div>
+                  <SectionNote section={sec} />
 
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     {items.map((it, iIdx) => (
