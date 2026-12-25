@@ -520,6 +520,16 @@ export const PRIVACY_DOCUMENT = {
       ]
     },
     {
+      "heading": "Contacts, Calendar, Camera and Notifications",
+      "paragraphs": [
+        "The mobile app asks for device permissions only for the feature that needs them, and you can turn each one off in your device settings.",
+        "Contacts: if you choose to find people you know from your contacts, the app sends the phone numbers and email addresses in your contacts to our server to find people already on Menuply. Names are not sent. We do not keep the numbers or email addresses and we never message anyone. We keep a record that you agreed and which Menuply accounts matched, and you can stop this in Settings. When you invite friends by text, you pick them on your phone and send the message yourself.",
+        "Calendar: if you turn on calendar sync, the app adds your confirmed plans to a Menuply calendar on your phone.",
+        "Camera, microphone and photos: used when you choose to record or pick a photo or video to post.",
+        "Notifications: if you allow them, we store a push notification token for your device so we can send you updates about plans and other activity."
+      ]
+    },
+    {
       "heading": "Payments and Stripe",
       "paragraphs": [
         "Payment information is processed through Stripe and related payment providers.",
