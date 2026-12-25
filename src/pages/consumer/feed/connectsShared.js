@@ -16,7 +16,7 @@ export function mealKeyOfTime(time) {
 }
 
 /**
- * What Connects Are Eating, More page (Andre 2026-12-15): the whole day grouped by meal, the meal you came from
+ * What Your Connects Are Eating, More page (Andre 2026-12-15): the whole day grouped by meal, the meal you came from
  * first, then the rest in order, then "Any time" (plans with no time; posts the server returns for every meal).
  * A post the server returns for just one meal belongs to it. Empty groups are left out.
  */
@@ -133,7 +133,7 @@ export const MY_CONNECTS_ROWS = [
   // Circles tab (Andre 2026-12-20): holds My Circles, Public Circles and Private Circles. The icon is the approved
 // Circles icon (CirclesIcon, rendered by the page); never the Connects icon.
   { key: "circles", icon: null, title: "Circles", line: "Social groups based on shared interests or communities", to: "/account/circles" },
-  { key: "eating", icon: "🍴", title: "What Connects Are Eating", line: "What your Connects plan to eat", to: "/feed/connects/eating" },
+  { key: "eating", icon: "🍴", title: "What Your Connects Are Eating", line: "What your Connects plan to eat", to: "/feed/connects/eating" },
   // The website can't read a phone's contacts; Share My Profile on Profile brings friends in.
   { key: "invite", icon: "✉️", title: "Invite Contacts", line: "Bring friends who aren’t on Menuply yet", to: "/feed/profile" },
   { key: "discover", icon: "🔎", title: "Discover New Connects", line: "Search people and vibes", to: "/account/find-diners" },

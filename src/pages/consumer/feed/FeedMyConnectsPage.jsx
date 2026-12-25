@@ -1,6 +1,6 @@
 /**
  * My Connects (R-027, Andre 2026-12-11; the app's My Connects screen). Navigation only, in this order:
- * Connect Summary · Circles · What Connects Are Eating · Invite Contacts · Discover New Connects ·
+ * Connect Summary · Circles · What Your Connects Are Eating · Invite Contacts · Discover New Connects ·
  * People You May Know. Every row opens a page that already exists (My Circles is the existing Dining Crews
  * page, unchanged, so all circles and their management stay). Route: /feed/connects/my.
  */

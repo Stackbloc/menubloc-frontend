@@ -1,5 +1,5 @@
 /**
- * What Connects Are Eating (R-027): the same list the dashboard previews (today's plans from my Connects;
+ * What Your Connects Are Eating (R-027): the same list the dashboard previews (today's plans from my Connects;
  * the server already applies their visibility and participation settings), on its own page.
  * Join / Ask to Join is the existing SocialPlanActionButton. Route: /feed/connects/eating?meal=lunch.
  * 2026-12-15 (Andre: "itemize the total and use color code and style"): the whole day grouped by meal in each
@@ -45,7 +45,7 @@ export default function FeedConnectsEatingPage() {
   return (
     <div style={{ ...styles.page, paddingTop: isDesktop ? 16 : "max(56px, calc(env(safe-area-inset-top, 0px) + 52px))" }} data-testid="connects-eating-page">
       <Link to="/feed/connects/my" style={styles.back}>‹ My Connects</Link>
-      <h1 style={styles.title}>What Connects Are Eating</h1>
+      <h1 style={styles.title}>What Your Connects Are Eating</h1>
       {error ? <p role="alert" style={{ color: "#b42318", margin: 0 }}>{error}</p> : null}
       {!groups && !error ? <p style={styles.muted}>Loading…</p> : null}
       {groups && !total ? <p style={styles.muted}>Nothing from your Connects yet today.</p> : null}
@@ -72,6 +72,16 @@ export default function FeedConnectsEatingPage() {
               <span style={styles.text}>
                 <span style={styles.line}>{eatingHeadline(p)}</span>
                 <span style={styles.muted}>{[p.time, p.date].filter(Boolean).join(" · ")}</span>
+                {/* Every Connect on the page has a face, not only the one whose plan it is (Andre 2026-12-25). */}
+                {p.going?.length ? (
+                  <span style={styles.going}>
+                    {p.going.map((c) => (
+                      <span key={c.user_id} title={c.name} data-testid={`connect-face-${p.ref}-${c.user_id}`}>
+                        <DinerAvatar avatarUrl={c.avatar_url} displayName={c.name} size={24} />
+                      </span>
+                    ))}
+                  </span>
+                ) : null}
               </span>
               <span style={sharedStyles.eatAction}>
                 <SocialPlanActionButton plan={{ source: p.source, ref: p.ref, action: p.action, href: "/account/social-plans" }} testId={`eating-${p.ref}-action`} />
@@ -104,5 +114,6 @@ const styles = {
   groupTitle: { margin: 0, fontSize: 20, lineHeight: "26px", fontWeight: 800 },
   text: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 },
   line: { fontSize: 16, fontWeight: 700 },
+  going: { display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2 },
   muted: { margin: 0, fontSize: 13, color: "#5c665f" },
 };
