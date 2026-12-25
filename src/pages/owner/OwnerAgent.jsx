@@ -61,6 +61,8 @@ const RUN_LABELS = { running: "Running", queued: "Starting", paused: "Paused", n
 const PLACE_TONES = { review: "blue", ready: "green", approved: "green", needs_info: "amber", failed: "red", rejected: "grey", duplicate: "grey", not_restaurant: "grey", discovered: "grey", researching: "blue" };
 const PLACE_LABELS = { review: "Draft ready", ready: "On Menuply", approved: "Published", needs_info: "Needs info", failed: "Couldn't finish", rejected: "Rejected", duplicate: "Duplicate", not_restaurant: "Not a restaurant", discovered: "Waiting", researching: "Reading…" };
 
+const GOOGLE_NOTE = "Google is only called while it is switched on for the server.";
+
 // Run row buttons by run status (Andre 2026-11-02: Pause, Cancel and Run again right on the row).
 const RUN_ROW_ACTIONS = [
   { action: "pause", label: "Pause", busy: "Pausing…", when: ["running", "queued"] },
@@ -137,6 +139,8 @@ function WhereStep({ onStarted }) {
   const [areaState, setAreaState] = useState("");
   const [capture, setCapture] = useState("both");
   const [dailyCap, setDailyCap] = useState(300);
+  // Asked on every run (Andre, 2026-12-25): Google is never the first option unless picked.
+  const [googleFirst, setGoogleFirst] = useState(false);
   const otherValue = Number(otherMiles);
   const otherValid = otherMiles.trim() !== "" && otherValue >= OTHER_MIN_MI && otherValue <= OTHER_MAX_MI;
   const radiusReady = !otherOpen || otherValid;
@@ -193,8 +197,9 @@ function WhereStep({ onStarted }) {
     setBusy(true);
     setError("");
     try {
-      const out = await startAgentObjective(proposal);
+      const out = await startAgentObjective({ ...proposal, google_first: googleFirst });
       setProposal(null);
+      setGoogleFirst(false);
       setPlace("");
       setName("");
       setClusterId("");
@@ -406,6 +411,21 @@ function WhereStep({ onStarted }) {
               </a>
             </div>
           )}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }} role="group" aria-label="Use Google first?">
+            <span style={{ fontWeight: 700 }}>Use Google first?</span>
+            {[[false, "No"], [true, "Yes"]].map(([value, label]) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={googleFirst === value}
+                onClick={() => setGoogleFirst(value)}
+                style={{ ...smallButton, ...(googleFirst === value ? { background: OWNER_COLORS.ink, color: "#fff", borderColor: OWNER_COLORS.ink } : {}) }}
+              >
+                {label}
+              </button>
+            ))}
+            <span style={mutedStyle}>{GOOGLE_NOTE}</span>
+          </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button type="button" style={primaryButtonStyle({ busy })} disabled={busy} onClick={start}>
               Start
@@ -1010,15 +1030,18 @@ export default function OwnerAgent() {
   }, [loadRuns]);
 
   const [rowBusy, setRowBusy] = useState("");
+  const [askAgain, setAskAgain] = useState(null); // the run waiting on "Use Google first?"
   const [detailKey, setDetailKey] = useState(0);
-  async function rowAction(r, a) {
+  async function rowAction(r, a, { googleFirst } = {}) {
     const runName = r.name || `run ${r.id}`;
     if (a.action === "cancel" && !window.confirm(`Cancel the ${runName} run? Menus it already published stay.`)) return;
-    if (a.action === "run-again" && !window.confirm(`Run ${runName} again? It checks every place that has no menu yet; places with a menu are left alone.`)) return;
+    // Run again asks "Use Google first?" in the row; answering it starts the run.
+    if (a.action === "run-again" && googleFirst === undefined) { setAskAgain(r.id); return; }
+    setAskAgain(null);
     setRowBusy(`${r.id}:${a.action}`);
     setError("");
     try {
-      if (a.action === "run-again") await runAgentAgain(r.id);
+      if (a.action === "run-again") await runAgentAgain(r.id, { google_first: googleFirst });
       else await objectiveAgentAction(r.id, a.action);
       await loadRuns();
       setSelected(r.id);
@@ -1081,7 +1104,16 @@ export default function OwnerAgent() {
                       <td style={{ ...tdStyle, ...mutedStyle }}>{r.started_at ? new Date(r.started_at).toLocaleString() : "—"}</td>
                       <td style={tdStyle} onClick={(e) => e.stopPropagation()}>
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                          {RUN_ROW_ACTIONS.filter((a) => a.when.includes(r.status)).map((a) => (
+                          {askAgain === r.id ? (
+                            <>
+                              <span style={{ fontWeight: 700 }}>Use Google first?</span>
+                              {[[false, "No, run"], [true, "Yes, run"]].map(([value, label]) => (
+                                <button key={label} type="button" style={smallButton} disabled={Boolean(rowBusy)} onClick={() => rowAction(r, { action: "run-again" }, { googleFirst: value })}>{label}</button>
+                              ))}
+                              <button type="button" style={smallButton} onClick={() => setAskAgain(null)}>Back</button>
+                              <span style={mutedStyle}>Checks every place with no menu yet. {GOOGLE_NOTE}</span>
+                            </>
+                          ) : RUN_ROW_ACTIONS.filter((a) => a.when.includes(r.status)).map((a) => (
                             <button key={a.action} type="button" style={a.primary ? { ...smallButton, background: OWNER_COLORS.accent, color: "#fff", border: "none" } : smallButton} disabled={Boolean(rowBusy)} onClick={() => rowAction(r, a)}>
                               {rowBusy === `${r.id}:${a.action}` ? a.busy : a.label}
                             </button>
