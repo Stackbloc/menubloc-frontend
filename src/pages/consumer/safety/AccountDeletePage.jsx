@@ -9,7 +9,7 @@ const SETTINGS_PATH = "/feed/profile?view=settings";
 /**
  * Delete account (Play Store requirement; Andre approved 2026-11-02, plan 18). This URL is the one Google
  * Play lists. Signed out it explains how; signed in it deletes right away: password, or DELETE for
- * Google/Apple-only accounts.
+ * accounts without a password.
  */
 export default function AccountDeletePage() {
   const { isAuthenticated, loading, refreshSession } = useConsumer();
@@ -82,7 +82,7 @@ export default function AccountDeletePage() {
               </label>
             )}
             <button type="button" style={{ ...s.link, alignSelf: "flex-start", fontSize: 14 }} onClick={() => { setNoPassword((v) => !v); setError(""); }}>
-              {noPassword ? "I have a password" : "I sign in with Google or Apple"}
+              {noPassword ? "I have a password" : "I don’t have a password"}
             </button>
             {error ? <p style={s.error} role="alert">{error}</p> : null}
             <button type="submit" style={{ ...s.dangerPill, opacity: ready && !busy ? 1 : 0.5 }} disabled={!ready || busy} data-testid="account-delete-submit">

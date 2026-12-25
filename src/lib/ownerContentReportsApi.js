@@ -87,3 +87,20 @@ export async function createOwnerOfficialBrick(slug = "usc", { body, style, pin 
   if (!res.ok) throw await apiErrorFromResponse(res);
   return res.json();
 }
+
+// Held by CK screening (mig 0535): uploads and text waiting for a person.
+export async function getOwnerScreenings(outcome = "review") {
+  const res = await fetch(`${BASE}/screenings?outcome=${encodeURIComponent(outcome)}`, { credentials: "include" });
+  if (!res.ok) throw await apiErrorFromResponse(res);
+  return res.json();
+}
+
+/** action: "approve" | "reject" */
+export async function decideOwnerScreening(id, action) {
+  const res = await fetch(`${BASE}/screenings/${encodeURIComponent(id)}/${action === "approve" ? "approve" : "reject"}`, {
+    method: "POST",
+    credentials: "include",
+  });
+  if (!res.ok) throw await apiErrorFromResponse(res);
+  return res.json();
+}

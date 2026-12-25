@@ -6,7 +6,10 @@ import { syncDemoOrderingFromUrl } from "./lib/demoOrdering.js";
 import { captureInviteCodeFromUrl } from "./lib/pendingInviteCode.js";
 import { registerServiceWorker } from "./registerServiceWorker.js";
 import { installUxMonitor } from "./lib/uxMonitorInstall.js";
+import { installCommunityStandardsGate } from "./lib/communityStandards.js";
 import "./index.css";
+
+installCommunityStandardsGate();
 
 const ProfiledApp = Sentry.withProfiler(App, { name: "Menuply App" });
 

@@ -107,6 +107,23 @@ export const TERMS_DOCUMENT = {
       ]
     },
     {
+      "heading": "Community Standards",
+      "paragraphs": [
+        "You must accept these Community Standards before you post, whether or not you have an account. They apply to every photograph, video, comment, post, Circle, event, profile and message on Menuply.",
+        "Do not post or share:",
+        "Menuply has zero tolerance for child sexual abuse and exploitation. Any content or conduct that sexualizes, grooms, exploits or endangers a child is removed and the account is disabled.",
+        "Uploads and text may be checked automatically before they appear, including by a third-party moderation service, and by a person. Content may be refused, held for review or removed, and accounts may be disabled. You can report content and block users in the app and on the website, and you can report a concern, including a child safety concern, to inquiries@menuply.com."
+      ],
+      "items": [
+        "hateful or discriminatory content;",
+        "sexually explicit content or nudity;",
+        "graphic violence, gore, or content that encourages self-harm;",
+        "bullying, harassment, threats, or content that targets a private person;",
+        "content that promotes dangerous or illegal activity; or",
+        "any content that sexualizes or endangers a child."
+      ]
+    },
+    {
       "heading": "License to User Content",
       "paragraphs": [
         "By submitting or publishing User Content, you grant Menuply a non-exclusive, worldwide, royalty-free license to host, store, reproduce, process, format, encode, transcode, display, perform, distribute, and otherwise use that User Content as reasonably necessary to operate, maintain, improve, promote, and provide Menuply and its features.",

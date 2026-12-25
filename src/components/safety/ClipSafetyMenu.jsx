@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useConsumer } from "../../context/ConsumerContext.jsx";
-import { blockDiner, reportContent } from "../../lib/consumerApi.js";
+import { blockDiner, blockPoster, reportContent } from "../../lib/consumerApi.js";
 
 /**
  * ⋯ on a clip or dish video comment → Report clip / Block {name} (Play Store safety, Andre approved
@@ -13,8 +13,12 @@ const REASONS = [
   ["hateful", "Rude or hateful"],
   ["nudity_violence", "Nudity or violence"],
   ["impersonation", "Pretends to be someone"],
+  ["child_safety", "Child safety or sexual content involving a child"],
   ["other", "Something else"],
 ];
+
+// Posted by a diner (not restaurant or managed video).
+const BLOCKABLE = new Set(["ate", "want", "plan", "cooking", "food_activity", "video_comment", "circle", "diner_event", "feed_comment"]);
 
 const sheet = {
   backdrop: { position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", zIndex: 300000, display: "flex", alignItems: "flex-end", justifyContent: "center" },
@@ -54,6 +58,9 @@ export default function ClipSafetyMenu({ kind, contentId, dinerId = null, dinerN
   if (!kind || contentId == null) return null;
   const isOwn = dinerId != null && consumer?.id != null && Number(consumer.id) === Number(dinerId);
   const name = dinerName || "this diner";
+  // No diner id (an anonymous or privacy-protected poster): the server finds them from the post.
+  const canBlock = !isOwn && (dinerId != null || BLOCKABLE.has(kind));
+  const who = dinerId != null ? name : "whoever posted this";
 
   async function run(fn, text) {
     setBusy(true);
@@ -109,9 +116,9 @@ export default function ClipSafetyMenu({ kind, contentId, dinerId = null, dinerN
                     Report {noun}
                   </button>
                 ) : null}
-                {!isOwn && dinerId != null ? (
+                {canBlock ? (
                   <button type="button" style={{ ...sheet.row, ...sheet.danger }} onClick={() => setStep("block")} data-testid="clip-safety-block">
-                    Block {name}
+                    Block {who}
                   </button>
                 ) : null}
                 {/* Not about this clip? Send Feedback (Andre 2026-11-07): same form as ☰ → Feedback. */}
@@ -143,10 +150,10 @@ export default function ClipSafetyMenu({ kind, contentId, dinerId = null, dinerN
               </>
             ) : step === "block" ? (
               <>
-                <p style={sheet.title}>Block {name}?</p>
+                <p style={sheet.title}>Block {who}?</p>
                 <p style={sheet.muted}>You won&apos;t see each other&apos;s clips, and they can&apos;t connect with you or invite you. You can unblock them in Settings.</p>
                 {error ? <p style={{ ...sheet.muted, color: "#b42318" }} role="alert">{error}</p> : null}
-                <button type="button" disabled={busy} style={sheet.pill} data-testid="clip-safety-confirm-block" onClick={() => run(() => blockDiner(dinerId), `${name} is blocked.`)}>
+                <button type="button" disabled={busy} style={sheet.pill} data-testid="clip-safety-confirm-block" onClick={() => run(() => (dinerId != null ? blockDiner(dinerId) : blockPoster(kind, contentId)), dinerId != null ? `${name} is blocked.` : "Blocked.")}>
                   {busy ? "Blocking…" : "Block"}
                 </button>
                 <button type="button" style={sheet.link} onClick={() => setStep("menu")}>Back</button>

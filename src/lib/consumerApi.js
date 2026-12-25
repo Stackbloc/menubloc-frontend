@@ -256,6 +256,9 @@ export const blockDiner = (userId) =>
   post(`/api/consumer/diners/${encodeURIComponent(String(userId))}/block`, {});
 export const unblockDiner = (userId) =>
   del(`/api/consumer/diners/${encodeURIComponent(String(userId))}/block`);
+/** Block whoever posted this, without being told who it is. */
+export const blockPoster = (kind, contentId) => post("/api/consumer/blocks/content", { kind, content_id: contentId });
+export const unblockById = (blockId) => del(`/api/consumer/blocks/${encodeURIComponent(String(blockId))}`);
 export const reportDinerAbuse = (userId, body) =>
   post(`/api/consumer/diners/${encodeURIComponent(String(userId))}/report`, body || {});
 export const listDinerAbuseReasons = () => get("/api/consumer/diners/abuse-reasons");
@@ -282,7 +285,7 @@ export const deleteFeedComment = (commentId) => del(`/api/consumer/feed-comments
 export const listRestaurantFeedComments = (restaurantId, { limit = 10 } = {}) =>
   get(`/api/consumer/restaurants/${encodeURIComponent(String(restaurantId))}/feed-comments?limit=${Number(limit) || 10}`);
 export const listBlockedDiners = () => get("/api/consumer/blocks");
-/** Accounts with a password send it; Google/Apple-only accounts send confirm: "DELETE". */
+/** Accounts with a password send it; an account without one sends confirm: "DELETE". */
 export const deleteConsumerAccount = ({ password, confirm }) =>
   post("/api/consumer/account/delete", { password: password || undefined, confirm: confirm || undefined });
 

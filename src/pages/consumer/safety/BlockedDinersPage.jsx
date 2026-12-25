@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useConsumer } from "../../../context/ConsumerContext.jsx";
-import { listBlockedDiners, unblockDiner } from "../../../lib/consumerApi.js";
+import { listBlockedDiners, unblockById, unblockDiner } from "../../../lib/consumerApi.js";
 import { C, s } from "./safetyStyles.js";
 
 /** Settings → Blocked (Play Store safety, Andre approved 2026-11-02, plan 18). */
@@ -17,11 +17,12 @@ export default function BlockedDinersPage() {
       .catch((err) => setError(err?.message || "Couldn't load your blocked list."));
   }, [isAuthenticated]);
 
-  async function onUnblock(userId) {
+  async function onUnblock(row) {
     setError("");
     try {
-      await unblockDiner(userId);
-      setRows((prev) => (prev || []).filter((r) => r.user_id !== userId));
+      // Someone blocked from a post has no id here: unblock by the block itself.
+      await (row.user_id != null ? unblockDiner(row.user_id) : unblockById(row.block_id));
+      setRows((prev) => (prev || []).filter((r) => r !== row));
     } catch (err) {
       setError(err?.message || "Couldn't unblock. Try again.");
     }
@@ -41,7 +42,7 @@ export default function BlockedDinersPage() {
         {rows && rows.length > 0 ? (
           <div style={s.card}>
             {rows.map((r) => (
-              <div key={r.user_id} style={s.row} data-testid="blocked-diner-row">
+              <div key={r.user_id ?? `block-${r.block_id}`} style={s.row} data-testid="blocked-diner-row">
                 <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   {r.avatar_url ? (
                     <img src={r.avatar_url} alt="" width={36} height={36} style={{ borderRadius: 999, objectFit: "cover" }} />
@@ -50,7 +51,7 @@ export default function BlockedDinersPage() {
                   )}
                   <span style={s.p}>{r.name}</span>
                 </span>
-                <button type="button" style={s.link} onClick={() => onUnblock(r.user_id)}>Unblock</button>
+                <button type="button" style={s.link} onClick={() => onUnblock(r)}>Unblock</button>
               </div>
             ))}
           </div>

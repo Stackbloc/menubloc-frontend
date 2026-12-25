@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useConsumer } from "../../context/ConsumerContext.jsx";
 import { withConsumerAuthNext } from "../../lib/consumerAuthNext.js";
+import { blockPoster } from "../../lib/consumerApi.js";
 import { WALL_REPORT_REASONS, deleteWallBlock, reportWallBlock } from "../../lib/clusterWallApi.js";
 import { deleteGuestWallBlock } from "../../lib/clusterWallGuest.js";
 import {
@@ -248,9 +249,25 @@ export default function WallBlockViewer({ block, onClose, onRemoved }) {
                   Delete my post
                 </button>
               ) : isAuthenticated ? (
-                <button type="button" className="cw-btn cw-btn-quiet" onClick={() => setMode("report")}>
-                  ⚑ Report
-                </button>
+                <>
+                  <button type="button" className="cw-btn cw-btn-quiet" onClick={() => setMode("report")}>
+                    ⚑ Report
+                  </button>
+                  {/* The server finds the poster; the viewer is never told who (privacy). */}
+                  <button
+                    type="button"
+                    className="cw-btn cw-btn-quiet"
+                    data-testid="wall-block"
+                    onClick={() => {
+                      if (!window.confirm("Block whoever posted this? You can undo it in Settings.")) return;
+                      blockPoster("wall", block.public_id)
+                        .then(() => window.location.reload())
+                        .catch((e) => window.alert(e?.message || "Couldn't block. Try again."));
+                    }}
+                  >
+                    Block poster
+                  </button>
+                </>
               ) : (
                 <Link className="cw-btn cw-btn-quiet" to={withConsumerAuthNext("/account/login", `${location.pathname}${location.search}`)}>
                   ⚑ Sign in to report

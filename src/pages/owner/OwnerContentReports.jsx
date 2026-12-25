@@ -6,6 +6,7 @@ import OwnerWallReview from "./OwnerWallReview.jsx";
 import OwnerWallBricks from "./OwnerWallBricks.jsx";
 import OwnerWallHouseBrick from "./OwnerWallHouseBrick.jsx";
 import OwnerCkAppeals from "./OwnerCkAppeals.jsx";
+import OwnerScreenings from "./OwnerScreenings.jsx";
 
 /**
  * Owner → Reports (Play Store safety, Andre approved 2026-11-02, plan 18). Diners report a clip or a dish
@@ -62,6 +63,7 @@ export default function OwnerContentReports() {
       )}
     >
       <OwnerCkAppeals status={status} />
+      {status === "open" ? <OwnerScreenings /> : null}
       {status === "open" ? <OwnerWallReview /> : null}
       {status === "open" ? <OwnerWallBricks slug="usc" /> : null}
       {status === "open" ? <OwnerWallHouseBrick slug="usc" /> : null}

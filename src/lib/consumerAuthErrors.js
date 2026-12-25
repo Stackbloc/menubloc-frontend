@@ -4,7 +4,7 @@ export const CONSUMER_AUTH_ERRORS = Object.freeze({
   accountInactive:
     "This account is inactive. Email support@menuply.com if you need help.",
   socialOnly:
-    "This account uses Google or Apple sign-in, not a password. Use the same button you used when you joined.",
+    "This account has no password. Email inquiries@menuply.com for help signing in.",
   sessionNotSaved:
     "Your sign-in worked but didn't finish saving on this device. Tap Sign in one more time.",
   authenticationRequired:
