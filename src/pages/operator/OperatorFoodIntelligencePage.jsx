@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import OperatorLayout from "./OperatorLayout.jsx";
 import { useOperator } from "../../context/OperatorContext.jsx";
 import * as api from "../../lib/operatorApi.js";
+import { useRouteRestaurantSync } from "../../lib/useRouteRestaurantSync.js";
 
 const DIMENSIONS = [
   ["preparation_method", "Preparation method"], ["ingredient", "Ingredients"],
@@ -25,13 +26,16 @@ function requestId() { return globalThis.crypto.randomUUID(); }
 export default function OperatorFoodIntelligencePage() {
   const { selectedRestaurant } = useOperator();
   const restaurantId = selectedRestaurant?.id;
+  // Opened from a Menu Worksheet row: ?restaurant=&item= keeps that restaurant and dish.
+  const [linked] = useState(() => new URLSearchParams(window.location.search));
+  useRouteRestaurantSync(linked.get("restaurant"));
   const [catalog, setCatalog] = useState([]);
   const [values, setValues] = useState([]);
   const [dimension, setDimension] = useState(DIMENSIONS[0][0]);
   const [value, setValue] = useState("");
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState("individual");
-  const [itemId, setItemId] = useState("");
+  const [itemId, setItemId] = useState(() => new URLSearchParams(window.location.search).get("item") || "");
   const [action, setAction] = useState("confirmed");
   const [priorValue, setPriorValue] = useState("");
   const [checked, setChecked] = useState(new Set());

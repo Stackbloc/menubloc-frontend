@@ -597,6 +597,18 @@ export default function MenuWorksheet({
                           ? `Modifiers (${row.modifier_groups.length})`
                           : "Modifiers"}
                       </button>
+                      {/* R-043: food details for this item; new tab so unsaved worksheet edits are kept. */}
+                      {String(import.meta.env.VITE_R043_FOOD_INTELLIGENCE || "").toLowerCase() === "true" && restaurantId && row.ck_menu_item_id ? (
+                        <a
+                          data-testid="worksheet-row-food-info"
+                          href={`/operator/food-intelligence?restaurant=${restaurantId}&item=${row.ck_menu_item_id}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{ display: "inline-block", marginTop: 6, color: "#1F4E3D", fontWeight: 650, fontSize: 12, whiteSpace: "nowrap" }}
+                        >
+                          Food info ↗
+                        </a>
+                      ) : null}
                     </td>
                   </tr>
                 );

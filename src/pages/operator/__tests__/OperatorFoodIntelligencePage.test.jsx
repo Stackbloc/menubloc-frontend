@@ -121,4 +121,12 @@ describe("OperatorFoodIntelligencePage", () => {
     await waitFor(() => expect(api.saveRestaurantFoodIntelligenceAssertion).toHaveBeenCalled());
     expect(api.saveRestaurantFoodIntelligenceAssertion.mock.calls[0][1].status).toBe("incomplete");
   });
+  it("keeps the restaurant and menu item when opened from a Menu Worksheet row", async () => {
+    window.history.pushState({}, "", "/operator/food-intelligence?restaurant=7&item=2");
+    render(<OperatorFoodIntelligencePage />);
+    await screen.findByText("Help people find the dishes they want");
+    await waitFor(() => expect(screen.getByLabelText("Menu item").value).toBe("2"));
+    expect(api.getRestaurantFoodIntelligence).toHaveBeenCalledWith(7);
+    window.history.pushState({}, "", "/");
+  });
 });
