@@ -5,6 +5,9 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import TextInviteButton from "../../../components/social/TextInviteButton.jsx";
+import { planInviteMessage } from "../../../lib/textInvite.js";
 import { createSocialPlan } from "../../../lib/consumerApi.js";
 import { HoursAtNote, confirmIfClosed, useHoursAt } from "../../../lib/hoursAt.jsx";
 import { searchReportPlaces } from "../../../lib/foodActivityApi.js";
@@ -45,7 +48,6 @@ export default function NewPlanPanel({ day, initialKind = "meal", onClose, onAdd
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [added, setAdded] = useState(null);
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     const q = query.trim();
@@ -92,32 +94,15 @@ export default function NewPlanPanel({ day, initialKind = "meal", onClose, onAdd
   }
 
   if (added) {
-    const link = added.share_path ? `${window.location.origin}${added.share_path}` : null;
     return (
       <div style={styles.card} data-testid="new-plan-added">
         <strong style={{ fontSize: 17 }}>Added to your calendar</strong>
         <span style={styles.muted}>{added.title}</span>
-        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-          {link ? (
-            <button
-              type="button"
-              style={styles.primary}
-              onClick={async () => {
-                try {
-                  if (navigator.share) await navigator.share({ title: added.title, text: `${added.title} — want to come?`, url: link });
-                  else {
-                    await navigator.clipboard.writeText(link);
-                    setCopied(true);
-                  }
-                } catch {
-                  /* closed the share sheet */
-                }
-              }}
-              data-testid="new-plan-invite"
-            >
-              {copied ? "Link copied" : "Invite people"}
-            </button>
-          ) : null}
+        <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+          <Link to={`/feed/connects/available?plan=${added.source}:${added.ref}`} style={{ ...styles.primary, textDecoration: "none" }} data-testid="new-plan-invite">
+            {"Invite people"}
+          </Link>
+          {added.share_path ? <TextInviteButton message={planInviteMessage(added.title, added.share_path)} testId="new-plan-text-invite" /> : null}
           <button type="button" onClick={onClose} style={styles.link} data-testid="new-plan-done">
             Done
           </button>

@@ -13,6 +13,7 @@ import { useConsumer } from "../../context/ConsumerContext.jsx";
 import { getCalendarFeed, listMySocialPlans } from "../../lib/consumerApi.js";
 import { AddPlanToCalendar, CalendarSyncCard } from "./myMenuply/CalendarSync.jsx";
 import { CalendarWhoCard, PlanPanel } from "./myMenuply/SocialPlanSharing.jsx";
+import SentPlanCard from "./myMenuply/SentPlanCard.jsx";
 import NewPlanPanel from "./myMenuply/NewPlanPanel.jsx";
 import PickPlanTime from "./myMenuply/PickPlanTime.jsx";
 import PlanTag from "./myMenuply/PlanTag.jsx";
@@ -133,6 +134,7 @@ export default function SocialPlansPage() {
     <>
       <StickyPageHeader title="My Social Calendar" />
       <div style={styles.page} data-testid="social-plans-page">
+        {isAuthenticated && searchParams.get("plan") ? <SentPlanCard planKey={searchParams.get("plan")} /> : null}
         {/* Calendar first (Andre 2026-10-28): + adds a plan, ⚙︎ holds Who sees my calendar. */}
         <div style={styles.toolbar}>
           <button type="button" onClick={() => setSettingsOpen((v) => !v)} aria-expanded={settingsOpen} aria-label="Who sees my calendar" style={styles.iconButton} data-testid="social-plans-settings">
