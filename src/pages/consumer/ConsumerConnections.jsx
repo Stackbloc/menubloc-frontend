@@ -21,6 +21,7 @@ import {
   getCurrentVibeEntry,
   showsCurrentVibeBadge,
 } from "../../lib/currentVibeDisplay.js";
+import DinerLink from "../../components/social/DinerLink.jsx";
 
 function PeerLine({ peer }) {
   if (!peer) return null;
@@ -30,6 +31,7 @@ function PeerLine({ peer }) {
   const avatarSrc = peer.avatar_url ? resolveConsumerMediaUrl(peer.avatar_url) : "";
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <DinerLink userId={peer.id} name={formatDinerPeerLabel(peer)}>
       <div style={{ position: "relative", width: 40, height: 40, flexShrink: 0 }}>
         {avatarSrc ? (
           <img
@@ -85,6 +87,7 @@ function PeerLine({ peer }) {
           </span>
         ) : null}
       </div>
+      </DinerLink>
       <div>
         <div style={{ fontWeight: 700, color: "#0f172a" }}>
           {formatDinerPeerLabel(peer)}

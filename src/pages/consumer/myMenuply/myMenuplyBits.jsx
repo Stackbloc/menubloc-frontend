@@ -28,6 +28,7 @@ import JoinMeButton, {
 import JoinMeStatusLine from "./JoinMeStatusLine.jsx";
 import { socialType } from "../../../lib/socialDesignTokens.js";
 import WannaGoPlateIcon from "../../../components/icons/WannaGoPlateIcon.jsx";
+import DinerLink from "../../../components/social/DinerLink.jsx";
 
 const DINING_INTENT_LABELS = {
   want_to_go: "Wish List",
@@ -411,13 +412,13 @@ function CrewMemberStack({ crew }) {
             aria-label={role ? `${name}, ${role}` : name}
             data-testid="crew-member-chip"
           >
+            <DinerLink userId={member.consumer_user_id || member.user_id} name={name}>
             <span
               style={{
                 ...s.crewMemberInit,
                 ...(avatar ? s.crewMemberAvatarWrap : null),
                 marginLeft: 0,
               }}
-              aria-hidden="true"
             >
               {avatar ? (
                 <img src={avatar} alt="" style={s.crewMemberAvatarImg} />
@@ -425,6 +426,7 @@ function CrewMemberStack({ crew }) {
                 memberInitial(member)
               )}
             </span>
+            </DinerLink>
             <span style={s.crewMemberName} data-testid="crew-member-name">
               {memberFirstName(member)}
               {role === "owner" ? " · owner" : null}

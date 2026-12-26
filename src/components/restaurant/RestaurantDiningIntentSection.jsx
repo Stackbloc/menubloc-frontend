@@ -16,6 +16,7 @@ import {
 import { ProfileSection } from "./publicProfile/profilePrimitives.jsx";
 import DiningIntentSheet from "./DiningIntentSheet.jsx";
 import DiningIntentPeopleSheet from "./DiningIntentPeopleSheet.jsx";
+import DinerLink from "../social/DinerLink.jsx";
 
 const PREVIEW_AVATAR_LIMIT = 5;
 
@@ -141,12 +142,12 @@ export default function RestaurantDiningIntentSection({ restaurantId, restaurant
       ) : null}
 
       {!loading && avatarPreviews.length > 0 ? (
-        <div style={styles.avatarRow} data-testid="restaurant-dining-intent-avatars" aria-hidden>
+        <div style={styles.avatarRow} data-testid="restaurant-dining-intent-avatars">
           {avatarPreviews.map((peer, index) => {
             const avatar = peer.avatar_url ? resolveConsumerMediaUrl(peer.avatar_url) : "";
             return (
+              <DinerLink key={peer.id} userId={peer.id} name={peer.display_name}>
               <div
-                key={peer.id}
                 style={{
                   ...styles.avatar,
                   marginLeft: index === 0 ? 0 : -8,
@@ -158,6 +159,7 @@ export default function RestaurantDiningIntentSection({ restaurantId, restaurant
                   <span>{initials(peer.display_name)}</span>
                 )}
               </div>
+              </DinerLink>
             );
           })}
         </div>

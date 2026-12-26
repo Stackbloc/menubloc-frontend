@@ -7,6 +7,7 @@
  */
 import React, { useEffect, useRef, useState } from "react";
 import { resolveConsumerMediaUrl } from "../../lib/consumerApi.js";
+import DinerLink from "./DinerLink.jsx";
 
 export function initials(name) {
   const parts = String(name || "")
@@ -39,12 +40,13 @@ function useOnScreen(ref, enabled) {
   return noObserver || onScreen;
 }
 
-export default function DinerAvatar({ avatarUrl, avatarMotionUrl, displayName, size = 32, title }) {
+export default function DinerAvatar({ avatarUrl, avatarMotionUrl, displayName, size = 32, title, userId }) {
   const url = avatarUrl ? resolveConsumerMediaUrl(avatarUrl) : "";
   const motionUrl = avatarMotionUrl && !prefersReducedMotion() ? resolveConsumerMediaUrl(avatarMotionUrl) : "";
   const boxRef = useRef(null);
   const onScreen = useOnScreen(boxRef, Boolean(motionUrl));
   return (
+    <DinerLink userId={userId} name={displayName}>
     <div
       ref={boxRef}
       title={title === undefined ? displayName || "Connection" : title || undefined}
@@ -71,6 +73,7 @@ export default function DinerAvatar({ avatarUrl, avatarMotionUrl, displayName, s
         </span>
       )}
     </div>
+    </DinerLink>
   );
 }
 

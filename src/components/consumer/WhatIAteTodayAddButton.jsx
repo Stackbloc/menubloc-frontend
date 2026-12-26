@@ -8,6 +8,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useConsumer } from "../../context/ConsumerContext.jsx";
 import { createWhatIAteToday, whatIAteTodayLocalDate } from "../../lib/consumerApi.js";
 import { defaultWhatIAteMealPeriod } from "../../lib/whatIAteTodayMealPeriod.js";
+import ShareWithEveryone from "./ShareWithEveryone.jsx";
 
 export default function WhatIAteTodayAddButton({ menuItemId, foodName }) {
   const navigate = useNavigate();
@@ -16,6 +17,7 @@ export default function WhatIAteTodayAddButton({ menuItemId, foodName }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [shareEveryone, setShareEveryone] = useState(false);
 
   const ckId = Number(menuItemId);
   const hasCkId = Number.isFinite(ckId) && ckId > 0;
@@ -37,6 +39,7 @@ export default function WhatIAteTodayAddButton({ menuItemId, foodName }) {
         menu_item_id: hasCkId ? ckId : undefined,
         eaten_on: whatIAteTodayLocalDate(),
         meal_period: defaultWhatIAteMealPeriod(),
+        market_discoverable: shareEveryone,
       });
       setNotice("Added to What I Ate Today.");
     } catch (err) {
@@ -58,6 +61,11 @@ export default function WhatIAteTodayAddButton({ menuItemId, foodName }) {
       >
         {busy ? "Adding…" : "Add to What I Ate Today"}
       </button>
+      {isAuthenticated ? (
+        <div style={{ marginTop: 6 }}>
+          <ShareWithEveryone checked={shareEveryone} onChange={setShareEveryone} disabled={busy} />
+        </div>
+      ) : null}
       {notice ? <p style={okStyle}>{notice}</p> : null}
       {error ? <p style={errStyle}>{error}</p> : null}
     </div>

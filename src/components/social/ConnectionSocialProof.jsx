@@ -172,6 +172,7 @@ export default function ConnectionSocialProof({ restaurantId = null, menuItemId 
                 {avatars.map((peer) => (
                   <DinerAvatar
                     key={peer.user_id}
+                    userId={peer.user_id}
                     avatarUrl={peer.avatar_url}
                     displayName={peer.display_name}
                   />

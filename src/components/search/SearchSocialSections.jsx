@@ -48,7 +48,7 @@ export function SearchPlansSection({ plans }) {
       <h3 style={styles.heading}>Plans</h3>
       {plans.map((p) => (
         <div key={p.key} style={styles.row} data-testid={`search-plan-${p.key}`}>
-          <DinerAvatar avatarUrl={p.peer?.avatarUrl} displayName={p.peer?.name} size={32} title={null} />
+          <DinerAvatar userId={p.peer?.id} avatarUrl={p.peer?.avatarUrl} displayName={p.peer?.name} size={32} title={null} />
           <span style={styles.line}>{planLine(p)}</span>
           <SocialPlanActionButton plan={p} plain testId={`search-plan-${p.key}-action`} />
         </div>

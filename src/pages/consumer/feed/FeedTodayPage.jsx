@@ -48,6 +48,7 @@ import {
   trackTodaySponsorship,
   viewedPlace,
 } from "../../../lib/todayHome.js";
+import DinerLink from "../../../components/social/DinerLink.jsx";
 
 const C = {
   ink: "#111613",
@@ -121,7 +122,7 @@ function PersonRow({ p, meal, onInvite, onPerson, kind }) {
   const row = (
     <div style={s.row} data-testid={id}>
       <button type="button" style={s.rowPerson} onClick={() => onPerson(p)} aria-label={`${p.name}, ${p.label}. View profile`}>
-        <Avatar url={p.avatarUrl} name={p.name} />
+        <DinerLink userId={p.userId} name={p.name}><Avatar url={p.avatarUrl} name={p.name} /></DinerLink>
         <span style={s.rowText}>
           <span style={s.rowName}>{p.name}</span>
           <span style={{ ...s.rowLine, ...(p.vibe === "hungry" ? s.rowHungry : null) }}>
@@ -154,7 +155,7 @@ function PlanRow({ p, meal, waiting, busy, disabled, onAsk, onPlanStatus }) {
   return (
     <div style={s.row} data-testid={`today-open-plan-${p.ref}`}>
       <button type="button" style={s.rowPerson} onClick={() => onPlanStatus(p)} aria-label={`${who}. See who's going`}>
-        <Avatar url={p.avatarUrl} name={p.people[0] ?? "A Connect"} />
+        <DinerLink userId={p.avatarUserId} name={p.people[0]}><Avatar url={p.avatarUrl} name={p.people[0] ?? "A Connect"} /></DinerLink>
         <span style={s.rowText}>
           <span style={s.rowName}>{who}</span>
           <span style={s.rowLine} data-testid={`today-open-plan-line-${p.ref}`}>
@@ -305,10 +306,10 @@ function FriendPlanSheet({ plan, onClose, onPerson }) {
                 key={`${a.id ?? "hidden"}-${i}`}
                 type="button"
                 style={s.rowPerson}
-                disabled={a.id == null || a.is_you}
-                onClick={() => onPerson(a)}
+                disabled={a.id == null}
+                onClick={() => { if (!a.is_you) onPerson(a); }}
               >
-                <Avatar url={a.avatar_url} name={a.name} />
+                <DinerLink userId={a.is_you ? a.id : null} name={a.name}><Avatar url={a.avatar_url} name={a.name} /></DinerLink>
                 <span style={s.rowText}>
                   <span style={s.rowName}>{a.is_you ? "You" : a.name || "A diner"}</span>
                   <span style={s.rowLine}>{a.is_connect ? "Going · your Connect" : "Going"}</span>

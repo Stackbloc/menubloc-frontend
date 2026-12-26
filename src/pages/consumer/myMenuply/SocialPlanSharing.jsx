@@ -8,8 +8,11 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import TextInviteButton from "../../../components/social/TextInviteButton.jsx";
+import { planInviteMessage } from "../../../lib/textInvite.js";
 import {
   getPeerSocialCalendar,
+  getSocialPlanDetail,
   getSocialCalendarSettings,
   listConnections,
   saveSocialCalendarSettings,
@@ -155,8 +158,22 @@ function planProblem(err) {
  */
 export function PlanPanel({ plan, onSaved, onPickTime, onRemove }) {
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState(false);
   const [problem, setProblem] = useState(null);
+  // The link the server gives for sharing: a list row's own link may only open for me.
+  const [sharePath, setSharePath] = useState(null);
+  const source = plan?.source;
+  const id = plan?.id;
+  useEffect(() => {
+    if (!source || source === "venue_event") return undefined;
+    let alive = true;
+    Promise.resolve()
+      .then(() => getSocialPlanDetail(source, id))
+      .then((r) => alive && setSharePath(r?.plan?.share_path || null))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [source, id]);
   if (!plan || plan.source === "venue_event") return null;
 
   async function save(change) {
@@ -201,7 +218,6 @@ export function PlanPanel({ plan, onSaved, onPickTime, onRemove }) {
     );
   }
 
-  const link = plan.href ? `${window.location.origin}${plan.href}` : null;
   return (
     <div style={styles.controls} data-testid={`plan-panel-${plan.key}`}>
       {plan.time_open || !plan.date ? (
@@ -211,26 +227,14 @@ export function PlanPanel({ plan, onSaved, onPickTime, onRemove }) {
       ) : null}
       <strong style={{ fontSize: 13, color: "#475569" }}>Who can come</strong>
       <WhoCanCome value={plan.join_mode} justMe={plan.visibility === "only_me"} atHome={plan.at_home === true} onChange={choose} testId={`plan-panel-${plan.key}-who`} />
-      <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-        {link && plan.visibility !== "only_me" ? (
-          <button
-            type="button"
-            onClick={async () => {
-              try {
-                if (navigator.share) await navigator.share({ title: plan.title, text: `${plan.title} — want to come?`, url: link });
-                else {
-                  await navigator.clipboard.writeText(link);
-                  setCopied(true);
-                }
-              } catch {
-                /* closed the share sheet */
-              }
-            }}
-            style={styles.primary}
-            data-testid={`plan-panel-${plan.key}-invite`}
-          >
-            {copied ? "Link copied" : "Invite people"}
-          </button>
+      <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+        {plan.visibility !== "only_me" ? (
+          <>
+            <Link to={`/feed/connects/available?plan=${plan.source}:${plan.id}`} style={{ ...styles.primary, textDecoration: "none" }} data-testid={`plan-panel-${plan.key}-invite`}>
+              Invite people
+            </Link>
+            {sharePath || plan.href ? <TextInviteButton message={planInviteMessage(plan.title, sharePath || plan.href)} testId={`plan-panel-${plan.key}-text-invite`} /> : null}
+          </>
         ) : null}
         {plan.href ? (
           <Link to={plan.href} style={styles.linkButton}>

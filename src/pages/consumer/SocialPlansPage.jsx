@@ -13,6 +13,8 @@ import { useConsumer } from "../../context/ConsumerContext.jsx";
 import { getCalendarFeed, listMySocialPlans } from "../../lib/consumerApi.js";
 import { AddPlanToCalendar, CalendarSyncCard } from "./myMenuply/CalendarSync.jsx";
 import { CalendarWhoCard, PlanPanel } from "./myMenuply/SocialPlanSharing.jsx";
+import SentPlanCard from "./myMenuply/SentPlanCard.jsx";
+import ArrivalBox from "./myMenuply/ArrivalBox.jsx";
 import NewPlanPanel from "./myMenuply/NewPlanPanel.jsx";
 import PickPlanTime from "./myMenuply/PickPlanTime.jsx";
 import PlanTag from "./myMenuply/PlanTag.jsx";
@@ -133,6 +135,7 @@ export default function SocialPlansPage() {
     <>
       <StickyPageHeader title="My Social Calendar" />
       <div style={styles.page} data-testid="social-plans-page">
+        {isAuthenticated && searchParams.get("plan") ? <SentPlanCard planKey={searchParams.get("plan")} /> : null}
         {/* Calendar first (Andre 2026-10-28): + adds a plan, ⚙︎ holds Who sees my calendar. */}
         <div style={styles.toolbar}>
           <button type="button" onClick={() => setSettingsOpen((v) => !v)} aria-expanded={settingsOpen} aria-label="Who sees my calendar" style={styles.iconButton} data-testid="social-plans-settings">
@@ -243,6 +246,10 @@ export default function SocialPlansPage() {
                   </span>
                 </Link>
                 {calFeed && isCalendarReady(p) ? <AddPlanToCalendar key={`${p.key}:${p.date} ${p.time}`} plan={p} /> : null}
+                {/* Today's plans I host or am going to: "On my way, N minutes away". */}
+                {p.date === today && p.source !== "venue_event" && !p.open_invite && (p.is_organizer || p.my_status === "going") ? (
+                  <ArrivalBox source={p.source} planRef={p.id} />
+                ) : null}
                 {picking === p.key ? (
                   <PickPlanTime
                     plan={p}

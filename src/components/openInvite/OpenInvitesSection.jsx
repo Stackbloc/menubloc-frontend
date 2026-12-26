@@ -55,7 +55,7 @@ function OpenCard({ invite: i }) {
   return (
     <div style={styles.row} data-testid={`open-invite-card-${i.token}`}>
       <Link to={`/invite/${encodeURIComponent(i.token)}`} style={styles.main}>
-        <DinerAvatar avatarUrl={i.host.avatar_url} displayName={i.host.name} size={36} />
+        <DinerAvatar userId={i.host.user_id} avatarUrl={i.host.avatar_url} displayName={i.host.name} size={36} />
         <div>
           <strong>{i.host.name}{i.host.school_badge ? ` · ✓ ${i.host.school_badge}` : ""}</strong>
           <div>{i.restaurant_name}</div>

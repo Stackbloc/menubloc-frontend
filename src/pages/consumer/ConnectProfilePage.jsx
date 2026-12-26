@@ -449,7 +449,7 @@ export function ConnectScreenBody({ peer, name, eating, wishes, clips: clipsIn =
             {vibe?.run ? <><OtwText run={vibe.run} />{left ? ` · ${left} left` : ""}</> : vibe ? `${vibe.label}${left ? ` · ${left} left` : ""}` : "No vibe set right now"}
           </p>
         )}
-        {vibe?.run ? <OnTheWayActions run={vibe.run} /> : null}
+        {vibe?.run ? <OnTheWayActions run={vibe.run} menuIcon /> : null}
         {peer.diner_about ? <p style={styles.about}>{peer.diner_about}</p> : null}
         {/* Invite always (Andre 2026-11-06): icon + word, no green pill. */}
         {self ? null : <ActionLabel icon="invite" label="Invite" to={inviteTo} testId="connect-profile-invite" />}
@@ -731,7 +731,7 @@ export function MyClipsView() {
   );
 }
 
-function DishRow({ food, line, comment = null, to, linkLabel = "Menu ›", testId }) {
+function DishRow({ food, line, comment = null, to, linkLabel = <AppIcon name="menu" size={20} color={C.accent} />, testId }) {
   const body = (
     <>
       <span style={styles.rowText}>
@@ -739,7 +739,7 @@ function DishRow({ food, line, comment = null, to, linkLabel = "Menu ›", testI
         {line ? <span style={styles.muted}>{line}</span> : null}
         {comment ? <span style={styles.comment}>“{comment}”</span> : null}
       </span>
-      {to ? <span style={styles.link}>{linkLabel}</span> : null}
+      {to ? <span style={styles.link} title={linkLabel === "›" ? undefined : "Menu"}>{linkLabel}</span> : null}
     </>
   );
   return to ? (

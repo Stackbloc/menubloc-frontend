@@ -20,7 +20,7 @@ export default function EatingPostRow({ post: p }) {
   const query = p.eaten_on ? `?date=${p.eaten_on}` : "";
   return (
     <Link to={`/account/connections/${p.user_id}/what-i-ate${query}`} style={{ ...styles.eatRow, textDecoration: "none", color: "inherit" }} data-testid={`eating-post-${p.id}`}>
-      <DinerAvatar avatarUrl={p.avatar_url} displayName={p.name} size={44} />
+      <DinerAvatar userId={p.user_id} avatarUrl={p.avatar_url} displayName={p.name} size={44} />
       <span style={styles.eatText}>
         <span style={styles.eatLine}>{[p.name, p.food_name || where || "What I'm eating"].join(" · ")}</span>
         {detail ? <span style={styles.muted}>{detail}</span> : null}

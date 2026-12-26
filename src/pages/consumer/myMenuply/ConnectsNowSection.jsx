@@ -20,6 +20,7 @@ import { acceptConnection, answerSocialPlanJoinRequest, declineConnection, getCo
 import SocialPlanActionButton from "./SocialPlanActionButton.jsx";
 import PlanTag from "./PlanTag.jsx";
 import * as s from "./myMenuplyStyles.js";
+import DinerLink from "../../../components/social/DinerLink.jsx";
 
 const SHOWN = 4;
 
@@ -155,7 +156,7 @@ export default function ConnectsNowSection({ onPage = false }) {
           )}
           {connectRequests.map((a) => (
             <div key={a.key} style={styles.row} data-testid={`connects-request-${a.connection_id}`}>
-              <Avatar peer={a.peer} />
+              <DinerLink userId={a.peer?.id} name={a.peer?.name}><Avatar peer={a.peer} /></DinerLink>
               <div style={styles.text}>
                 <strong style={styles.name}>{a.peer?.name || "A diner"}</strong>
                 <span style={styles.line}>Wants to connect</span>
@@ -185,7 +186,7 @@ export default function ConnectsNowSection({ onPage = false }) {
           <Group title="Needs your answer" testId="connects-needs-answer">
             {asks.map((a) => (
               <div key={a.key} style={styles.row} data-testid={`connects-row-${a.key}`}>
-                <Avatar peer={a.peer} />
+                <DinerLink userId={a.peer?.id} name={a.peer?.name}><Avatar peer={a.peer} /></DinerLink>
                 <div style={styles.text}>
                   <strong style={styles.name}>{a.peer?.name || "A diner"}</strong>
                   <span style={styles.line}>
@@ -349,7 +350,7 @@ function Avatar({ peer }) {
 function Row({ peer, line, to, button, testId }) {
   return (
     <div style={styles.row} data-testid={`connects-row-${testId}`}>
-      <Avatar peer={peer} />
+      <DinerLink userId={peer?.id} name={peer?.name}><Avatar peer={peer} /></DinerLink>
       <div style={styles.text}>
         <strong style={styles.name}>{peer?.name || "A diner"}</strong>
         <span style={styles.line}>{line}</span>

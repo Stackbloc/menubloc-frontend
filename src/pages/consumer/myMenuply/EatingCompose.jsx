@@ -23,6 +23,7 @@ import { FAVORITE_FOOD_TYPE_OPTIONS } from "../../../lib/dinerFavoriteFoods.js";
 import { labelWithFoodIcon } from "../../../lib/foodInterestIcons.js";
 import { isAteLikeFeedCategory, isCookingFeedCategory } from "../../../lib/feedContentKinds.js";
 import EatingPlaceFields from "./EatingPlaceFields.jsx";
+import ShareWithEveryone from "../../../components/consumer/ShareWithEveryone.jsx";
 import { unlistedRestaurantPlace } from "../../../lib/unlistedPlace.js";
 import InviteMeOutAudiencePicker from "./InviteMeOutAudiencePicker.jsx";
 import {
@@ -94,6 +95,10 @@ export default function EatingCompose({
     Array.isArray(inviteMeOutSelectedIdsInitial) ? inviteMeOutSelectedIdsInitial : []
   );
   const [isRecommend, setIsRecommend] = useState(false);
+  // Meal sharing: until the diner touches it, the box shows what posting has always done
+  // (a clip is shared, words and photos are not), and that value is what gets sent.
+  const [shareChoice, setShareChoice] = useState(null);
+  const shareEveryone = shareChoice ?? isVideoFile(file);
   /** Extra food names on the same meal (primary is `text` / dish). */
   const [extraItemNames, setExtraItemNames] = useState([]);
 
@@ -376,6 +381,7 @@ export default function EatingCompose({
         const foodName = happyHourFoodName(happyHourIntent);
         if (!restaurant || !foodName) return;
         await onSubmit({
+          marketDiscoverable: shareEveryone,
           category,
           text: foodName,
           file,
@@ -403,6 +409,7 @@ export default function EatingCompose({
         setCuisineSlug("");
         setFoodInterestKey("");
         setIsRecommend(false);
+        setShareChoice(null);
         setExtraItemNames([]);
         resetPlace();
         return;
@@ -442,6 +449,7 @@ export default function EatingCompose({
           .map((food_name) => ({ food_name })),
       ];
       await onSubmit({
+        marketDiscoverable: shareEveryone,
         category,
         text: primaryName,
         file,
@@ -480,6 +488,7 @@ export default function EatingCompose({
       setCuisineSlug("");
       setFoodInterestKey("");
       setIsRecommend(false);
+        setShareChoice(null);
       setExtraItemNames([]);
       resetPlace();
       return;
@@ -1625,6 +1634,10 @@ export default function EatingCompose({
               locationState={locationState}
             />
           </>
+        ) : null}
+
+        {category === "ate" && !feedMode ? (
+          <ShareWithEveryone checked={shareEveryone} onChange={setShareChoice} disabled={busy} />
         ) : null}
 
         <div

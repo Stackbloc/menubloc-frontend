@@ -895,6 +895,13 @@ export const saveSocialCalendarSettings = (body) => put("/api/consumer/social-pl
 const socialPlanPath = (source, ref) =>
   `/api/consumer/social-plans/${encodeURIComponent(String(source))}/${encodeURIComponent(String(ref))}`;
 export const saveSocialPlanSharing = (source, ref, body) => patch(socialPlanPath(source, ref), body);
+/** Invite people → Who's Available (2026-12-26): send my plan to Connects in Menuply. */
+export const sendSocialPlan = (source, ref, userIds) => post(`${socialPlanPath(source, ref)}/invites`, { user_ids: userIds });
+/** "Can't go" on a plan sent to me (2026-12-26). */
+export const declineSocialPlan = (source, ref) => post(`${socialPlanPath(source, ref)}/invites/decline`, {});
+/** "On my way, N minutes away" on a plan today; 30 means 30+. */
+export const setPlanArrival = (source, ref, minutes) => put(`${socialPlanPath(source, ref)}/arrival`, { minutes });
+export const clearPlanArrival = (source, ref) => del(`${socialPlanPath(source, ref)}/arrival`);
 export const askToJoinSocialPlan = (source, ref, message) =>
   post(`${socialPlanPath(source, ref)}/join-requests`, message ? { message } : {});
 export const cancelSocialPlanAsk = (source, ref) => del(`${socialPlanPath(source, ref)}/join-requests/mine`);

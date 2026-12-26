@@ -13,6 +13,7 @@ import {
   whatIAteTodayLocalDate,
 } from "../../lib/consumerApi.js";
 import { defaultWhatIAteMealPeriod } from "../../lib/whatIAteTodayMealPeriod.js";
+import ShareWithEveryone from "../../components/consumer/ShareWithEveryone.jsx";
 import { MY_MENUPLY_PROFILE_PATH } from "../../lib/myMenuplyRoutes.js";
 
 export default function MenuItemSaveChoicePage() {
@@ -30,6 +31,8 @@ export default function MenuItemSaveChoicePage() {
   const ckId = Number(menuItemId);
   const hasCkId = Number.isFinite(ckId) && ckId > 0;
   const displayName = foodName || (hasCkId ? "This menu item" : "");
+
+  const [shareEveryone, setShareEveryone] = useState(false);
 
   const backHref = useMemo(() => {
     if (returnTo && returnTo.startsWith("/")) return returnTo;
@@ -58,6 +61,7 @@ export default function MenuItemSaveChoicePage() {
           menu_item_id: hasCkId ? ckId : undefined,
           eaten_on: whatIAteTodayLocalDate(),
           meal_period: defaultWhatIAteMealPeriod(),
+          market_discoverable: shareEveryone,
         });
         setNotice("Added to What I Ate Today.");
       } else {
@@ -94,7 +98,7 @@ export default function MenuItemSaveChoicePage() {
                 <span style={styles.choiceTitle}>
                   {busy === "ate" ? "Adding…" : "What I ate"}
                 </span>
-                <span style={styles.choiceHint}>Log it in your food diary for today</span>
+                <span style={styles.choiceHint}>Log it in your food diary for today (sharing choice below)</span>
               </button>
               <button
                 type="button"
@@ -109,6 +113,9 @@ export default function MenuItemSaveChoicePage() {
                 <span style={styles.choiceHint}>Save it to your want list for later</span>
               </button>
             </div>
+
+            {/* Applies to "What I ate" only. */}
+            <ShareWithEveryone checked={shareEveryone} onChange={setShareEveryone} disabled={Boolean(busy)} />
 
             {notice ? <p style={styles.ok}>{notice}</p> : null}
             {error ? <p style={styles.err}>{error}</p> : null}

@@ -183,6 +183,8 @@ export default function ImEatingAtPanel({
           video_url,
           eaten_on: whatIAteTodayLocalDate(),
           meal_period: defaultWhatIAteMealPeriod(),
+          // The diary copy follows the choice made above, never wider.
+          market_discoverable: visibility === "public",
         }).catch(() => {
           /* diary mirror is best-effort; food_activity is canonical for restaurant feed */
         });

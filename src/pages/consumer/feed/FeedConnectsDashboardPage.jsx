@@ -215,7 +215,7 @@ export default function FeedConnectsDashboardPage() {
           <>
           {eating.map((p) => (
             <div key={`${p.source}:${p.ref}`} style={styles.eatRow} data-testid={`open-plan-${p.ref}`}>
-              <DinerAvatar avatarUrl={p.organizer?.avatar_url} displayName={p.organizer?.name || "A Connect"} size={44} />
+              <DinerAvatar userId={p.organizer?.user_id} avatarUrl={p.organizer?.avatar_url} displayName={p.organizer?.name || "A Connect"} size={44} />
               <Link to={`/account/social-plans`} style={styles.eatText}>
                 <span style={styles.eatLine}>{planLine(p)}</span>
                 <span style={styles.muted}>{[mealOf(mealKeyOfTime(p.time) || shownMeal).label, p.date === data.days?.[0]?.date ? "Today" : p.date].filter(Boolean).join(" · ")}</span>

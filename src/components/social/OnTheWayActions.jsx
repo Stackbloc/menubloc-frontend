@@ -4,10 +4,11 @@
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import AppIcon from "../icons/AppIcon.jsx";
 import { trackSocialAction } from "../../lib/engagementTracking.js";
 import { askOnTheWay, PLUM } from "../../lib/onTheWay.js";
 
-export default function OnTheWayActions({ run, testId = `on-the-way-${run.id}` }) {
+export default function OnTheWayActions({ run, testId = `on-the-way-${run.id}`, menuIcon = false }) {
   const [asked, setAsked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -40,7 +41,7 @@ export default function OnTheWayActions({ run, testId = `on-the-way-${run.id}` }
       <div style={st.row}>
         {run.restaurantId ? (
           <Link to={href} aria-label={`View the ${run.restaurantName} menu`} style={st.link} onClick={() => trackSocialAction(run.restaurantId, run.menuItemId, "otw_view_menu")} data-testid={`${testId}-menu`}>
-            View menu
+            {menuIcon ? <AppIcon name="menu" size={20} color={PLUM.fill} /> : "View menu"}
           </Link>
         ) : null}
         {join === "ask" ? (

@@ -155,7 +155,7 @@ export default function WhatIAteTodaySection({
     }
   }
 
-  async function handleQuickAdd(mealId, { text, file }) {
+  async function handleQuickAdd(mealId, { text, file, shareEveryone }) {
     const name = String(text || "").trim() || (file ? "Food" : "");
     if (!name) return;
     setBusy(true);
@@ -174,6 +174,7 @@ export default function WhatIAteTodaySection({
         video_url,
         eaten_on: selectedDate,
         meal_period: mealId || defaultWhatIAteMealPeriod(),
+        market_discoverable: shareEveryone === true,
       });
       await Promise.all([loadDay(), loadCalendar()]);
     } catch (err) {
@@ -592,6 +593,7 @@ function GroupedEntryList({
             {onQuickAdd ? (
               <div style={{ padding: "0 10px 10px" }}>
                 <QuickCompose
+                  askSharing
                   testId={`compose-meal-${id}`}
                   placeholder="What did you eat?"
                   acceptPhoto

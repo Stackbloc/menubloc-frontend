@@ -14,6 +14,7 @@
  */
 import React, { useState } from "react";
 import { connectCue } from "../../lib/quickInviteWho.js";
+import DinerLink from "../../components/social/DinerLink.jsx";
 
 const C = {
   accent: "#0f7a24",
@@ -75,7 +76,7 @@ export default function QuickInviteWhoStep({ peers, checked, onToggle, onToggleA
               key={p.id}
               label={p.name}
               sub={connectCue(p)}
-              avatar={<Avatar url={p.avatarUrl} name={p.name} />}
+              avatar={<DinerLink userId={p.id} name={p.name}><Avatar url={p.avatarUrl} name={p.name} /></DinerLink>}
               on={checked.has(p.id)}
               onClick={() => onToggle(p.id)}
               testId={`quick-invite-connect-${p.id}`}

@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 import { captureEvent } from "../../services/posthog.js";
 import { useConsumer } from "../../context/ConsumerContext.jsx";
 import { requestConnection, resolveConsumerMediaUrl } from "../../lib/consumerApi.js";
+import DinerLink from "../social/DinerLink.jsx";
 
 const INTENT_LABELS = {
   want_to_go: "wants to go",
@@ -119,13 +120,13 @@ export default function DiningIntentPeopleSheet({
               const isSelf = consumer?.id != null && Number(consumer.id) === Number(peer.id);
               return (
                 <li key={row.id} style={styles.row} data-testid={`restaurant-dining-intent-row-${row.id}`}>
-                  <div style={styles.avatar} aria-hidden>
+                  <DinerLink userId={peer.id} name={peer.display_name}><div style={styles.avatar}>
                     {avatar ? (
                       <img src={avatar} alt="" style={styles.avatarImg} loading="lazy" />
                     ) : (
                       <span>{initials(peer.display_name)}</span>
                     )}
-                  </div>
+                  </div></DinerLink>
                   <div style={styles.rowBody}>
                     <div style={styles.rowTitle}>
                       <strong>{peer.display_name || "A diner"}</strong> {label}

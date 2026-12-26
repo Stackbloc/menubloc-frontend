@@ -608,6 +608,11 @@ export const publishRestaurantMealIntel = (rid, mealIntelId) =>
 export const archiveRestaurantMealIntel = (rid, mealIntelId) =>
   post(`/operator/restaurants/${rid}/meal-intel/${mealIntelId}/archive`, {});
 
+// ── Restaurant: Cravings (counts only) ───────────────────────────────────────
+export const getCravingDemand = (rid) => get(`/operator/restaurants/${rid}/craving/demand`);
+export const createCravingOffer = (rid, body) =>
+  post(`/operator/restaurants/${rid}/craving/offers`, body);
+
 export const getUnlockSavingsSettings = (rid) =>
   get(`/operator/restaurants/${rid}/unlock-savings`);
 export const updateUnlockSavingsSettings = (rid, body) =>

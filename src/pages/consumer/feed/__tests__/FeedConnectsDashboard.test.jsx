@@ -31,6 +31,7 @@ const HOME = () => ({
 });
 vi.mock("../../../../context/ConsumerContext.jsx", () => ({ useConsumer: () => ({ isAuthenticated: true, loading: false }) }));
 vi.mock("../../../../lib/useFeedShellDesktop.js", () => ({ useFeedShellDesktop: () => false }));
+vi.mock("../../../../components/InviteToEatModal.jsx", () => ({ default: (p) => <div data-testid="invite-modal">{`${p.sendInAppTo.userId}|${p.initialInviteeName}|${p.restaurantName}|${p.placeOpen}`}</div> }));
 vi.mock("../../myMenuply/ConnectsNowSection.jsx", () => ({ default: () => null }));
 vi.mock("../../myMenuply/SocialPlanActionButton.jsx", () => ({ default: ({ testId, plan }) => <button data-testid={testId}>{plan.action === "ask" ? "Ask to Join" : "Join"}</button> }));
 vi.mock("../../../../lib/consumerApi.js", () => ({
@@ -39,7 +40,7 @@ vi.mock("../../../../lib/consumerApi.js", () => ({
     return home;
   }),
   getMeetSomeoneNew: vi.fn(async () => meet),
-  getWhosAvailableAll: vi.fn(async () => all),
+  getWhosAvailableAll: vi.fn(async (q) => (q?.window === "lunch" ? all : { ok: true, window: { key: q?.window }, whos_available: { count: 0, people: [] } })),
   listConnections: async () => ({ accepted: connectionsAccepted, pending_incoming: [], pending_outgoing: [] }),
   acceptConnection: vi.fn(),
   declineConnection: vi.fn(),
@@ -193,19 +194,28 @@ describe("Connects dashboard (website)", () => {
         count: 33,
         people: [
           { user_id: 8, name: "Marcus", kind: "on_the_way", label: "OTW", short_label: "OTW", on_the_way: { id: 5, restaurant_id: 77, restaurant_name: "Casa Verde", item_name: "Birria", address: "1 Main St, Los Angeles, CA", join: "ask" } },
-          { user_id: 9, name: "Kevin", kind: "up_for", label: "Up for lunch", short_label: "" },
+          { user_id: 9, name: "Kevin", kind: "up_for", label: "Up for lunch", short_label: "", vibes: [{ kind: "up_for", label: "Up for lunch · Tacos · “patio?”", until: null }] },
           ...Array.from({ length: 31 }, (_, i) => ({ user_id: 200 + i, name: `Pat${i}`, kind: "custom", label: "Boba run", short_label: "Boba run" })),
         ],
       },
     };
     app("/feed/connects/available?meal=lunch");
-    expect((await screen.findByTestId("who-available-heading")).textContent).toContain("33");
+    // The whole day, every meal in its own block, with cravings and notes (Andre 2026-12-26).
+    expect((await screen.findByTestId("who-available-meal-lunch")).textContent).toContain("33");
+    // Same design as What Your Connects Are Eating: total + meal chips; a meal with nobody is left out.
+    expect(screen.getByTestId("who-available-chip-lunch").textContent).toBe("Lunch 33");
+    for (const key of ["breakfast", "dinner", "late"]) expect(screen.queryByTestId(`who-available-meal-${key}`)).toBeNull();
     expect(screen.getByTestId("otw-place-5").getAttribute("href")).toBe("/restaurants/77");
     expect(screen.getByTestId("who-available-address-8").getAttribute("href")).toContain("google.com/maps");
-    expect(screen.queryByTestId("who-available-vibe-9")).toBeNull();
+    expect(screen.getByTestId("who-available-vibe-9").textContent).toContain("Tacos · “patio?”");
     expect(screen.getByTestId("who-available-profile-9").getAttribute("href")).toBe("/account/connections/9");
+    // Invite, not Ask: nobody here has a plan yet. It opens the site's own invite window for that person.
+    expect(screen.getByTestId("who-available-invite-9").textContent).toBe("Invite");
+    expect(screen.queryByTestId("invite-modal")).toBeNull();
+    fireEvent.click(screen.getByTestId("who-available-invite-9"));
+    expect(screen.getByTestId("invite-modal").textContent).toMatch(/^9\|/);
     expect(screen.queryByTestId("who-available-row-230")).toBeNull();
-    fireEvent.click(screen.getByTestId("who-available-more"));
+    fireEvent.click(screen.getByTestId("who-available-more-lunch"));
     expect(screen.getByTestId("who-available-row-230")).toBeTruthy();
   });
   it("My Vibe shows the smiling face while a vibe is on", async () => {

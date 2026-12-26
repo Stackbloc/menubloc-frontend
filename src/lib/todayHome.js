@@ -217,7 +217,7 @@ export function parseOpen(r) {
       const atHome = p?.at_home === true;
       const placeName = atHome ? "Home" : text(p?.place_name);
       if (!ref || !placeName || !ACTIONS.has(action)) return null;
-      return { source: text(p.source) ?? "eating_plan", ref, people: strings(p.people), peopleCount: num(p.people_count) ?? 0, avatarUrl: text(p.avatar_url), placeName, atHome, time: text(p.time), action: atHome && action === "join" ? "ask" : action };
+      return { source: text(p.source) ?? "eating_plan", ref, people: strings(p.people), peopleCount: num(p.people_count) ?? 0, avatarUrl: text(p.avatar_url), ...(num(p.avatar_user_id) ? { avatarUserId: num(p.avatar_user_id) } : {}), placeName, atHome, time: text(p.time), action: atHome && action === "join" ? "ask" : action };
     })
     .filter(Boolean);
   return {
