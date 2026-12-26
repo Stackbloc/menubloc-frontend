@@ -83,4 +83,5 @@ export const WALL_REPORT_REASONS = Object.freeze([
   { value: "impersonation", label: "Pretends to be someone" },
   { value: "not_food_spam", label: "Spam" },
   { value: "other", label: "Something else" },
+  { value: "child_safety", label: "Child safety or sexual content involving a child" },
 ]);
