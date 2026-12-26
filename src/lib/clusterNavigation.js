@@ -111,3 +111,16 @@ export function clearClusterExit() {
     // ignore
   }
 }
+
+/** Area clusters with their branch clusters beneath, keeping the incoming (nav) order. */
+export function groupClustersByArea(clusters = []) {
+  const byId = new Map(clusters.map((cluster) => [cluster.id, cluster]));
+  const groups = new Map();
+  for (const cluster of clusters) {
+    const parent = byId.get(cluster.parent_cluster_id) || null;
+    const head = parent || cluster;
+    if (!groups.has(head.id)) groups.set(head.id, { cluster: head, branches: [] });
+    if (parent) groups.get(head.id).branches.push(cluster);
+  }
+  return [...groups.values()];
+}
