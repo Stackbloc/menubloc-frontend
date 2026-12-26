@@ -1023,6 +1023,11 @@ export default function OwnerKnowledgeBot() {
                     {applyResult.errors.map((e, i) => <li key={i}>{e.error}</li>)}
                   </ul>
                 </Notice>
+              ) : applyResult.held_for_ck ? (
+                // 2026-12-26: a menu sent to CK is not live yet, so never say it is.
+                <Notice>
+                  <strong>Sent to CK.</strong> Sending does not publish it: these dishes go live only if CK approves them. Check Waiting.
+                </Notice>
               ) : (
                 <Notice tone="ok">
                   {(() => {

@@ -39,3 +39,9 @@ test("Menubot API helpers target existing backend routes", () => {
   assert.match(api, /\/api\/owner\/knowledge-bot\/jobs\/\$\{encodeURIComponent\(String\(jobId\)\)\}\/find/);
   assert.match(api, /\/api\/owner\/knowledge-bot\/lookup\/clusters/);
 });
+
+test("a menu only sent to CK is never announced as live", () => {
+  const src = read("src/pages/owner/OwnerKnowledgeBot.jsx");
+  const held = src.indexOf("applyResult.held_for_ck ? (");
+  assert.ok(held > -1 && held < src.indexOf("<strong>Published.</strong> The menu is live."));
+});

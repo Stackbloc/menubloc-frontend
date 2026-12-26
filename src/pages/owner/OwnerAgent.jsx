@@ -58,8 +58,8 @@ const OTHER_MAX_MI = 3.1;
 const RUN_TONES = { running: "blue", queued: "blue", paused: "amber", needs_info: "amber", completed: "green", failed: "red", cancelled: "grey" };
 const RUN_LABELS = { running: "Running", queued: "Starting", paused: "Paused", needs_info: "Needs info", completed: "Done", failed: "Stopped", cancelled: "Cancelled", awaiting_approval: "Waiting for you" };
 
-const PLACE_TONES = { review: "blue", ready: "green", approved: "green", needs_info: "amber", failed: "red", rejected: "grey", duplicate: "grey", not_restaurant: "grey", discovered: "grey", researching: "blue" };
-const PLACE_LABELS = { review: "Draft ready", ready: "On Menuply", approved: "Published", needs_info: "Needs info", failed: "Couldn't finish", rejected: "Rejected", duplicate: "Duplicate", not_restaurant: "Not a restaurant", discovered: "Waiting", researching: "Reading…" };
+const PLACE_TONES = { review: "blue", menu_extracted: "amber", ready: "green", approved: "green", needs_info: "amber", failed: "red", rejected: "grey", duplicate: "grey", not_restaurant: "grey", discovered: "grey", researching: "blue" };
+const PLACE_LABELS = { review: "Draft ready", menu_extracted: "Waiting on CK", ready: "On Menuply", approved: "Published", needs_info: "Needs info", failed: "Couldn't finish", rejected: "Rejected", duplicate: "Duplicate", not_restaurant: "Not a restaurant", discovered: "Waiting", researching: "Reading…" };
 
 const GOOGLE_NOTE = "Google is only called while it is switched on for the server.";
 
