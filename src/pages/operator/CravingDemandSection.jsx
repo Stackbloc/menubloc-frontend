@@ -1,5 +1,5 @@
 /**
- * "Cravings near you": how many diners in the restaurant's city are craving a food it serves, and
+ * "Cravings near you": how many diners in the restaurant's city are craving each food type, and
  * offers for them (Andre 2026-12-26). Counts only: no diner is ever named or listed, and each count
  * is printed exactly as the server sends it ("under 5" included), never added or subtracted.
  */
@@ -121,11 +121,11 @@ export default function CravingDemandSection({ restaurantId, cardStyle, inputSty
       ) : (
         <>
           <div style={{ fontSize: 14, color: "#475467", lineHeight: 1.6, marginBottom: 14 }}>
-            Diners in {demand.city || "your city"} craving a food on your published menu. You see counts only, never who.
+            Diners in {demand.city || "your city"} craving each type of food. You see counts only, never who.
           </div>
 
           {foods.length === 0 ? (
-            <div style={SMALL}>No food on your published menu is matched to cravings yet.</div>
+            <div style={SMALL}>No food types to show yet.</div>
           ) : (
             <>
               {foods.map((food) => (
