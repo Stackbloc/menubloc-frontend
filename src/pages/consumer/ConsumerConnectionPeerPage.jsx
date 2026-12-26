@@ -541,6 +541,7 @@ export default function ConsumerConnectionPeerPage() {
                     <option value="spam">Spam</option>
                     <option value="impersonation">Impersonation</option>
                     <option value="inappropriate">Inappropriate</option>
+                    <option value="child_safety">Child safety or sexual content involving a child</option>
                     <option value="other">Other</option>
                   </select>
                   <textarea

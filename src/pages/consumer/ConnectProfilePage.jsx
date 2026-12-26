@@ -68,6 +68,7 @@ const REPORT_REASONS = [
   ["spam", "Spam"],
   ["impersonation", "Impersonation"],
   ["inappropriate", "Inappropriate"],
+  ["child_safety", "Child safety or sexual content involving a child"],
   ["other", "Other"],
 ];
 

@@ -24,6 +24,7 @@ const REASONS = [
   ["spam", "Spam"],
   ["impersonation", "Impersonation"],
   ["inappropriate", "Inappropriate content"],
+  ["child_safety", "Child safety or sexual content involving a child"],
   ["other", "Other"],
 ];
 

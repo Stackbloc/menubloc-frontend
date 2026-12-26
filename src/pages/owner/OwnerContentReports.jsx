@@ -21,8 +21,10 @@ const pill = (bg, fg, border = "transparent") => ({
 });
 const KIND_LABEL = {
   ate: "Diner clip", want: "Wish List clip", cooking: "Cooking clip", food_activity: "Food activity clip",
-  video_comment: "Dish video comment", feed_comment: "Feed comment", wall: "Wall post", circle: "Public Circle", diner_event: "Diner event", plan: "Social plan clip", event: "Event clip", managed: "Menuply clip", deal: "Deal clip",
+  video_comment: "Dish video comment", feed_comment: "Feed comment", wall: "Wall post", circle: "Public Circle", diner_event: "Diner event", diner: "Diner profile", plan: "Social plan clip", event: "Event clip", managed: "Menuply clip", deal: "Deal clip",
 };
+
+const keyOf = (r) => `${r.source || "post"}:${r.id}`;
 
 export default function OwnerContentReports() {
   const [status, setStatus] = useState("open");
@@ -41,10 +43,10 @@ export default function OwnerContentReports() {
   async function act(report, action) {
     if (action === "disable" && !window.confirm(`Disable ${report.poster_name || `diner #${report.poster_user_id}`}? Their account turns off and all their clips come down.`)) return;
     if (action === "child-safety" && !window.confirm("Child safety: the post is taken down, a private copy is kept and the account is disabled. Then report it to NCMEC within 24 hours.")) return;
-    setBusyId(report.id);
+    setBusyId(keyOf(report));
     setError("");
     try {
-      await resolveOwnerContentReport(report.id, action);
+      await resolveOwnerContentReport(report.id, action, report.source);
       load();
     } catch (err) {
       setError(formatApiErrorForDisplay(err));
@@ -77,7 +79,7 @@ export default function OwnerContentReports() {
         </PageCard>
       ) : null}
       {reports.map((r) => (
-        <PageCard key={r.id} style={{ padding: 18, marginBottom: 12 }} data-testid="owner-content-report">
+        <PageCard key={keyOf(r)} style={{ padding: 18, marginBottom: 12 }} data-testid="owner-content-report">
           <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
             {r.video_url ? (
               <video src={r.video_url} controls muted playsInline preload="metadata" style={{ width: 180, maxHeight: 320, borderRadius: 10, background: "#000" }} />
@@ -99,7 +101,7 @@ export default function OwnerContentReports() {
                 {r.reports_on_clip > 1 ? ` · reported ${r.reports_on_clip} times` : ""}
               </span>
               <span style={{ color: "#5c665f", fontSize: 14 }}>
-                Posted by {r.poster_user_id ? `${r.poster_name || "a diner"} (#${r.poster_user_id})${r.poster_status === "disabled" ? " · disabled" : ""}` : "Menuply / a restaurant"}
+                {r.source === "diner" ? "Reported diner: " : "Posted by "}{r.poster_user_id ? `${r.poster_name || "a diner"} (#${r.poster_user_id})${r.poster_status === "disabled" ? " · disabled" : ""}` : "Menuply / a restaurant"}
                 {" · "}reported by {r.reporter_name || `diner #${r.reporter_user_id}`} · {new Date(r.created_at).toLocaleString()}
               </span>
               {r.status === "resolved" ? (
@@ -107,15 +109,17 @@ export default function OwnerContentReports() {
               ) : (
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 }}>
                   {r.can_remove ? (
-                    <button type="button" disabled={busyId === r.id} style={pill("#b42318", "#fff")} onClick={() => act(r, "remove")}>{r.content_kind === "wall" ? "Remove post" : r.content_kind === "circle" ? "Suspend Circle" : r.content_kind === "diner_event" ? "Remove event" : r.content_kind === "feed_comment" ? "Remove comment" : "Remove clip"}</button>
-                  ) : r.restricted ? null : (
+                    <button type="button" disabled={busyId === keyOf(r)} style={pill("#b42318", "#fff")} onClick={() => act(r, "remove")}>{r.content_kind === "wall" ? "Remove post" : r.content_kind === "circle" ? "Suspend Circle" : r.content_kind === "diner_event" ? "Remove event" : r.content_kind === "feed_comment" ? "Remove comment" : "Remove clip"}</button>
+                  ) : r.restricted || r.source === "diner" ? null : (
                     <span style={{ fontSize: 14, color: "#5c665f" }}>Remove this one in Clip Manager.</span>
                   )}
-                  <button type="button" disabled={busyId === r.id} style={pill("#fff", "#b42318", "#b42318")} onClick={() => act(r, "child-safety")}>Child safety</button>
+                  {r.source === "diner" ? null : (
+                    <button type="button" disabled={busyId === keyOf(r)} style={pill("#fff", "#b42318", "#b42318")} onClick={() => act(r, "child-safety")}>Child safety</button>
+                  )}
                   {r.can_disable && r.poster_status !== "disabled" ? (
-                    <button type="button" disabled={busyId === r.id} style={pill("#fff", "#b42318", "#b42318")} onClick={() => act(r, "disable")}>Disable account</button>
+                    <button type="button" disabled={busyId === keyOf(r)} style={pill("#fff", "#b42318", "#b42318")} onClick={() => act(r, "disable")}>Disable account</button>
                   ) : null}
-                  <button type="button" disabled={busyId === r.id} style={pill("#fff", "#111613", "#e1e6e1")} onClick={() => act(r, "dismiss")}>Dismiss</button>
+                  <button type="button" disabled={busyId === keyOf(r)} style={pill("#fff", "#111613", "#e1e6e1")} onClick={() => act(r, "dismiss")}>Dismiss</button>
                 </div>
               )}
             </div>

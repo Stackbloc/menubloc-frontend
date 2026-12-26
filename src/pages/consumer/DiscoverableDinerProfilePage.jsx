@@ -38,6 +38,7 @@ const ABUSE_REASONS = [
   { value: "spam", label: "Spam" },
   { value: "impersonation", label: "Impersonation" },
   { value: "inappropriate", label: "Inappropriate content" },
+  { value: "child_safety", label: "Child safety or sexual content involving a child" },
   { value: "other", label: "Other" },
 ];
 

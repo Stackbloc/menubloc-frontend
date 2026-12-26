@@ -261,6 +261,11 @@ function MyMenuplyAccountSettingsLink({ style }) {
   );
 }
 
+const avatarReviewText = (review) =>
+  review?.status === "rejected"
+    ? "That photo wasn't approved. Your current photo is unchanged."
+    : "Your new photo is being reviewed. Your current photo stays until it's approved.";
+
 export default function MyMenuplyPage() {
   const { isAuthenticated, loading: authLoading, consumer, logout } = useConsumer();
   const navigate = useNavigate();
@@ -451,6 +456,7 @@ export default function MyMenuplyPage() {
       );
       setDinerSocialDefaults(parseDinerSocialDefaults(nextProfile?.diner_social_defaults));
       setAvatarUrl(resolveConsumerMediaUrl(nextProfile?.avatar_url || ""));
+      if (profileRes?.avatar_review) setIdentityNotice(avatarReviewText(profileRes.avatar_review));
       setProfileMedia(
         (mediaRes?.items || []).filter((row) => String(row?.media_subtype || "") !== "flash_video")
       );
@@ -767,6 +773,12 @@ export default function MyMenuplyPage() {
     setIdentityNotice("");
     try {
       const data = await uploadDinerAvatar(file);
+      // Still being checked: the approved photo (returned by the server) stays.
+      if (data.avatar_review) {
+        setAvatarUrl(resolveConsumerMediaUrl(data.card?.avatar_url || ""));
+        setIdentityNotice(avatarReviewText(data.avatar_review));
+        return;
+      }
       setAvatarUrl(resolveConsumerMediaUrl(data.avatar_url || data.card?.avatar_url || ""));
       setIdentityNotice(data.avatar_motion_url ? "Motion photo saved. It plays where your photo is small." : "Profile photo updated.");
     } catch (err) {

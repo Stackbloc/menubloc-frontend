@@ -11,8 +11,9 @@ export async function getOwnerContentReports(status = "open") {
 }
 
 /** action: "remove" | "disable" | "dismiss" */
-export async function resolveOwnerContentReport(id, action) {
-  const res = await fetch(`${BASE}/${encodeURIComponent(id)}/resolve`, {
+export async function resolveOwnerContentReport(id, action, source) {
+  // Diner profile reports have their own ids, so their own address.
+  const res = await fetch(`${BASE}/${source === "diner" ? "diner/" : ""}${encodeURIComponent(id)}/resolve`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
