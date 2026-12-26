@@ -14,6 +14,7 @@ import { getCalendarFeed, listMySocialPlans } from "../../lib/consumerApi.js";
 import { AddPlanToCalendar, CalendarSyncCard } from "./myMenuply/CalendarSync.jsx";
 import { CalendarWhoCard, PlanPanel } from "./myMenuply/SocialPlanSharing.jsx";
 import SentPlanCard from "./myMenuply/SentPlanCard.jsx";
+import ArrivalBox from "./myMenuply/ArrivalBox.jsx";
 import NewPlanPanel from "./myMenuply/NewPlanPanel.jsx";
 import PickPlanTime from "./myMenuply/PickPlanTime.jsx";
 import PlanTag from "./myMenuply/PlanTag.jsx";
@@ -245,6 +246,10 @@ export default function SocialPlansPage() {
                   </span>
                 </Link>
                 {calFeed && isCalendarReady(p) ? <AddPlanToCalendar key={`${p.key}:${p.date} ${p.time}`} plan={p} /> : null}
+                {/* Today's plans I host or am going to: "On my way, N minutes away". */}
+                {p.date === today && p.source !== "venue_event" && !p.open_invite && (p.is_organizer || p.my_status === "going") ? (
+                  <ArrivalBox source={p.source} planRef={p.id} />
+                ) : null}
                 {picking === p.key ? (
                   <PickPlanTime
                     plan={p}

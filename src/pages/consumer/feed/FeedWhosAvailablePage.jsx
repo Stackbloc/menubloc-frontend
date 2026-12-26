@@ -14,6 +14,7 @@ import OnTheWayActions from "../../../components/social/OnTheWayActions.jsx";
 import OtwText from "../../../components/social/OtwText.jsx";
 import TextInviteButton from "../../../components/social/TextInviteButton.jsx";
 import { useConsumer } from "../../../context/ConsumerContext.jsx";
+import { useFeedShellDesktop } from "../../../lib/useFeedShellDesktop.js";
 import { getSocialPlanDetail, getWhosAvailableAll, sendSocialPlan } from "../../../lib/consumerApi.js";
 import { parseOnTheWay } from "../../../lib/onTheWay.js";
 import { openInviteMessage, planInviteMessage } from "../../../lib/textInvite.js";
@@ -91,6 +92,7 @@ function Row({ p, color, soft, onInvite, sent = false, busy = false }) {
 }
 
 export default function FeedWhosAvailablePage() {
+  const isDesktop = useFeedShellDesktop();
   const { isAuthenticated } = useConsumer();
   const [params] = useSearchParams();
   const planMatch = /^(eating_plan|my_event|invite):([\w-]+)$/.exec(params.get("plan") || "");
@@ -150,7 +152,7 @@ export default function FeedWhosAvailablePage() {
   const groups = [...(data || [])].sort((a, b) => Number(b.meal.key === asked) - Number(a.meal.key === asked)).filter((g) => g.wa.count > 0);
   const total = groups.reduce((n, g) => n + g.wa.count, 0);
   return (
-    <div style={rowStyle.page} data-testid="who-available-page">
+    <div style={{ ...rowStyle.page, paddingTop: isDesktop ? 16 : "max(56px, calc(env(safe-area-inset-top, 0px) + 52px))" }} data-testid="who-available-page">
       <Link to="/feed/connects" style={rowStyle.back}>‹ Connects</Link>
       <h1 style={rowStyle.title}>Who&apos;s Available</h1>
       {plan ? <p style={{ margin: 0, fontWeight: 700 }} data-testid="who-available-plan">Invite to {plan.title}</p> : null}
