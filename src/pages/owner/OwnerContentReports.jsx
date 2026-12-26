@@ -12,7 +12,8 @@ import OwnerScreenings from "./OwnerScreenings.jsx";
  * Owner → Reports (Play Store safety, Andre approved 2026-11-02, plan 18). Diners report a clip or a dish
  * video comment; it's hidden for them at once. Here: watch it, then Remove clip (hidden for everyone),
  * Disable account (account off + all their clips down) or Dismiss. Plans, events, Menuply and deal clips
- * are removed in Clip Manager.
+ * are removed in Clip Manager. Child safety keeps a private copy, takes the post down and disables the
+ * account; a child safety report never shows the material here.
  */
 const pill = (bg, fg, border = "transparent") => ({
   borderRadius: 999, padding: "7px 14px", fontSize: 14, fontWeight: 600, cursor: "pointer",
@@ -39,6 +40,7 @@ export default function OwnerContentReports() {
 
   async function act(report, action) {
     if (action === "disable" && !window.confirm(`Disable ${report.poster_name || `diner #${report.poster_user_id}`}? Their account turns off and all their clips come down.`)) return;
+    if (action === "child-safety" && !window.confirm("Child safety: the post is taken down, a private copy is kept and the account is disabled. Then report it to NCMEC within 24 hours.")) return;
     setBusyId(report.id);
     setError("");
     try {
@@ -82,6 +84,7 @@ export default function OwnerContentReports() {
             ) : null}
             <div style={{ flex: "1 1 260px", display: "flex", flexDirection: "column", gap: 6 }}>
               <strong>{r.reason_label}</strong>
+              {r.restricted ? <span>Not shown here. Do not search for, copy or screenshot the material.</span> : null}
               {r.note ? <span>“{r.note}”</span> : null}
               {r.wall?.body ? <span style={{ whiteSpace: "pre-wrap" }}>Wall post: “{r.wall.body}”</span> : null}
               {r.text ? <span style={{ whiteSpace: "pre-wrap" }}>“{r.text}”</span> : null}
@@ -105,9 +108,10 @@ export default function OwnerContentReports() {
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 }}>
                   {r.can_remove ? (
                     <button type="button" disabled={busyId === r.id} style={pill("#b42318", "#fff")} onClick={() => act(r, "remove")}>{r.content_kind === "wall" ? "Remove post" : r.content_kind === "circle" ? "Suspend Circle" : r.content_kind === "diner_event" ? "Remove event" : r.content_kind === "feed_comment" ? "Remove comment" : "Remove clip"}</button>
-                  ) : (
+                  ) : r.restricted ? null : (
                     <span style={{ fontSize: 14, color: "#5c665f" }}>Remove this one in Clip Manager.</span>
                   )}
+                  <button type="button" disabled={busyId === r.id} style={pill("#fff", "#b42318", "#b42318")} onClick={() => act(r, "child-safety")}>Child safety</button>
                   {r.can_disable && r.poster_status !== "disabled" ? (
                     <button type="button" disabled={busyId === r.id} style={pill("#fff", "#b42318", "#b42318")} onClick={() => act(r, "disable")}>Disable account</button>
                   ) : null}

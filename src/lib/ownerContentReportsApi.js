@@ -95,9 +95,11 @@ export async function getOwnerScreenings(outcome = "review") {
   return res.json();
 }
 
-/** action: "approve" | "reject" */
+/** action: "approve" | "reject" | "child-safety" (preserve restricted, never delete) */
 export async function decideOwnerScreening(id, action) {
-  const res = await fetch(`${BASE}/screenings/${encodeURIComponent(id)}/${action === "approve" ? "approve" : "reject"}`, {
+  // An unknown action must never fall back to "reject", which deletes the file.
+  if (!["approve", "reject", "child-safety"].includes(action)) throw new Error("Unknown screening action");
+  const res = await fetch(`${BASE}/screenings/${encodeURIComponent(id)}/${action}`, {
     method: "POST",
     credentials: "include",
   });

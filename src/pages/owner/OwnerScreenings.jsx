@@ -20,6 +20,7 @@ export default function OwnerScreenings() {
   useEffect(load, [load]);
 
   async function decide(item, action) {
+    if (action === "child-safety" && !window.confirm("Child safety: this leaves the queue and is kept privately. Report it to NCMEC within 24 hours.")) return;
     setBusyId(item.id);
     setError("");
     try {
@@ -56,6 +57,7 @@ export default function OwnerScreenings() {
           <div style={{ display: "flex", gap: 8 }}>
             <button type="button" disabled={busyId === it.id} style={button("#0f7a24", "#fff")} onClick={() => decide(it, "approve")}>Approve</button>
             <button type="button" disabled={busyId === it.id} style={button("#b42318", "#fff")} onClick={() => decide(it, "reject")}>Reject</button>
+            <button type="button" disabled={busyId === it.id} style={button("#fff", "#b42318")} onClick={() => decide(it, "child-safety")}>Child safety</button>
           </div>
         </div>
       ))}
