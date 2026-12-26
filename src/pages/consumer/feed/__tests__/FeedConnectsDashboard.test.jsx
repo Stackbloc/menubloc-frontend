@@ -39,7 +39,7 @@ vi.mock("../../../../lib/consumerApi.js", () => ({
     return home;
   }),
   getMeetSomeoneNew: vi.fn(async () => meet),
-  getWhosAvailableAll: vi.fn(async () => all),
+  getWhosAvailableAll: vi.fn(async (q) => (q?.window === "lunch" ? all : { ok: true, window: { key: q?.window }, whos_available: { count: 0, people: [] } })),
   listConnections: async () => ({ accepted: connectionsAccepted, pending_incoming: [], pending_outgoing: [] }),
   acceptConnection: vi.fn(),
   declineConnection: vi.fn(),
@@ -193,19 +193,21 @@ describe("Connects dashboard (website)", () => {
         count: 33,
         people: [
           { user_id: 8, name: "Marcus", kind: "on_the_way", label: "OTW", short_label: "OTW", on_the_way: { id: 5, restaurant_id: 77, restaurant_name: "Casa Verde", item_name: "Birria", address: "1 Main St, Los Angeles, CA", join: "ask" } },
-          { user_id: 9, name: "Kevin", kind: "up_for", label: "Up for lunch", short_label: "" },
+          { user_id: 9, name: "Kevin", kind: "up_for", label: "Up for lunch", short_label: "", vibes: [{ kind: "up_for", label: "Up for lunch · Tacos · “patio?”", until: null }] },
           ...Array.from({ length: 31 }, (_, i) => ({ user_id: 200 + i, name: `Pat${i}`, kind: "custom", label: "Boba run", short_label: "Boba run" })),
         ],
       },
     };
     app("/feed/connects/available?meal=lunch");
-    expect((await screen.findByTestId("who-available-heading")).textContent).toContain("33");
+    // The whole day, every meal in its own block, with cravings and notes (Andre 2026-12-26).
+    expect((await screen.findByTestId("who-available-meal-lunch")).textContent).toContain("33");
+    for (const key of ["breakfast", "dinner", "late"]) expect(screen.getByTestId(`who-available-meal-${key}`).textContent).toContain("No one yet");
     expect(screen.getByTestId("otw-place-5").getAttribute("href")).toBe("/restaurants/77");
     expect(screen.getByTestId("who-available-address-8").getAttribute("href")).toContain("google.com/maps");
-    expect(screen.queryByTestId("who-available-vibe-9")).toBeNull();
+    expect(screen.getByTestId("who-available-vibe-9").textContent).toContain("Tacos · “patio?”");
     expect(screen.getByTestId("who-available-profile-9").getAttribute("href")).toBe("/account/connections/9");
     expect(screen.queryByTestId("who-available-row-230")).toBeNull();
-    fireEvent.click(screen.getByTestId("who-available-more"));
+    fireEvent.click(screen.getByTestId("who-available-more-lunch"));
     expect(screen.getByTestId("who-available-row-230")).toBeTruthy();
   });
   it("My Vibe shows the smiling face while a vibe is on", async () => {
