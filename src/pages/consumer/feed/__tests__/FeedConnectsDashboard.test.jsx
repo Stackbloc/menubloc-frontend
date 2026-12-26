@@ -201,7 +201,9 @@ describe("Connects dashboard (website)", () => {
     app("/feed/connects/available?meal=lunch");
     // The whole day, every meal in its own block, with cravings and notes (Andre 2026-12-26).
     expect((await screen.findByTestId("who-available-meal-lunch")).textContent).toContain("33");
-    for (const key of ["breakfast", "dinner", "late"]) expect(screen.getByTestId(`who-available-meal-${key}`).textContent).toContain("No one yet");
+    // Same design as What Your Connects Are Eating: total + meal chips; a meal with nobody is left out.
+    expect(screen.getByTestId("who-available-chip-lunch").textContent).toBe("Lunch 33");
+    for (const key of ["breakfast", "dinner", "late"]) expect(screen.queryByTestId(`who-available-meal-${key}`)).toBeNull();
     expect(screen.getByTestId("otw-place-5").getAttribute("href")).toBe("/restaurants/77");
     expect(screen.getByTestId("who-available-address-8").getAttribute("href")).toContain("google.com/maps");
     expect(screen.getByTestId("who-available-vibe-9").textContent).toContain("Tacos · “patio?”");

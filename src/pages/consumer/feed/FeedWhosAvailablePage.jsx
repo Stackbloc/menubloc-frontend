@@ -1,5 +1,5 @@
 /**
- * Who's Available, the whole day (Andre 2026-12-26; the app's /connects/available): Breakfast, Lunch, Dinner and Late Night
+ * Who's Available, the whole day, in the same design as What Your Connects Are Eating (Andre 2026-12-26; the app's /connects/available): Breakfast, Lunch, Dinner and Late Night
  * for the picked day, each in its meal color with everyone available for it, ranked by the server. A row lists all their
  * vibes and timing, with what they posted (cravings, note); On the Way adds the restaurant, its address and View menu /
  * Ask to join. Route: /feed/connects/available?day=.
@@ -22,7 +22,7 @@ const timeText = (iso) => {
   return t && !Number.isNaN(t.getTime()) ? t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : null;
 };
 
-function Row({ p, color }) {
+function Row({ p, color, soft }) {
   const to = `/account/connections/${encodeURIComponent(String(p.user_id))}`;
   const run = p.kind === "on_the_way" ? parseOnTheWay(p.on_the_way) : null;
   const address = p.on_the_way?.address;
@@ -37,30 +37,30 @@ function Row({ p, color }) {
   }).join(" · ");
   const label = p.short_label ?? vibeText(p);
   return (
-    <div style={rowStyle.row} data-testid={`who-available-row-${p.user_id}`}>
+    <div style={{ ...rowStyle.row, borderLeftColor: color, background: soft }} data-testid={`who-available-row-${p.user_id}`}>
       <Link to={to} aria-hidden tabIndex={-1}>
-        <DinerAvatar avatarUrl={p.avatar_url} displayName={p.name} size={40} />
+        <DinerAvatar avatarUrl={p.avatar_url} displayName={p.name} size={44} />
       </Link>
       <div style={rowStyle.text}>
         <Link to={to} style={rowStyle.name} data-testid={`who-available-profile-${p.user_id}`}>{p.name}</Link>
         {run ? (
           <>
-            <span style={{ ...rowStyle.vibe, color }}><OtwText run={run} /></span>
+            <span style={sharedStyles.muted}><OtwText run={run} /></span>
             {/* A Menuply restaurant's address; a typed place's address is drawn by the actions below. */}
             {run.restaurantId && address ? (
               <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${run.restaurantName}, ${address}`)}`} target="_blank" rel="noreferrer" style={rowStyle.address} data-testid={`who-available-address-${p.user_id}`}>{address}</a>
             ) : null}
             <OnTheWayActions run={run} />
-            {summary ? <span style={{ ...rowStyle.vibe, color }} data-testid={`who-available-vibe-${p.user_id}`}>{summary}</span> : null}
+            {summary ? <span style={sharedStyles.muted} data-testid={`who-available-vibe-${p.user_id}`}>{summary}</span> : null}
             {until ? <span style={sharedStyles.muted}>{ends.length > 1 ? "on the way " : ""}until {until}</span> : null}
           </>
         ) : summary ? (
-          <span style={{ ...rowStyle.vibe, color }} data-testid={`who-available-vibe-${p.user_id}`}>
+          <span style={sharedStyles.muted} data-testid={`who-available-vibe-${p.user_id}`}>
             {summary}
             {ends.length === 1 ? <span style={sharedStyles.muted}> · until {ends[0]}</span> : null}
           </span>
         ) : label ? (
-          <span style={{ ...rowStyle.vibe, color }} data-testid={`who-available-vibe-${p.user_id}`}>
+          <span style={sharedStyles.muted} data-testid={`who-available-vibe-${p.user_id}`}>
             {vibeText(p)}
             {until ? <span style={sharedStyles.muted}> · until {until}</span> : null}
           </span>
@@ -88,25 +88,41 @@ export default function FeedWhosAvailablePage() {
     };
   }, [isAuthenticated, day]);
   const st = sharedStyles;
-  const dayTitle = day ? new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }) : "Today";
+  const when = day ? new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "long" }) : "today";
+  const asked = params.get("meal");
+  const groups = [...(data || [])].sort((a, b) => Number(b.meal.key === asked) - Number(a.meal.key === asked)).filter((g) => g.wa.count > 0);
+  const total = groups.reduce((n, g) => n + g.wa.count, 0);
   return (
-    <div style={{ ...st.page, background: "#fff" }} data-testid="who-available-page">
-      <Link to="/feed/connects" style={{ color: "#0f7a24", fontWeight: 700, textDecoration: "none" }}>‹ Connects</Link>
-      <h1 style={st.title}>Who&apos;s Available</h1>
+    <div style={rowStyle.page} data-testid="who-available-page">
+      <Link to="/feed/connects" style={rowStyle.back}>‹ Connects</Link>
+      <h1 style={rowStyle.title}>Who&apos;s Available</h1>
       {error ? <p role="alert" style={{ color: "#b42318", margin: 0 }}>{error}</p> : null}
       {!data && !error ? <p style={st.muted}>Loading…</p> : null}
-      {data ? <p style={{ ...st.muted, fontSize: 16, fontWeight: 700 }} data-testid="who-available-heading">{dayTitle}</p> : null}
-      {(data || []).map(({ meal, wa }) => {
+      {data && !total ? <p style={st.muted}>None of your Connects are available right now.</p> : null}
+      {total ? (
+        <div style={rowStyle.summary} data-testid="who-available-summary">
+          <span style={rowStyle.summaryTotal} data-testid="who-available-heading">{total} {when}</span>
+          <span style={rowStyle.chips}>
+            {groups.map(({ meal, wa }) => (
+              <span key={meal.key} style={{ ...rowStyle.chip, background: meal.soft, color: meal.color }} data-testid={`who-available-chip-${meal.key}`}>{`${meal.label} ${wa.count}`}</span>
+            ))}
+          </span>
+        </div>
+      ) : null}
+      {groups.map(({ meal, wa }) => {
         const limit = shown[meal.key] || BATCH;
         const people = wa.people || [];
         return (
-          <section key={meal.key} style={{ ...rowStyle.panel, background: meal.soft }} data-testid={`who-available-meal-${meal.key}`}>
-            <h2 style={{ ...rowStyle.mealBar, background: meal.color }}><span>{meal.label}</span><span>{wa.count || 0}</span></h2>
-            {people.slice(0, limit).map((p) => <Row key={p.user_id} p={p} color={meal.color} />)}
+          <section key={meal.key} style={rowStyle.group} data-testid={`who-available-meal-${meal.key}`}>
+            <div style={rowStyle.groupHead}>
+              <h2 style={{ ...rowStyle.groupTitle, color: meal.color }}>{meal.label}</h2>
+              <span style={st.muted}>{meal.hours}</span>
+              <span style={{ ...st.count, background: meal.color }}>{wa.count}</span>
+            </div>
+            {people.slice(0, limit).map((p) => <Row key={p.user_id} p={p} color={meal.color} soft={meal.soft} />)}
             {people.length > limit ? (
               <button type="button" onClick={() => setShown((n) => ({ ...n, [meal.key]: limit + BATCH }))} style={{ ...rowStyle.more, color: meal.color }} data-testid={`who-available-more-${meal.key}`}>Show more</button>
             ) : null}
-            {!people.length ? <span style={st.muted}>No one yet</span> : null}
           </section>
         );
       })}
@@ -114,13 +130,21 @@ export default function FeedWhosAvailablePage() {
   );
 }
 
+/* The same measures as FeedConnectsEatingPage. */
 const rowStyle = {
-  panel: { borderRadius: 16, padding: 8, display: "flex", flexDirection: "column", gap: 8 },
-  row: { display: "flex", alignItems: "center", gap: 12, background: "#fff", borderRadius: 12, padding: 12, minHeight: 64, boxSizing: "border-box" },
-  mealBar: { display: "flex", justifyContent: "space-between", margin: 0, borderRadius: 12, padding: "8px 12px", color: "#fff", fontSize: 18, lineHeight: "24px" },
+  page: { background: "#fff", minHeight: "100vh", maxWidth: 560, margin: "0 auto", padding: "16px 16px calc(var(--feed-primary-nav-h, 56px) + env(safe-area-inset-bottom, 0px) + 24px)", display: "flex", flexDirection: "column", gap: 12, boxSizing: "border-box", fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif", color: "#111613" },
+  back: { color: "#0f7a24", fontWeight: 700, fontSize: 15, textDecoration: "none" },
+  title: { margin: 0, fontSize: 24, lineHeight: "30px", fontWeight: 700 },
+  summary: { display: "flex", flexDirection: "column", gap: 8 },
+  summaryTotal: { fontSize: 24, lineHeight: "30px", fontWeight: 800 },
+  chips: { display: "flex", flexWrap: "wrap", gap: 8 },
+  chip: { borderRadius: 16, padding: "6px 12px", fontSize: 13, fontWeight: 700 },
+  group: { display: "flex", flexDirection: "column", gap: 8 },
+  groupHead: { display: "flex", alignItems: "center", gap: 8, marginTop: 8 },
+  groupTitle: { margin: 0, fontSize: 20, lineHeight: "26px", fontWeight: 800 },
+  row: { display: "flex", alignItems: "center", gap: 12, border: "1px solid #e1e6e1", borderLeft: "5px solid #0f7a24", borderRadius: 10, padding: 12 },
   text: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2, overflowWrap: "anywhere" },
-  name: { fontSize: 17, lineHeight: "22px", fontWeight: 700, color: "#111613", textDecoration: "none" },
-  vibe: { fontSize: 15, lineHeight: "20px", fontWeight: 600 },
-  address: { fontSize: 14, lineHeight: "19px", color: "#5c665f", textDecoration: "underline" },
+  name: { fontSize: 16, fontWeight: 700, color: "#111613", textDecoration: "none" },
+  address: { fontSize: 13, color: "#5c665f", textDecoration: "underline" },
   more: { minHeight: 48, background: "none", border: "none", fontSize: 16, fontWeight: 700, cursor: "pointer" },
 };
