@@ -22,6 +22,7 @@ vi.mock("../OwnerWallBricks.jsx", () => ({ default: () => null }));
 vi.mock("../OwnerWallHouseBrick.jsx", () => ({ default: () => null }));
 vi.mock("../OwnerCkAppeals.jsx", () => ({ default: () => null }));
 vi.mock("../OwnerScreenings.jsx", () => ({ default: () => null }));
+vi.mock("../OwnerRestrictedEvidence.jsx", () => ({ default: () => null }));
 
 import OwnerContentReports from "../OwnerContentReports.jsx";
 

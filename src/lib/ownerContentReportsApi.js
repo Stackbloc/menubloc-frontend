@@ -107,3 +107,23 @@ export async function decideOwnerScreening(id, action) {
   if (!res.ok) throw await apiErrorFromResponse(res);
   return res.json();
 }
+
+// Restricted child safety records: what is held and for how long. Never the material.
+export async function getRestrictedRecords() {
+  const res = await fetch(`${BASE}/restricted`, { credentials: "include" });
+  if (!res.ok) throw await apiErrorFromResponse(res);
+  return res.json();
+}
+
+/** action: "reported" | "hold" | "release-hold" | "dispose" (permanent) */
+export async function actOnRestrictedRecord(id, action, body = {}) {
+  if (!["reported", "hold", "release-hold", "dispose"].includes(action)) throw new Error("Unknown record action");
+  const res = await fetch(`${BASE}/restricted/${encodeURIComponent(id)}/${action}`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw await apiErrorFromResponse(res);
+  return res.json();
+}

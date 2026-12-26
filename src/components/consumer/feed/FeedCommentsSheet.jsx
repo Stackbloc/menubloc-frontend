@@ -508,6 +508,7 @@ export default function FeedCommentsSheet({ open, postId, initialTotal = 0, focu
   // Reported or blocked from a comment: it leaves this sheet now (the server leaves it out next time).
   function hide(c) {
     removeItem(c.id, c.parent_id || null);
+    bumpTotal(-1 - (c.parent_id ? 0 : c.reply_count || 0));
   }
 
   if (!open) return null;
