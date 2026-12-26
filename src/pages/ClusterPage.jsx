@@ -84,6 +84,7 @@ import CampusDiningSection from "../components/cluster/CampusDiningSection.jsx";
 import { ClusterWallBand, ClusterWallPanel, ClusterWallProvider } from "../components/clusterWall/ClusterWall.jsx";
 import { useClusterWallContext } from "../components/clusterWall/clusterWallContext.js";
 import ClusterSubscribeButton from "../components/cluster/ClusterSubscribeButton.jsx";
+import ClusterSelector from "../components/cluster/ClusterSelector.jsx";
 import ClusterPublicFeed from "../components/cluster/ClusterPublicFeed.jsx";
 import ClusterNearbyEvents from "../components/cluster/ClusterNearbyEvents.jsx";
 import { ClusterSearchActiveContext, ClusterVideoProvider, useClusterVideos } from "../components/cluster/video/ClusterVideoContext.jsx";
@@ -1965,31 +1966,32 @@ export default function ClusterPage() {
       style={{ maxWidth: 900, margin: "0 auto", padding: "1.25rem 1rem 5rem", width: "100%", boxSizing: "border-box" }}
     >
       <header style={{ marginBottom: "0.85rem", minWidth: 0, display: "grid", gap: "0.75rem" }}>
-        {exitTo ? (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", minWidth: 0 }}>
-            <ClusterBackButton fallbackTo={clusterCityBack} label={cityBackLabel} />
-            <Link
-              to={exitTo}
-              onClick={clearClusterExit}
-              style={{
-                flexShrink: 0,
-                padding: "0.3rem 0.75rem",
-                borderRadius: 999,
-                border: "1px solid #d1d5db",
-                background: "#ffffff",
-                color: "#374151",
-                fontSize: "0.85rem",
-                fontWeight: 700,
-                textDecoration: "none",
-                lineHeight: 1.2,
-              }}
-            >
-              {EXIT_CLUSTER_LABEL}
-            </Link>
-          </div>
-        ) : (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", minWidth: 0 }}>
           <ClusterBackButton fallbackTo={clusterCityBack} label={cityBackLabel} />
-        )}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "0.5rem", minWidth: 0 }}>
+            <ClusterSelector cluster={cluster} exitTo={exitTo} />
+            {exitTo ? (
+              <Link
+                to={exitTo}
+                onClick={clearClusterExit}
+                style={{
+                  flexShrink: 0,
+                  padding: "0.3rem 0.75rem",
+                  borderRadius: 999,
+                  border: "1px solid #d1d5db",
+                  background: "#ffffff",
+                  color: "#374151",
+                  fontSize: "0.85rem",
+                  fontWeight: 700,
+                  textDecoration: "none",
+                  lineHeight: 1.2,
+                }}
+              >
+                {EXIT_CLUSTER_LABEL}
+              </Link>
+            ) : null}
+          </div>
+        </div>
         {isIndioFestivalGrounds ? (
           <div className="cluster-indio-festival-hero" data-testid="cluster-indio-festival-hero">
             <p className="cluster-indio-festival-eyebrow" data-testid="cluster-indio-festival-eyebrow">
