@@ -31,6 +31,7 @@ const HOME = () => ({
 });
 vi.mock("../../../../context/ConsumerContext.jsx", () => ({ useConsumer: () => ({ isAuthenticated: true, loading: false }) }));
 vi.mock("../../../../lib/useFeedShellDesktop.js", () => ({ useFeedShellDesktop: () => false }));
+vi.mock("../../../../components/InviteToEatModal.jsx", () => ({ default: (p) => <div data-testid="invite-modal">{`${p.sendInAppTo.userId}|${p.initialInviteeName}|${p.restaurantName}|${p.placeOpen}`}</div> }));
 vi.mock("../../myMenuply/ConnectsNowSection.jsx", () => ({ default: () => null }));
 vi.mock("../../myMenuply/SocialPlanActionButton.jsx", () => ({ default: ({ testId, plan }) => <button data-testid={testId}>{plan.action === "ask" ? "Ask to Join" : "Join"}</button> }));
 vi.mock("../../../../lib/consumerApi.js", () => ({
@@ -208,6 +209,11 @@ describe("Connects dashboard (website)", () => {
     expect(screen.getByTestId("who-available-address-8").getAttribute("href")).toContain("google.com/maps");
     expect(screen.getByTestId("who-available-vibe-9").textContent).toContain("Tacos · “patio?”");
     expect(screen.getByTestId("who-available-profile-9").getAttribute("href")).toBe("/account/connections/9");
+    // Invite, not Ask: nobody here has a plan yet. It opens the site's own invite window for that person.
+    expect(screen.getByTestId("who-available-invite-9").textContent).toBe("Invite");
+    expect(screen.queryByTestId("invite-modal")).toBeNull();
+    fireEvent.click(screen.getByTestId("who-available-invite-9"));
+    expect(screen.getByTestId("invite-modal").textContent).toMatch(/^9\|/);
     expect(screen.queryByTestId("who-available-row-230")).toBeNull();
     fireEvent.click(screen.getByTestId("who-available-more-lunch"));
     expect(screen.getByTestId("who-available-row-230")).toBeTruthy();

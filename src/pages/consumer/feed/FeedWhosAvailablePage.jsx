@@ -2,10 +2,11 @@
  * Who's Available, the whole day, in the same design as What Your Connects Are Eating (Andre 2026-12-26; the app's /connects/available): Breakfast, Lunch, Dinner and Late Night
  * for the picked day, each in its meal color with everyone available for it, ranked by the server. A row lists all their
  * vibes and timing, with what they posted (cravings, note); On the Way adds the restaurant, its address and View menu /
- * Ask to join. Route: /feed/connects/available?day=.
+ * Ask to join. Every row has Invite (these people have no plan yet; the eating page's Ask / Join are for plans). Route: /feed/connects/available?day=.
  */
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import InviteToEatModal from "../../../components/InviteToEatModal.jsx";
 import DinerAvatar from "../../../components/social/DinerAvatar.jsx";
 import OnTheWayActions from "../../../components/social/OnTheWayActions.jsx";
 import OtwText from "../../../components/social/OtwText.jsx";
@@ -22,7 +23,7 @@ const timeText = (iso) => {
   return t && !Number.isNaN(t.getTime()) ? t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : null;
 };
 
-function Row({ p, color, soft }) {
+function Row({ p, color, soft, onInvite }) {
   const to = `/account/connections/${encodeURIComponent(String(p.user_id))}`;
   const run = p.kind === "on_the_way" ? parseOnTheWay(p.on_the_way) : null;
   const address = p.on_the_way?.address;
@@ -66,6 +67,7 @@ function Row({ p, color, soft }) {
           </span>
         ) : null}
       </div>
+      <button type="button" onClick={() => onInvite(p)} aria-label={`Invite ${p.name}`} style={{ ...sharedStyles.eatAction, ...rowStyle.invite }} data-testid={`who-available-invite-${p.user_id}`}>Invite</button>
     </div>
   );
 }
@@ -77,6 +79,7 @@ export default function FeedWhosAvailablePage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [shown, setShown] = useState({});
+  const [inviting, setInviting] = useState(null);
   useEffect(() => {
     if (!isAuthenticated) return undefined;
     let alive = true;
@@ -119,13 +122,27 @@ export default function FeedWhosAvailablePage() {
               <span style={st.muted}>{meal.hours}</span>
               <span style={{ ...st.count, background: meal.color }}>{wa.count}</span>
             </div>
-            {people.slice(0, limit).map((p) => <Row key={p.user_id} p={p} color={meal.color} soft={meal.soft} />)}
+            {people.slice(0, limit).map((p) => <Row key={p.user_id} p={p} color={meal.color} soft={meal.soft} onInvite={setInviting} />)}
             {people.length > limit ? (
               <button type="button" onClick={() => setShown((n) => ({ ...n, [meal.key]: limit + BATCH }))} style={{ ...rowStyle.more, color: meal.color }} data-testid={`who-available-more-${meal.key}`}>Show more</button>
             ) : null}
           </section>
         );
       })}
+      {/* The site's own invite window: their restaurant when they are on the way to one, else "You pick the place". */}
+      {inviting ? (
+        <InviteToEatModal
+          open
+          onClose={() => setInviting(null)}
+          restaurantId={inviting.on_the_way?.restaurant_id || null}
+          restaurantName={inviting.on_the_way?.restaurant_id ? parseOnTheWay(inviting.on_the_way)?.restaurantName || "" : "You pick the place"}
+          placeOpen={!inviting.on_the_way?.restaurant_id}
+          initialInviteKind="private"
+          initialInviteeName={inviting.name}
+          lockInviteKind
+          sendInAppTo={{ userId: inviting.user_id, name: inviting.name }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -146,5 +163,6 @@ const rowStyle = {
   text: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2, overflowWrap: "anywhere" },
   name: { fontSize: 16, fontWeight: 700, color: "#111613", textDecoration: "none" },
   address: { fontSize: 13, color: "#5c665f", textDecoration: "underline" },
+  invite: { background: "none", border: "none", cursor: "pointer", color: "#0f7a24", fontSize: 14, fontWeight: 700, fontFamily: "inherit", minHeight: 44, alignItems: "center", justifyContent: "center" },
   more: { minHeight: 48, background: "none", border: "none", fontSize: 16, fontWeight: 700, cursor: "pointer" },
 };
