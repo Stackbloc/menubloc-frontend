@@ -11,6 +11,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useLanguage } from "../../context/LanguageContext.jsx";
 import OperatorLayout from "./OperatorLayout.jsx";
+import CravingDemandSection, { isCravingOffer } from "./CravingDemandSection.jsx";
 import { useOperator } from "../../context/OperatorContext.jsx";
 import * as api from "../../lib/operatorApi.js";
 import { ALL_FAVORITE_FOOD_OPTIONS } from "../../lib/dinerFavoriteFoods.js";
@@ -153,6 +154,9 @@ export default function OperatorCartNegotiationSettings() {
     title: "",
     detail: "",
   });
+
+  // Craving offers are shown and managed in "Cravings near you" only.
+  const listedMealIntel = mealIntelItems.filter((item) => !isCravingOffer(item));
 
   const scheduleMode = useMemo(
     () => scheduleModeForValue(settings.negotiation_allowed_hours),
@@ -694,12 +698,12 @@ export default function OperatorCartNegotiationSettings() {
             <div style={{ color: "#667085", fontSize: 13 }}>Loading Meal Intel…</div>
           ) : null}
 
-          {!mealIntelLoading && mealIntelItems.length === 0 ? (
+          {!mealIntelLoading && listedMealIntel.length === 0 ? (
             <div style={{ color: "#667085", fontSize: 13 }}>No Meal Intel yet — create a draft above.</div>
           ) : null}
 
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: 10 }}>
-            {mealIntelItems.map((item) => (
+            {listedMealIntel.map((item) => (
               <li
                 key={item.id}
                 style={{
@@ -756,6 +760,8 @@ export default function OperatorCartNegotiationSettings() {
             ))}
           </ul>
         </div>
+
+        <CravingDemandSection key={rid} restaurantId={rid} cardStyle={CARD} inputStyle={INPUT} />
 
         <div style={CARD}>
           <div style={{ fontSize: 17, fontWeight: 800, color: "#0f1720", marginBottom: 14 }}>Restaurant FAQ</div>
