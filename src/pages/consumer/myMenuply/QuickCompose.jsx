@@ -6,6 +6,7 @@ import { useState } from "react";
 import MenuplyMediaPicker from "../../../components/social/MenuplyMediaPicker.jsx";
 import { isVideoFile } from "../../../lib/eatingMediaUtils.js";
 import { socialBtn } from "../../../lib/socialDesignTokens.js";
+import ShareWithEveryone from "../../../components/consumer/ShareWithEveryone.jsx";
 
 export default function QuickCompose({
   placeholder,
@@ -18,16 +19,21 @@ export default function QuickCompose({
   submitLabel = "Post",
   testId = "quick-compose",
   autoFocus = false,
+  /** Show the meal sharing choice and hand it to onSubmit as `shareEveryone`. */
+  askSharing = false,
 }) {
   const [text, setText] = useState(defaultValue);
   const [file, setFile] = useState(null);
   const acceptMedia = acceptPhoto || acceptVideo;
+  const [shareChoice, setShareChoice] = useState(null);
+  const shareEveryone = shareChoice ?? isVideoFile(file);
 
   async function handleSubmit(e) {
     e.preventDefault();
     const value = String(text || "").trim();
     if (!value && !file) return;
-    await onSubmit({ text: value, file, mediaKind: isVideoFile(file) ? "video" : file ? "photo" : null });
+    await onSubmit({ text: value, file, mediaKind: isVideoFile(file) ? "video" : file ? "photo" : null, ...(askSharing ? { shareEveryone } : {}) });
+    setShareChoice(null);
     setText(inputType === "date" ? defaultValue || value : "");
     setFile(null);
   }
@@ -65,6 +71,9 @@ export default function QuickCompose({
       >
         {busy ? "…" : submitLabel}
       </button>
+      {askSharing && (String(text).trim() || file) ? (
+        <ShareWithEveryone checked={shareEveryone} onChange={setShareChoice} disabled={busy} />
+      ) : null}
     </form>
   );
 }
