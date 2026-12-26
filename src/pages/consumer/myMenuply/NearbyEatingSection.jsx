@@ -32,6 +32,7 @@ import DinerActivityScanRow from "./DinerActivityScanRow.jsx";
 import { SectionHead } from "./myMenuplyBits.jsx";
 import SectionEmptyState from "./SectionEmptyState.jsx";
 import * as s from "./myMenuplyStyles.js";
+import DinerLink from "../../../components/social/DinerLink.jsx";
 
 const INITIAL_VISIBLE = 8;
 const FETCH_LIMIT = 24;
@@ -240,6 +241,7 @@ function CatchMeNoticeRow({ row, onHide }) {
 
   return (
     <div style={styles.catchMeRow} data-testid="whos-eating-catch-me-row">
+      <DinerLink userId={row.dinerId} name={row.displayName}>
       {avatarSrc ? (
         <img src={avatarSrc} alt="" style={styles.catchMeAvatar} />
       ) : (
@@ -247,6 +249,7 @@ function CatchMeNoticeRow({ row, onHide }) {
           {(row.displayName || "?").trim().charAt(0).toUpperCase() || "?"}
         </span>
       )}
+      </DinerLink>
       <p style={styles.catchMeText}>
         {row.href ? (
           <Link to={row.href} style={styles.catchMeNameLink}>

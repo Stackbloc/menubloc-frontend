@@ -10,6 +10,7 @@ import { getConnectsNow, listConnections } from "../../../lib/consumerApi.js";
 import { groupAvailable, PlanPeople } from "./ConnectsNowSection.jsx";
 import PlanTag from "./PlanTag.jsx";
 import * as s from "./myMenuplyStyles.js";
+import DinerLink from "../../../components/social/DinerLink.jsx";
 
 const AVAILABLE_SHOWN = 3;
 const FACES_SHOWN = 6;
@@ -114,7 +115,9 @@ export default function ProfileConnectsBox() {
                 data-testid={`profile-connects-available-${r.key}`}
               >
                 <span style={{ ...styles.dot, background: group.color }} aria-hidden />
-                <Face name={r.peer?.name} url={r.peer?.avatar_url} />
+                <DinerLink userId={r.type === "join_me" ? r.peer?.id : null} name={r.peer?.name}>
+                  <Face name={r.peer?.name} url={r.peer?.avatar_url} />
+                </DinerLink>
                 <span style={styles.rowText}>
                   <strong>{r.peer?.name || "A diner"}</strong>
                   <span style={{ color: group.color, fontWeight: 700 }}>{` · ${group.label}`}</span>
@@ -155,7 +158,9 @@ export default function ProfileConnectsBox() {
           <Link to={ALL} style={styles.faces} aria-label="All Connects" data-testid="profile-connects-faces">
             {accepted.slice(0, FACES_SHOWN).map((c, i) => (
               <span key={c.peer?.id ?? i} style={{ marginLeft: i ? -8 : 0, display: "inline-flex" }}>
-                <Face name={c.peer?.display_name} url={c.peer?.avatar_url} />
+                <DinerLink userId={c.peer?.id} name={c.peer?.display_name}>
+                  <Face name={c.peer?.display_name} url={c.peer?.avatar_url} />
+                </DinerLink>
               </span>
             ))}
             {now && !live ? (

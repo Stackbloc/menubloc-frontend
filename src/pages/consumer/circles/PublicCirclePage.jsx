@@ -15,6 +15,7 @@ import CircleImage from "./CircleImage.jsx";
 import { circleErrorMessage } from "./circlesShared.js";
 import { CircleFormFields } from "./CirclesPages.jsx";
 import { adminBadge, cs, publicBadge } from "./circleStyles.js";
+import DinerLink from "../../../components/social/DinerLink.jsx";
 
 export default function PublicCirclePage() {
   const { crewId } = useParams();
@@ -106,7 +107,7 @@ export default function PublicCirclePage() {
             {(crew.members || []).map((m) => (
               <div key={m.user_id} style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "space-between" }}>
                 <span style={{ display: "flex", alignItems: "center", gap: 8 }} data-testid={`circle-member-${m.user_id}`}>
-                  {m.avatar_url ? <img src={m.avatar_url} alt="" width={28} height={28} style={{ borderRadius: 14, objectFit: "cover" }} /> : <span style={{ width: 28, height: 28, borderRadius: 14, background: "#eceef0", display: "inline-block" }} aria-hidden />}
+                  <DinerLink userId={m.user_id} name={memberName(m)}>{m.avatar_url ? <img src={m.avatar_url} alt="" width={28} height={28} style={{ borderRadius: 14, objectFit: "cover" }} /> : <span style={{ width: 28, height: 28, borderRadius: 14, background: "#eceef0", display: "inline-block" }} aria-hidden />}</DinerLink>
                   {Number(m.user_id) === myId ? <span>{memberName(m)}</span> : <Link to={`/account/diners/${m.user_id}`} style={{ color: "inherit", fontWeight: 600 }} data-testid={`circle-member-profile-${m.user_id}`}>{memberName(m)}</Link>}
                   {m.edu_verified && m.edu_institution_short ? <span style={{ ...cs.badge, background: "#eceef0", color: "#3f464d" }}>{m.edu_institution_short}</span> : null}
                   {m.role === "owner" ? <span style={adminBadge}>Administrator</span> : null}

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useConsumer } from "../../../context/ConsumerContext.jsx";
 import { listBlockedDiners, unblockDiner } from "../../../lib/consumerApi.js";
 import { C, s } from "./safetyStyles.js";
+import DinerLink from "../../../components/social/DinerLink.jsx";
 
 /** Settings → Blocked (Play Store safety, Andre approved 2026-11-02, plan 18). */
 export default function BlockedDinersPage() {
@@ -43,11 +44,13 @@ export default function BlockedDinersPage() {
             {rows.map((r) => (
               <div key={r.user_id} style={s.row} data-testid="blocked-diner-row">
                 <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <DinerLink userId={r.user_id} name={r.name}>
                   {r.avatar_url ? (
                     <img src={r.avatar_url} alt="" width={36} height={36} style={{ borderRadius: 999, objectFit: "cover" }} />
                   ) : (
                     <span style={{ width: 36, height: 36, borderRadius: 999, background: C.surface, display: "inline-block" }} />
                   )}
+                  </DinerLink>
                   <span style={s.p}>{r.name}</span>
                 </span>
                 <button type="button" style={s.link} onClick={() => onUnblock(r.user_id)}>Unblock</button>

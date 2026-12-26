@@ -68,7 +68,7 @@ export default function FeedConnectsEatingPage() {
           </div>
           {g.plans.map((p) => (
             <div key={`${p.source}:${p.ref}`} style={{ ...styles.row, borderLeftColor: g.color, background: g.soft }} data-testid={`eating-${p.ref}`}>
-              <DinerAvatar avatarUrl={p.organizer?.avatar_url} displayName={p.organizer?.name || "A Connect"} size={44} />
+              <DinerAvatar userId={p.organizer?.user_id} avatarUrl={p.organizer?.avatar_url} displayName={p.organizer?.name || "A Connect"} size={44} />
               <span style={styles.text}>
                 <span style={styles.line}>{eatingHeadline(p)}</span>
                 <span style={styles.muted}>{[p.time, p.date].filter(Boolean).join(" · ")}</span>
@@ -77,7 +77,7 @@ export default function FeedConnectsEatingPage() {
                   <span style={styles.going}>
                     {p.going.map((c) => (
                       <span key={c.user_id} title={c.name} data-testid={`connect-face-${p.ref}-${c.user_id}`}>
-                        <DinerAvatar avatarUrl={c.avatar_url} displayName={c.name} size={24} />
+                        <DinerAvatar userId={c.user_id} avatarUrl={c.avatar_url} displayName={c.name} size={24} />
                       </span>
                     ))}
                   </span>

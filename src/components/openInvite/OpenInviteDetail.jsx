@@ -94,7 +94,7 @@ export default function OpenInviteDetail({ initial }) {
       <section style={styles.card} data-testid="open-invite-people">
         <div style={styles.label}>Who’s going</div>
         <div style={styles.person}>
-          <DinerAvatar avatarUrl={inv.host.avatar_url} displayName={inv.host.name} size={36} />
+          <DinerAvatar userId={inv.host.user_id} avatarUrl={inv.host.avatar_url} displayName={inv.host.name} size={36} />
           <div style={styles.flex}>
             <strong>{inv.host.name}</strong>
             <div style={styles.muted}>{["Host", inv.host.school_badge ? `✓ ${inv.host.school_badge}` : null].filter(Boolean).join(" · ")}</div>
@@ -103,7 +103,7 @@ export default function OpenInviteDetail({ initial }) {
         </div>
         {inv.joiners.map((p) => (
           <div key={p.user_id} style={styles.person} data-testid={`open-invite-joiner-${p.user_id}`}>
-            <DinerAvatar avatarUrl={p.avatar_url} displayName={p.name} size={36} />
+            <DinerAvatar userId={p.user_id} avatarUrl={p.avatar_url} displayName={p.name} size={36} />
             <strong style={styles.flex}>{p.name}</strong>
             {canManage ? (
               <button type="button" style={styles.small} disabled={busy} onClick={() => run(() => removeJoiner(inv.token, p.user_id))} data-testid={`open-invite-remove-${p.user_id}`}>

@@ -40,6 +40,7 @@ import { buildDiningCrewInviteShareData } from "../../lib/diningCrewInviteShare.
 import { formatDinerPeerLabel } from "../../lib/dinerPublicIdentity.js";
 import { dinerPeerProfilePath } from "../../lib/liveFeedCategory.js";
 import CrewInvitePeopleSheet from "./myMenuply/CrewInvitePeopleSheet.jsx";
+import DinerLink from "../../components/social/DinerLink.jsx";
 
 function resolveMediaUrl(url) {
   if (!url) return null;
@@ -576,6 +577,7 @@ export function DiningCrewDetailPage() {
             return (
             <li key={m.user_id} style={styles.card}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                <DinerLink userId={m.user_id} name={label}>
                 {avatar ? (
                   <img src={avatar} alt="" style={styles.organizerAvatarImg} />
                 ) : (
@@ -587,6 +589,7 @@ export function DiningCrewDetailPage() {
                     {initial}
                   </span>
                 )}
+                </DinerLink>
                 <div style={{ minWidth: 0 }}>
                   <strong>{label}</strong>
                   {readOnly ? null : (
