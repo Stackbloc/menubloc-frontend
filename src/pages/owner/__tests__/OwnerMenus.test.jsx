@@ -11,6 +11,11 @@ vi.mock("../OwnerLayout.jsx", () => ({
 const menus = vi.hoisted(() => ({ getMenus: vi.fn(), getEditableMenu: vi.fn(), resubmitMenu: vi.fn(), rejectMenu: vi.fn() }));
 const held = vi.hoisted(() => ({ getHeldMenus: vi.fn(), getHeldMenu: vi.fn(), resolveHeldMenu: vi.fn() }));
 const verify = vi.hoisted(() => ({ getHeldForVerification: vi.fn(), getHeldSubmission: vi.fn(), verifyHeldSubmission: vi.fn() }));
+const uploads = vi.hoisted(() => ({ getOwnerMenuUploads: vi.fn(() => Promise.resolve({ uploads: [], total: 0 })) }));
+const picked = vi.hoisted(() => ({ only: null, showAll: () => {} }));
+vi.mock("../../../lib/ownerApi.js", () => uploads);
+vi.mock("../useFilterRestaurant.js", () => ({ useFilterRestaurant: () => picked }));
+vi.mock("../OwnerRestaurantContextHeader.jsx", () => ({ useActiveRestaurant: () => ({ id: 1841 }) }));
 vi.mock("../../../lib/ownerMenusApi.js", () => menus);
 vi.mock("../../../lib/ownerHeldMenusApi.js", () => held);
 vi.mock("../../../lib/ownerMenuVerificationApi.js", () => verify);
@@ -22,6 +27,21 @@ const at = (path) => render(<MemoryRouter initialEntries={[path]}><OwnerMenus />
 
 describe("Owner Menus", () => {
   afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.clearAllMocks(); });
+
+  it("lists held lines beside whole menus, and only the selected restaurant's", async () => {
+    menus.getMenus.mockResolvedValue({ menus: [{ src: "upload", id: "b", status: "waiting_verification", restaurant: { id: 2, name: "Burger Barn" }, item_count: 12, source: "Menubot" }] });
+    uploads.getOwnerMenuUploads.mockResolvedValueOnce({ total: 2, uploads: [
+      { id: "u1", restaurant_id: 1841, restaurant_name: "Gogobop", human_review_items: 3 },
+      { id: "u2", restaurant_id: 2, restaurant_name: "Burger Barn", human_review_items: 1 },
+    ] });
+    picked.only = { id: 1841, name: "Gogobop" };
+    at("/owner/menus");
+    const link = await screen.findByRole("link", { name: /3 lines held back/ });
+    expect(link.getAttribute("href")).toBe("/owner/menu-manager/uploads/u1/review-items");
+    expect(screen.queryByText("Burger Barn")).toBeNull();
+    expect(uploads.getOwnerMenuUploads).toHaveBeenCalledWith({ status: "needs_review", page: 1 });
+    picked.only = null;
+  });
 
   it("lists held and to-check menus together; rejecting a held one needs a reason", async () => {
     menus.getMenus.mockResolvedValue({ menus: [

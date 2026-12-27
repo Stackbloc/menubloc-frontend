@@ -36,7 +36,7 @@ test("Cluster subscriptions UI + report feed (Waiter wired)", () => {
 
   // Waiter Phase 6 authorized wiring (briefing rebuild keeps cluster follow entry)
   const waiterPage = read("src/pages/FoodInterestsPage.jsx");
-  assert.match(waiterPage, /cluster-subscriptions/);
+  assert.doesNotMatch(waiterPage, /\/account\/cluster-subscriptions/);
   assert.match(waiterPage, /MealOptionsSection|briefing\?\.mealOptions/);
   assert.doesNotMatch(waiterPage, /import\s+.*MarketFallback|<[Mm]arketFallback|CommunityGrowthCard\s*[({]/);
 

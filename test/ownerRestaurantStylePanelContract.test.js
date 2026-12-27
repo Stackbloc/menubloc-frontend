@@ -16,7 +16,8 @@ describe("owner restaurant manager nav + profile manager", () => {
     assert.match(layout, /id:\s*"restaurant-manager"/);
     assert.match(layout, /label:\s*"Restaurant Manager"/);
     const section = layout.match(/id:\s*"restaurant-manager"[\s\S]*?id:\s*"bots"/)?.[0] || "";
-    assert.match(section, /to:\s*"\/owner\/restaurant-manager"/);
+    assert.match(section, /to:\s*"\/owner\/restaurant-management"/);
+    assert.match(layout, /const RESTAURANT_PAGES = \["\/owner\/restaurant-manager"\]/);
     assert.doesNotMatch(section, /"\/owner\/profile-manager"|"\/owner\/menu-manager"/);
     assert.doesNotMatch(
       layout.match(/id:\s*"growth"[\s\S]*?id:\s*"support"/)?.[0] || "",

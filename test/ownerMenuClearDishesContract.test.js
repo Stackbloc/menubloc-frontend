@@ -19,8 +19,8 @@ assert.match(api, /clear-items/);
 assert.match(workspace, /clearMenuConsoleMenuItems/);
 assert.match(workspace, /handleClearMenuDishes/);
 assert.match(workspace, /data-testid="owner-menu-clear-dishes"/);
-assert.match(workspace, /Clear dishes/);
+assert.match(workspace, /Clear menu items/);
 assert.match(workspace, /availableMenus\.length > 1/);
-assert.match(workspace, /Use Clear dishes/);
+assert.match(workspace, /Use Clear menu items/);
 
 console.log("ownerMenuClearDishesContract: ok");

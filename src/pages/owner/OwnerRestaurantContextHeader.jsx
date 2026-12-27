@@ -1,6 +1,6 @@
 // R-026: the persistent restaurant header. Reuses the existing context bar and restaurant finder.
 import React, { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useOwner } from "../../context/OwnerContext.jsx";
 import OwnerRestaurantContextBar from "./OwnerRestaurantContextBar.jsx";
 import OwnerMenuRestaurantFinder from "./OwnerMenuRestaurantFinder.jsx";
@@ -39,6 +39,9 @@ const linkButton = {
   cursor: "pointer",
   fontFamily: "inherit",
 };
+
+// These lists start on the active restaurant and say so themselves (OnlyRestaurantNote or their own "Show all").
+const NARROWED = ["/owner/menus", "/owner/held-menus", "/owner/menu-items", "/owner/restaurant-management", "/owner/restaurants", "/owner/menu-pipeline"];
 
 const SCOPE_NOTE = {
   global: "This page is not limited to one restaurant. Your restaurant is kept.",
@@ -120,16 +123,44 @@ export default function OwnerRestaurantContextHeader() {
     }
   }
 
+  // 2026-12-27 (Andre): one button, and never a restaurant and a search together. The two Restaurants pages have
+  // their own search, so there it clears and leaves that search; elsewhere it opens the finder under the header.
+  const onRestaurantList = location.pathname === "/owner/restaurant-management";
+  const hasOwnSearch = onRestaurantList || location.pathname === "/owner/restaurant-manager";
+  function changeRestaurant() {
+    if (!hasOwnSearch) return setChanging((open) => !open);
+    if (!onRestaurantList) return go(null);
+    if (!confirmLeaveUnsaved()) return undefined;
+    clearActiveRestaurant();
+    return navigate("/owner/restaurant-management");
+  }
+
   const running = runningRestaurantWork();
   const pending = unsavedChanges();
   const recordId = addressId && scope === "record" ? addressId : recordRestaurant();
   const differs = recordId && active && active.id !== recordId;
 
-  if (!active && !changing && !running.length && !problem) return null;
+  // Restaurant work with nothing selected says so. The restaurant page has its own search right below.
+  const offerPick = !active && !changing && scope !== "global" && !hasOwnSearch;
+  // The full list is a search of its own.
+  const listingAll = onRestaurantList && new URLSearchParams(location.search).get("scope") === "all";
+  // System-wide figures are about no restaurant, so the header stays off.
+  if (location.pathname.startsWith("/owner/platform-")) return null;
+  if ((!active || listingAll) && !changing && !running.length && !problem && !offerPick) return null;
+
+  if (offerPick && !running.length && !problem) {
+    return (
+      <div data-testid="owner-no-restaurant" style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", marginBottom: 16, padding: "12px 14px", borderRadius: 10, border: "1px dashed #94a3b8", background: "#fff" }}>
+        <strong style={{ fontSize: 18, marginRight: "auto" }}>No restaurant selected</strong>
+        <button type="button" style={linkButton} onClick={() => setChanging(true)}>Find a restaurant</button>
+        <Link to="/owner/restaurant-manager?create=1" style={{ ...linkButton, textDecoration: "none", color: "inherit" }}>+ Add restaurant</Link>
+      </div>
+    );
+  }
 
   return (
     <div data-testid="owner-active-restaurant" style={{ display: "grid", gap: 8, marginBottom: 16 }}>
-      {active ? (
+      {active && !listingAll ? (
         <OwnerRestaurantContextBar
           name={active.name || `Restaurant #${active.id}`}
           id={active.id}
@@ -138,16 +169,12 @@ export default function OwnerRestaurantContextHeader() {
           city={active.is_brand ? "" : active.city}
           state={active.is_brand ? "" : active.state}
           postalCode={active.is_brand ? "" : active.postal_code}
-          note={[active.menuply_public_id ? `Restaurant ID ${active.id}` : "", active.is_brand ? "Brand record" : "", SCOPE_NOTE[scope] || ""].filter(Boolean).join(" · ")}
+          prominent
+          note={[active.is_brand ? "Brand record" : "", NARROWED.includes(location.pathname) ? "" : SCOPE_NOTE[scope] || ""].filter(Boolean).join(" · ")}
         >
-          <div style={{ display: "flex", gap: 8 }}>
-            <button type="button" style={linkButton} onClick={() => setChanging((open) => !open)}>
-              {changing ? "Cancel" : "Change"}
-            </button>
-            <button type="button" style={linkButton} onClick={() => go(null)}>
-              Clear
-            </button>
-          </div>
+          <button type="button" style={linkButton} onClick={changeRestaurant}>
+            {changing ? "Cancel" : "Change restaurant"}
+          </button>
         </OwnerRestaurantContextBar>
       ) : null}
       {differs ? (

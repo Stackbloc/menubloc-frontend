@@ -5,6 +5,9 @@ import "@xyflow/react/dist/style.css";
 import { useSearchParams } from "react-router-dom";
 import OwnerLayout, { OWNER_COLORS, PageCard } from "./OwnerLayout.jsx";
 import MenuPipelineReport from "./MenuPipelineReport.jsx";
+import { useActiveRestaurant } from "./OwnerRestaurantContextHeader.jsx";
+import { useOwner } from "../../context/OwnerContext.jsx";
+import { setActiveRestaurant } from "../../lib/ownerRestaurantContext.js";
 import {
   getOwnerMenuPipelineRegistry,
   getOwnerMenuPipelineMetrics,
@@ -715,10 +718,10 @@ function TracePanel({ trace, selectedRun, onSelectRun }) {
   );
 }
 
-function RestaurantPicker({ onPick }) {
-  const [q, setQ] = useState("");
+function RestaurantPicker({ onPick, name = "" }) {
+  const [q, setQ] = useState(name);
   const [results, setResults] = useState([]);
-  const [picked, setPicked] = useState("");
+  const [picked, setPicked] = useState(name);
   useEffect(() => {
     // Filling the box with the picked name must not reopen the list.
     if (q.trim().length < 2 || q === picked) {
@@ -747,7 +750,7 @@ function RestaurantPicker({ onPick }) {
               key={r.id}
               type="button"
               onClick={() => {
-                onPick(r.id);
+                onPick(r);
                 setResults([]);
                 setPicked(r.name);
                 setQ(r.name);
@@ -799,16 +802,30 @@ function OwnerMenuPipelineInner() {
     return () => clearInterval(t);
   }, [loadMetrics]);
 
+  const latestTrace = useRef(null); // a slower, earlier restaurant must not overwrite the current one
   const pickRestaurant = useCallback((id) => {
+    latestTrace.current = id;
     setTraceError("");
     setSelectedRun(null);
     getOwnerMenuPipelineTrace(id)
       .then((t) => {
+        if (latestTrace.current !== id) return;
         setTrace(t);
         if (t.runs?.[0]) setSelectedRun(t.runs[0].id);
       })
-      .catch((e) => setTraceError(e?.message || "Could not load this restaurant"));
+      .catch((e) => latestTrace.current === id && setTraceError(e?.message || "Could not load this restaurant"));
   }, []);
+
+  // R-026 phase 3: the trace starts on the active restaurant, and picking one here sets it.
+  const { owner } = useOwner();
+  const active = useActiveRestaurant();
+  useEffect(() => {
+    if (active?.id) pickRestaurant(active.id);
+  }, [active?.id, pickRestaurant]);
+  const chooseRestaurant = (r) => {
+    if (r.id === active?.id) pickRestaurant(r.id);
+    else setActiveRestaurant({ id: r.id, name: r.name, city: r.city, state: r.state }, owner?.id);
+  };
 
   const stagesById = useMemo(() => Object.fromEntries((graph?.nodes || []).map((n) => [n.id, n])), [graph]);
   const resolversById = useMemo(() => Object.fromEntries((graph?.resolvers || []).map((n) => [n.id, n])), [graph]);
@@ -984,7 +1001,7 @@ function OwnerMenuPipelineInner() {
 
         <PageCard style={{ padding: 18 }}>
           <h3 style={{ margin: "0 0 8px", fontSize: 15 }}>Trace a restaurant's menu</h3>
-          <RestaurantPicker onPick={pickRestaurant} />
+          <RestaurantPicker key={active?.name || ""} onPick={chooseRestaurant} name={active?.name || ""} />
           {traceError ? <div style={{ marginTop: 8, color: RED }}>{traceError}</div> : null}
           <div style={{ marginTop: 12 }}>
             <TracePanel trace={trace} selectedRun={selectedRun} onSelectRun={setSelectedRun} />

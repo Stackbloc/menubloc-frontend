@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import OwnerLayout, { EmptyState, PageCard } from "./OwnerLayout.jsx";
 import MenusTabs from "./MenusTabs.jsx";
+import { useFilterRestaurant } from "./useFilterRestaurant.js";
+import { useActiveRestaurant } from "./OwnerRestaurantContextHeader.jsx";
+import { useHeldLineUploads } from "./useHeldLineUploads.js";
 import { HeldMenuDetail, confirmResolve, sendResolve } from "./OwnerHeldMenus.jsx";
 import { VerificationDetail, outcomeText } from "../../components/HeldMenuVerificationPanel.jsx";
 import { getMenus, getEditableMenu, resubmitMenu, rejectMenu } from "../../lib/ownerMenusApi.js";
@@ -28,23 +31,30 @@ const linkStyle = { color: "#1f7a3d", fontWeight: 700 };
 const day = (v) => (v ? new Date(v).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
 const keyOf = (m) => `${m.src}:${m.id}`;
 
-export default function OwnerMenus() {
+export default function OwnerMenus({ platform = false }) {
+  const active = useActiveRestaurant();
+  const base = platform ? "/owner/platform-menus" : "/owner/menus";
   const [params, setParams] = useSearchParams();
   const view = params.get("tab") === "log" ? "log" : "waiting";
   const editing = view === "log" ? params.get("edit") : null;
   const [message, setMessage] = useState("");
 
+  if (!platform && params.get("scope") === "all") {
+    return <Navigate to={`/owner/platform-menus${view === "log" ? "?tab=log" : ""}`} replace />;
+  }
+
   return (
     <OwnerLayout title="Menus">
-      <MenusTabs active={view} />
+      <MenusTabs active={view} platform={platform} />
       {message ? <p role="status">{message}</p> : null}
-      {editing ? (
+      {!platform && !active && !editing ? null : editing ? (
         <EditMenu
+          base={base}
           key={editing}
           target={editing}
           onSent={(said) => { setMessage(said); setParams({}); }}
         />
-      ) : view === "log" ? <MenuLog /> : <Waiting onSaid={setMessage} />}
+      ) : view === "log" ? <MenuLog platform={platform} base={base} /> : <Waiting platform={platform} onSaid={setMessage} />}
     </OwnerLayout>
   );
 }
@@ -61,8 +71,14 @@ function useMenus(view) {
   return { menus, error, setError, load };
 }
 
-function Waiting({ onSaid }) {
+function Waiting({ platform, onSaid }) {
   const { menus, error, setError, load } = useMenus("waiting");
+  const lines = useHeldLineUploads();
+  const { only } = useFilterRestaurant(platform);
+  const mine = (id) => !only || Number(id) === Number(only.id);
+  const shown = (menus || []).filter((m) => mine(m.restaurant?.id));
+  const shownLines = (lines.uploads || []).filter((u) => mine(u.restaurant_id));
+  const hidden = (menus || []).length - shown.length + (lines.uploads || []).length - shownLines.length;
   const [open, setOpen] = useState(null); // { key, status, detail }
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -96,8 +112,24 @@ function Waiting({ onSaid }) {
   return (
     <>
       {error ? <p role="alert" style={{ color: "#b42318" }}>{error}</p> : null}
-      {menus && !menus.length ? <PageCard style={{ padding: 22 }}><EmptyState>Nothing is waiting.</EmptyState></PageCard> : null}
-      {(menus || []).map((m) => (
+      {only ? <p style={{ fontSize: 13 }}><Link to={`/owner/menu-items?metro_id=all&restaurant_id=${encodeURIComponent(only.id)}`} style={linkStyle}>Menu items for this restaurant ›</Link></p> : null}
+      {menus && lines.uploads && !shown.length && !shownLines.length ? (
+        <PageCard style={{ padding: 22 }}>
+          <EmptyState>{hidden ? `Nothing is waiting for this restaurant. ${hidden} waiting elsewhere.` : "Nothing is waiting."}</EmptyState>
+        </PageCard>
+      ) : null}
+      {lines.failed ? <p style={{ color: "#b42318" }}>Held menu lines could not be loaded. Reload to try again.</p> : null}
+      {shownLines.map((u) => (
+        <PageCard key={`lines:${u.id}`} style={{ padding: 14, marginBottom: 8 }}>
+          <Link to={`/owner/menu-manager/uploads/${u.id}/review-items`} style={{ color: "inherit", textDecoration: "none", display: "block" }}>
+            <strong>{u.restaurant_name || "Unknown restaurant"}</strong>
+            {` · ${u.human_review_items} ${u.human_review_items === 1 ? "line" : "lines"} held back · ${day(u.created_at)}`}
+            <div style={{ fontSize: 13, opacity: 0.75 }}>Held lines: check each one</div>
+          </Link>
+        </PageCard>
+      ))}
+      {lines.more ? <p style={{ fontSize: 13 }}>Older uploads are not listed here. <Link to="/owner/restaurant-manager?tab=activity&status=needs_review" style={linkStyle}>See all</Link></p> : null}
+      {shown.map((m) => (
         <PageCard key={keyOf(m)} style={{ padding: 14, marginBottom: 8 }}>
           <button
             type="button"
@@ -141,12 +173,14 @@ function Waiting({ onSaid }) {
   );
 }
 
-function MenuLog() {
-  const { menus, error } = useMenus("log");
+function MenuLog({ platform, base }) {
+  const { menus: all, error } = useMenus("log");
+  const { only } = useFilterRestaurant(platform);
+  const menus = all && only ? all.filter((m) => Number(m.restaurant?.id) === Number(only.id)) : all;
   return (
     <>
       {error ? <p role="alert" style={{ color: "#b42318" }}>{error}</p> : null}
-      {menus && !menus.length ? <PageCard style={{ padding: 22 }}><EmptyState>No menus have been added or rejected yet.</EmptyState></PageCard> : null}
+      {menus && !menus.length ? <PageCard style={{ padding: 22 }}><EmptyState>{only && all.length ? "No past menus for this restaurant." : "No menus have been added or rejected yet."}</EmptyState></PageCard> : null}
       {menus?.length ? (
         <PageCard style={{ padding: 8, overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
@@ -168,7 +202,7 @@ function MenuLog() {
                   <td style={cell}>{m.reason}</td>
                   <td style={cell}>
                     {m.can_edit
-                      ? <Link to={`/owner/menus?tab=log&edit=${encodeURIComponent(keyOf(m))}`} style={linkStyle}>Edit</Link>
+                      ? <Link to={`${base}?tab=log&edit=${encodeURIComponent(keyOf(m))}`} style={linkStyle}>Edit</Link>
                       : <span style={{ fontSize: 12, opacity: 0.7 }}>{m.edit_blocker || ""}</span>}
                   </td>
                 </tr>
@@ -181,7 +215,7 @@ function MenuLog() {
   );
 }
 
-function EditMenu({ target, onSent }) {
+function EditMenu({ base, target, onSent }) {
   const at = target.indexOf(":");
   const src = target.slice(0, at);
   const id = target.slice(at + 1);
@@ -214,7 +248,7 @@ function EditMenu({ target, onSent }) {
 
   return (
     <>
-      <p><Link to="/owner/menus?tab=log" style={linkStyle}>← Back to the log</Link></p>
+      <p><Link to={`${base}?tab=log`} style={linkStyle}>← Back to the log</Link></p>
       {error ? <p role="alert" style={{ color: "#b42318" }}>{error}</p> : null}
       {menu ? (
         <PageCard style={{ padding: 18 }}>

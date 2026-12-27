@@ -81,7 +81,7 @@ test("Nutribot page: unprocessed items, template picker, bulk assign, template l
   assert.match(page, /import NutribotTemplatesPanel from "\.\/NutribotTemplatesPanel\.jsx"/);
   assert.match(page, /botKey === "nutribot" \? <NutribotTemplatesPanel \/> : null/);
   const panel = read("src/pages/owner/NutribotTemplatesPanel.jsx");
-  for (const text of ["Unprocessed items", "All restaurants", "Assign to", "Dish templates", "Create template", "Preview", "Save template", "Save anyway", "Ingredient rules (at least one)", "Franchise items are never listed"]) {
+  for (const text of ["Unprocessed items", "All restaurants", "Assign to", "Menu item templates", "Create template", "Preview", "Save template", "Save anyway", "Ingredient rules (at least one)", "Franchise items are never listed"]) {
     assert.ok(panel.includes(text), `has "${text}"`);
   }
   // All seven macro levels are asked for (the backend requires them).

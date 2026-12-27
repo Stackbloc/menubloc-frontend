@@ -687,6 +687,8 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
   const [actionMsg, setActionMsg] = useState("");
   const [publishing, setPublishing] = useState(false);
   const [menuTabBusy, setMenuTabBusy] = useState(false);
+  const [uploadOpenFor, setUploadOpenFor] = useState(null);
+  const uploadRef = useRef(null);
   // Restaurant Manager: one restaurant, five sections (?section=details|profile|menus|deals|events).
   const section = restaurantSectionFrom(searchParams);
   const showProfilePanel = section === "details";
@@ -1050,7 +1052,7 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
       setFiles([]);
       clearOwnerUploadInputRefs(photoFileRef, pdfFileRef);
       setActionMsg(
-        `Added “${draft.display_name}” as a new tab. Upload that menu’s PDF or photos above — it does not replace other menus.`
+        `Added “${draft.display_name}” as a new menu tab. Upload its PDF or photos above — your other tabs stay as they are.`
       );
     } catch (err) {
       setActionMsg(err?.payload?.error || err?.message || "Could not add another menu.");
@@ -1130,7 +1132,7 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
     const label = targetMenu.display_name || targetMenu.name || `Menu #${targetMenu.id}`;
     if (
       !window.confirm(
-        `Clear all dishes from "${label}"?\n\nThis hides every dish so you can Update OCR from scratch. The menu shell stays — do not delete the menu for a re-upload.`
+        `Clear all menu items from "${label}"?\n\nThis hides every menu item so you can Update OCR from scratch. The menu shell stays — do not delete the menu for a re-upload.`
       )
     ) {
       return;
@@ -1144,10 +1146,10 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
       await loadMenuState();
       setActionMsg(
         res?.message ||
-          `Cleared ${res?.cleared_count ?? 0} dishes. Use Update OCR above to upload a fresh menu.`
+          `Cleared ${res?.cleared_count ?? 0} menu items. Use Update OCR above to upload a fresh menu.`
       );
     } catch (err) {
-      setActionMsg(err?.payload?.error || err?.message || "Could not clear dishes.");
+      setActionMsg(err?.payload?.error || err?.message || "Could not clear menu items.");
     } finally {
       setPublishing(false);
     }
@@ -1157,14 +1159,14 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
     if (!rid || !targetMenu?.id) return;
     if (targetMenu.is_primary || availableMenus.length <= 1) {
       setActionMsg(
-        "This is the only / primary menu. Use Clear dishes, then Update OCR — deleting the shell is blocked."
+        "This is the only / primary menu. Use Clear menu items, then Update OCR — deleting the shell is blocked."
       );
       return;
     }
     const label = targetMenu.display_name || targetMenu.name || `Menu #${targetMenu.id}`;
     if (
       !window.confirm(
-        `Delete menu shell "${label}"?\n\nFor a fresh OCR upload, prefer Clear dishes instead. Delete removes this extra menu.`
+        `Delete menu shell "${label}"?\n\nFor a fresh OCR upload, prefer Clear menu items instead. Delete removes this extra menu.`
       )
     ) {
       return;
@@ -1620,8 +1622,8 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
           succeededFiles.push(nextFile);
           fileSummaries.push(
             json.held_for_ck === true
-              ? `${nextFile.name}: ${heldFound} dish${heldFound === 1 ? "" : "es"} found`
-              : `${nextFile.name}: ${inserted} item${inserted === 1 ? "" : "s"}`
+              ? `${nextFile.name}: ${heldFound} menu item${heldFound === 1 ? "" : "s"} found`
+              : `${nextFile.name}: ${inserted} menu item${inserted === 1 ? "" : "s"}`
           );
           if (publicMenuId && succeededFiles.length === 1) {
             await reloadMenus(publicMenuId);
@@ -1675,7 +1677,7 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
           uploadId: lastUploadId,
           parseStatus: "held_for_ck",
           message:
-            `Menu received from ${fromFilesLabel}: ${totalHeld} dish${totalHeld === 1 ? "" : "es"} found. ` +
+            `Menu received from ${fromFilesLabel}: ${totalHeld} menu item${totalHeld === 1 ? "" : "s"} found. ` +
             "Menuply checks every menu before it goes live on your profile." +
             failedNote,
         });
@@ -1691,8 +1693,8 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
           parseStatus: failedFiles.length ? "partial_upload" : "needs_clearer_photo",
           message:
             (totalReview > 0
-              ? `Upload finished but no dishes were added to the menu. OCR could not read ${succeededFiles.length > 1 ? "these photos" : "this photo"} clearly (${totalReview} held for review). Try a sharper upright photo or PDF, or open the review queue.`
-              : `Upload finished but no dishes were added. Try a sharper upright photo or PDF of the full menu.`) +
+              ? `Upload finished but no menu items were added to the menu. OCR could not read ${succeededFiles.length > 1 ? "these photos" : "this photo"} clearly (${totalReview} held for review). Try a sharper upright photo or PDF, or open the review queue.`
+              : `Upload finished but no menu items were added. Try a sharper upright photo or PDF of the full menu.`) +
             failedNote,
         });
         setFiles(failedFiles.map((f) => f.file));
@@ -1701,7 +1703,7 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
         const saved = await importParsedToMenuDraft(lastUploadId, { publicMenuId: activeMenuId });
         const supersedeNote =
           totalSuperseded > 0
-            ? ` Replaced ${totalSuperseded} prior same-named dish${totalSuperseded === 1 ? "" : "es"}.`
+            ? ` Replaced ${totalSuperseded} prior same-named menu item${totalSuperseded === 1 ? "" : "s"}.`
             : "";
         const prefix = (Number(menuDetail?.item_count) || 0) === 0 ? "Parsed" : "Update OCR: parsed";
         setUploadMsg({
@@ -1716,15 +1718,15 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
               ? "saved_to_menu"
               : "parse_ok_save_failed",
           message: saved
-            ? `${prefix} ${totalInserted} item${totalInserted !== 1 ? "s" : ""} from ${fromFilesLabel} — saved to menu below.${supersedeNote}${failedNote}`
-            : `${prefix} ${totalInserted} item${totalInserted !== 1 ? "s" : ""}, but saving to the menu editor failed.${failedNote}`,
+            ? `${prefix} ${totalInserted} menu item${totalInserted !== 1 ? "s" : ""} from ${fromFilesLabel} — saved to menu below.${supersedeNote}${failedNote}`
+            : `${prefix} ${totalInserted} menu item${totalInserted !== 1 ? "s" : ""}, but saving to the menu editor failed.${failedNote}`,
         });
         setFiles(failedFiles.map((f) => f.file));
         clearOwnerUploadInputRefs(photoFileRef, pdfFileRef);
       } else {
         const supersedeNote =
           totalSuperseded > 0
-            ? ` Replaced ${totalSuperseded} prior same-named dish${totalSuperseded === 1 ? "" : "es"}.`
+            ? ` Replaced ${totalSuperseded} prior same-named menu item${totalSuperseded === 1 ? "" : "s"}.`
             : "";
         const prefix = (Number(menuDetail?.item_count) || 0) === 0 ? "Parsed" : "Update OCR: parsed";
         setUploadMsg({
@@ -1739,8 +1741,8 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
               ? "needs_review"
               : "parsed",
           message: totalReview > 0
-            ? `${prefix} ${totalInserted} item${totalInserted !== 1 ? "s" : ""} from ${fromFilesLabel} — ${totalReview} need review.${supersedeNote}${failedNote}`
-            : `${prefix} ${totalInserted} item${totalInserted !== 1 ? "s" : ""} (${fileSummaries.join("; ")}).${supersedeNote}${failedNote}`,
+            ? `${prefix} ${totalInserted} menu item${totalInserted !== 1 ? "s" : ""} from ${fromFilesLabel} — ${totalReview} need review.${supersedeNote}${failedNote}`
+            : `${prefix} ${totalInserted} menu item${totalInserted !== 1 ? "s" : ""} (${fileSummaries.join("; ")}).${supersedeNote}${failedNote}`,
         });
         setFiles(failedFiles.map((f) => f.file));
         clearOwnerUploadInputRefs(photoFileRef, pdfFileRef);
@@ -2044,9 +2046,23 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
         subtitle={
           selectedMenuNeedsContent
             ? "Fastest path: select PDFs or multiple photos, then Upload & Parse. The system builds this tab’s menu for you."
-            : "Update OCR: add PDF or photos to the selected menu tab. New dishes are added; same-named dishes replace prior versions. To wipe everything first, use Clear dishes on the menu below."
+            : "Update OCR: add PDF or photos to the selected menu tab. New menu items are added; same-named menu items replace prior versions. To wipe everything first, open More and use Clear menu items."
         }
       />
+      {uploadOpenFor === rid && !selectedMenuNeedsContent && selectedMenuRow ? (
+        <div data-testid="owner-menu-replace-steps" style={{ marginTop: 12, padding: "10px 12px", borderRadius: 9, background: "#fffbeb", border: "1px solid #fde68a", fontSize: 13, lineHeight: 1.5 }}>
+          <strong>To replace this menu:</strong> first remove the old menu items, then upload the new file. Diners see no
+          menu items on this menu until the upload finishes. If you upload without removing, the new menu items are added to the old ones.
+          <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+            <button type="button" disabled={publishing} onClick={() => handleClearMenuDishes(selectedMenuRow)} style={{ padding: "7px 12px", borderRadius: 8, border: "1px solid #fca5a5", background: "#fff", color: "#991b1b", fontWeight: 700, fontSize: 12, cursor: "pointer" }}>
+              Remove old menu items
+            </button>
+            <button type="button" onClick={() => setUploadOpenFor(null)} style={{ padding: "7px 12px", borderRadius: 8, border: `1px solid ${OWNER_COLORS.line}`, background: "#fff", fontWeight: 700, fontSize: 12, cursor: "pointer" }}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : null}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12, marginTop: 12 }}>
         <div>
           <label style={fieldLabel}>Menu name</label>
@@ -2209,19 +2225,12 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
     </PageCard>
   ) : null;
 
-  const menusCard = restaurant ? (
-        <PageCard style={{ padding: 20, marginBottom: 16 }} data-testid="owner-menu-tabs-panel">
-          <SectionTitle
-            title="Menus"
-            subtitle="All menus share this screen as tabs. Set display order, default tab, and which menus appear on the public page."
-          />
-            <div
-              data-testid="owner-menu-tab-list"
-              style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 12 }}
-            >
-              {orderedMenus.length === 0 ? (
-                <span style={{ fontSize: 13, color: OWNER_COLORS.muted }}>No menus yet</span>
-              ) : orderedMenus.map((m) => {
+  // Menus with dishes are tabs; empty ones wait under More (nothing is deleted).
+  const isTabbed = (m) => Number(m.item_count) > 0 || Number(m.id) === Number(mid);
+  const tabMenus = orderedMenus.filter(isTabbed);
+  const emptyMenus = orderedMenus.filter((m) => !isTabbed(m));
+
+  const menuTab = (m) => {
                 const active = Number(m.id) === Number(mid);
                 const label = m.display_name || m.name || `Menu #${m.id}`;
                 return (
@@ -2248,38 +2257,28 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
                     {Number(m.item_count) === 0 ? <span style={{ marginLeft: 6, opacity: 0.7, fontSize: 11 }}>empty</span> : null}
                   </button>
                 );
-              })}
-            </div>
-            {selectedMenuRow ? (
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: 12,
-                  flexWrap: "wrap",
-                  marginTop: 12,
-                  padding: "12px 14px",
-                  borderRadius: 10,
-                  border: `1px solid ${OWNER_COLORS.line}`,
-                  background: "#fff",
-                }}
-              >
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: 14 }}>
-                    {selectedMenuRow.display_name || selectedMenuRow.name || `Menu #${selectedMenuRow.id}`}
-                  </div>
-                  <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 4, flexWrap: "wrap" }}>
-                    <StatusChip status={selectedMenuRow.status} />
-                    <span style={{ fontSize: 12, color: OWNER_COLORS.muted }}>
-                      #{selectedMenuRow.id}
-                      {selectedMenuRow.menu_type ? ` · ${selectedMenuRow.menu_type}` : ""}
-                      {" · "}{selectedMenuRow.item_count || 0} items
-                      {selectedMenuRow.is_primary ? " · default" : ""}
-                    </span>
-                  </div>
-                </div>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+  };
+
+  const headerButtonStyle = { padding: "9px 16px", borderRadius: 10, border: `1px solid ${OWNER_COLORS.line}`, background: "#fff", color: OWNER_COLORS.ink, fontWeight: 700, fontSize: 13, cursor: "pointer" };
+
+  const menuActions = restaurant ? (
+    <div data-testid="owner-menu-actions" style={{ marginBottom: 12 }}>
+      {existingRestaurant && !restaurant.is_canonical_parent && selectedMenuRow ? (
+        <button
+          type="button"
+          data-testid="owner-menu-open-upload"
+          aria-expanded={uploadOpenFor === rid}
+          onClick={() => {
+            setUploadOpenFor(rid);
+            window.requestAnimationFrame(() => uploadRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+          }}
+          style={{ ...headerButtonStyle, marginBottom: 8 }}
+        >
+          Upload into this menu tab only
+        </button>
+      ) : null}
+      {selectedMenuRow ? (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
                   <button
                     type="button"
                     data-testid="owner-menu-set-default"
@@ -2345,21 +2344,10 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => switchMenu(selectedMenuRow)}
-                    style={{
-                      padding: "8px 12px", borderRadius: 8,
-                      background: OWNER_COLORS.accent, color: "#fff",
-                      border: "none", fontWeight: 700, fontSize: 12, cursor: "pointer",
-                    }}
-                  >
-                    Edit items
-                  </button>
-                  <button
-                    type="button"
                     data-testid="owner-menu-clear-dishes"
                     disabled={publishing}
                     onClick={() => handleClearMenuDishes(selectedMenuRow)}
-                    title="Hide all dishes so you can Update OCR from scratch"
+                    title="Hide all menu items so you can Update OCR from scratch"
                     style={{
                       padding: "8px 12px", borderRadius: 8,
                       border: `1px solid ${OWNER_COLORS.line}`,
@@ -2367,7 +2355,7 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
                       fontWeight: 700, fontSize: 12, cursor: publishing ? "not-allowed" : "pointer",
                     }}
                   >
-                    Clear dishes
+                    Clear menu items
                   </button>
                   {!selectedMenuRow.is_primary && availableMenus.length > 1 ? (
                     <button
@@ -2382,22 +2370,17 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
                       Delete menu
                     </button>
                   ) : null}
-                </div>
-              </div>
-            ) : null}
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 14, alignItems: "center" }}>
-            <button
-              type="button"
-              data-testid="owner-add-another-menu"
-              disabled={publishing}
-              onClick={handleAddMenu}
-              style={{
-                padding: "9px 14px", borderRadius: 9, border: "none",
-                background: OWNER_COLORS.accent, color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer",
-              }}
-            >
-              + Add Another Menu
-            </button>
+        </div>
+      ) : null}
+      {emptyMenus.length ? (
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 8, fontSize: 12, color: OWNER_COLORS.muted }}>
+          Empty menus: {emptyMenus.map(menuTab)}
+        </div>
+      ) : null}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            {menuDetail ? null : (
+              <button type="button" disabled={publishing} onClick={handleAddMenu} style={headerButtonStyle}>+ Add Another Menu</button>
+            )}
             {existingRestaurant ? (
               <button
                 type="button"
@@ -2407,15 +2390,74 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
                 Profile & style editors →
               </button>
             ) : null}
-          </div>
+      </div>
+    </div>
+  ) : null;
+
+
+  const menuViewAction = restaurant ? (
+    <a href={`/public/restaurants/${rid}/menu`} target="_blank" rel="noopener noreferrer" style={{ ...headerButtonStyle, textDecoration: "none" }}>
+      View live menu ↗
+    </a>
+  ) : null;
+
+  // 2026-12-27 (Andre): one add-menu flow. An existing restaurant adds or replaces through Menubot, which
+  // starts on it. A restaurant just created, and a brand record (never prefilled), keep the upload card here.
+  const addThroughMenubot = Boolean(restaurant && existingRestaurant && !restaurant.is_canonical_parent);
+  const menuHeaderActions = restaurant ? (
+    <>
+      {addThroughMenubot ? (
+        <Link to="/owner/menubot" data-testid="owner-menu-add" style={{ ...headerButtonStyle, textDecoration: "none" }}>
+          Add or replace menu
+        </Link>
+      ) : null}
+      {addThroughMenubot ? null : <button
+        type="button"
+        data-testid="owner-menu-open-upload"
+        aria-expanded={uploadOpenFor === rid}
+        onClick={() => {
+          setUploadOpenFor(rid);
+          window.requestAnimationFrame(() => uploadRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+        }}
+        style={headerButtonStyle}
+      >
+        Replace menu
+      </button>}
+      <Link to="/owner/menus" style={{ ...headerButtonStyle, textDecoration: "none" }}>
+        Waiting and past menus
+      </Link>
+    </>
+  ) : null;
+
+  // With a menu loaded its actions sit in the editor's More; otherwise they show here.
+  const menusCard = restaurant && (!menuDetail || tabMenus.length > 1) ? (
+        <PageCard style={{ padding: 20, marginBottom: 16 }} data-testid="owner-menu-tabs-panel">
+          <SectionTitle
+            title="Menus"
+            subtitle="All menus share this screen as tabs."
+          />
+            <div
+              data-testid="owner-menu-tab-list"
+              style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 12, marginBottom: menuDetail ? 0 : 12 }}
+            >
+              {orderedMenus.length === 0 ? (
+                <span style={{ fontSize: 13, color: OWNER_COLORS.muted }}>No menus yet</span>
+              ) : tabMenus.map(menuTab)}
+            </div>
+            {menuDetail ? null : menuActions}
         </PageCard>
   ) : null;
 
+  // Upload stays out of the way until asked for, except when there is nothing to show
+  // yet, or an upload has files or a message the person needs to see.
+  const showUploadCard =
+    uploadOpenFor === rid || (!addThroughMenubot && (selectedMenuNeedsContent || !menuDetail)) || uploading || files.length > 0 || Boolean(uploadMsg || actionMsg);
+
   const content = (
     <>
-      {embedded ? (
+      {embedded && !restaurant ? (
         <div style={{ marginBottom: 14, padding: "12px 14px", borderRadius: 10, background: "#f8fafc", border: `1px solid ${OWNER_COLORS.line}`, fontSize: 13, color: OWNER_COLORS.ink, lineHeight: 1.5 }}>
-          <strong>Search first.</strong> Pick the restaurant to edit its details, public profile and menus — or, if search doesn&apos;t find it, add it. Held OCR lines only need the Needs review tab.
+          <strong>Search first.</strong> Pick the restaurant to edit its details, public profile and menus — or, if search doesn&apos;t find it, add it. Held menu lines are under Menus → Check new menus.
         </div>
       ) : null}
 
@@ -2460,7 +2502,7 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
           {existingRestaurant && rid ? (
             <div style={{ margin: "-6px 0 14px", fontSize: 13 }}>
               <Link to={`/owner/menu-items?metro_id=all&restaurant_id=${encodeURIComponent(rid)}`} style={{ color: OWNER_COLORS.accent, fontWeight: 600 }}>
-                See its dishes in Menu Items ›
+                Search these in Menu Items ›
               </Link>
             </div>
           ) : null}
@@ -2494,7 +2536,12 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
 
       {showMenusSection ? (
       <>
-      {uploadCard}
+      <div ref={uploadRef}>
+        {addThroughMenubot && !menuDetail ? (
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>{menuHeaderActions}</div>
+          ) : null}
+        {showUploadCard ? <>{uploadCard}</> : null}
+      </div>
       {menusCard}
 
       {/* Always show the editor once a menu exists so dishes can be added by hand
@@ -2511,32 +2558,11 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
             }
             railTitle="Source menu"
             defaultRailMode="ocr"
+            defaultOpen={sourcePages.length > 0}
             preferOcrRail
           >
             <PageCard style={{ padding: 20, marginBottom: 16 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
-                <div>
-                  <SectionTitle
-                    title="Edit dishes"
-                    subtitle={
-                      Number(menuDetail.item_count) > 0
-                        ? `${menuDetail.item_count} items in this menu — this is the main editor. Publish when ready.`
-                        : "No dishes yet — upload a menu above, or use + Add dish to enter dishes by hand."
-                    }
-                  />
-                  <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 6, flexWrap: "wrap" }}>
-                    <StatusChip status={menuDetail.menu?.status} />
-                    <a
-                      href={`/public/restaurants/${rid}/menu`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ fontSize: 12, fontWeight: 700, color: OWNER_COLORS.accent, textDecoration: "none" }}
-                    >
-                      View live menu ↗
-                    </a>
-                  </div>
-                </div>
-              </div>
+              <SectionTitle title="Edit menu items" />
               <MenuEditor
                 restaurantId={rid}
                 menuDetail={menuDetail}
@@ -2545,6 +2571,16 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
                 onReload={loadMenuState}
                 onItemPhotosChange={setItemPhotoUrls}
                 showTopAddItem
+                compact
+                allowDeleteMenu={false}
+                headerStart={menuViewAction}
+                newTabAction={(
+                  <button type="button" data-testid="owner-add-another-menu" disabled={publishing} onClick={handleAddMenu} style={headerButtonStyle}>
+                    New menu items from a file
+                  </button>
+                )}
+                headerActions={menuHeaderActions}
+                moreActions={menuActions}
               />
             </PageCard>
           </OcrEditSplitLayout>
@@ -2574,7 +2610,7 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
             {reviewItems.length} OCR item{reviewItems.length === 1 ? "" : "s"} still need review
           </div>
           <div style={{ fontSize: 13, color: OWNER_COLORS.ink, lineHeight: 1.5, marginBottom: 12 }}>
-            Use the Source menu panel beside Edit dishes, or open the Review Queue to approve/reject holds.
+            Use the Source menu panel beside the menu items, or open the Review Queue to approve/reject holds.
           </div>
           {actionMsg ? (
             <div style={{ marginBottom: 12, padding: "10px 12px", borderRadius: 9, background: "#fff", color: OWNER_COLORS.ink, fontSize: 13, fontWeight: 600 }}>

@@ -6,7 +6,9 @@ import OwnerRestaurantPanel from "./OwnerRestaurantPanel.jsx";
 import OwnerRestaurantBulkPanel, { OwnerRestaurantBulkHistory } from "./OwnerRestaurantBulkPanel.jsx";
 
 const MAX_BULK = 300; // server cap per bulk edit (ownerRestaurantBulkService.MAX_BULK)
+import AddRestaurantLink from "./AddRestaurantLink.jsx";
 import OwnerLayout, { EmptyState, OWNER_COLORS, PageCard, SectionTitle } from "./OwnerLayout.jsx";
+import { useFilterRestaurant } from "./useFilterRestaurant.js";
 import {
   getOwnerMimsFacets,
   getOwnerRestaurantCoverage,
@@ -101,13 +103,24 @@ export default function OwnerRestaurantManagement() {
     return () => clearTimeout(t);
   }, [search]);
 
+  // R-026 phase 3: starts on the active restaurant until the administrator searches, filters or picks Show all.
+  const explicit = Boolean(search.trim()) || Object.keys(DEFAULTS).some((k) => !["sort", "page", "page_size"].includes(k) && filters[k] !== DEFAULTS[k]);
+  const { only } = useFilterRestaurant(explicit);
+  const [showFilters, setShowFilters] = useState(false);
+  const onlyId = only?.id || null;
+
   const params = useMemo(() => {
     const out = {};
     for (const [k, v] of Object.entries(filters)) if (v !== "" && v != null) out[k] = String(v);
     if (!out.metro_id && defaultMetroId) out.metro_id = defaultMetroId;
     if (out.metro_id === "all") delete out.metro_id;
+    if (onlyId) {
+      delete out.metro_id; // the restaurant may not be in the default metro
+      out.restaurant_id = String(onlyId);
+      out.page = "1";
+    }
     return out;
-  }, [filters, defaultMetroId]);
+  }, [filters, defaultMetroId, onlyId]);
 
   useEffect(() => {
     if (!facetsReady) return undefined;
@@ -177,9 +190,24 @@ export default function OwnerRestaurantManagement() {
   const to = Math.min(total, page * pageSize);
   const anyFilter = Object.keys(DEFAULTS).some((k) => !["sort", "page", "page_size"].includes(k) && filters[k] !== DEFAULTS[k]);
 
+  // Once any filter is set (a coverage count sets one) the pickers stay open so it can be seen.
+  const anyFilterSet = Object.keys(DEFAULTS).some((k) => !["q", "sort", "page", "page_size"].includes(k) && filters[k] !== DEFAULTS[k]);
+
   // 2026-11-20 (plan 70): titled "Restaurants" in the Restaurant Manager section.
   return (
     <OwnerLayout title="Restaurants">
+      {only ? (
+        <PickedRestaurant
+          r={data.restaurants.find((row) => row.restaurant_id === only.id)}
+          id={only.id}
+          loading={loading}
+          error={error}
+          onView={setViewing}
+          onEdit={setEditing}
+          onCheck={setChecking}
+        />
+      ) : (
+      <>
       <PageCard style={{ padding: 18, marginBottom: 16 }}>
         <SectionTitle
           title="Find restaurants"
@@ -189,10 +217,16 @@ export default function OwnerRestaurantManagement() {
           <Field label="Search">
             <input style={{ ...inputStyle, width: 220 }} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, city or #ID" />
           </Field>
+          <button type="button" style={{ ...inputStyle, cursor: "pointer", fontWeight: 700 }} aria-expanded={showFilters || anyFilterSet} onClick={() => setShowFilters((v) => !v)}>
+            Filters
+          </button>
+          <AddRestaurantLink />
+          {showFilters || anyFilterSet ? (
+          <>
           <Field label="Metro">
             <select
               style={inputStyle}
-              value={filters.metro_id || defaultMetroId || "all"}
+              value={onlyId ? "all" : filters.metro_id || defaultMetroId || "all"}
               onChange={(e) => {
                 const v = e.target.value;
                 setFilters((f) => ({ ...f, metro_id: defaultMetroId && v === defaultMetroId ? "" : v, page: 1 }));
@@ -262,6 +296,8 @@ export default function OwnerRestaurantManagement() {
               <option value="updated_at">Recently updated</option>
             </select>
           </Field>
+          </>
+          ) : null}
           {anyFilter ? (
             <button type="button" style={linkBtnStyle} onClick={() => { setSearch(""); setFilters(DEFAULTS); }}>
               Clear filters
@@ -357,6 +393,8 @@ export default function OwnerRestaurantManagement() {
           </button>
         </div>
       </PageCard>
+      </>
+      )}
       {viewing ? (
         <OwnerRestaurantPanel
           restaurant={viewing}
@@ -382,6 +420,42 @@ export default function OwnerRestaurantManagement() {
       ) : null}
       {checking ? <OwnerTodayCheckPanel restaurant={checking} clusters={clusters} onClose={() => setChecking(null)} /> : null}
     </OwnerLayout>
+  );
+}
+
+/** The restaurant being worked on: where to go with it. Searching starts with "Change restaurant" above. */
+function PickedRestaurant({ r, id, loading, error, onView, onEdit, onCheck }) {
+  const page = (section) => `/owner/restaurant-manager?restaurant=${id}&section=${section}`;
+  const button = { ...inputStyle, cursor: "pointer", fontWeight: 700, color: OWNER_COLORS.ink, textDecoration: "none" };
+  const small = { ...linkBtnStyle, fontSize: 13, textDecoration: "none" };
+  const missing = r?.missing?.map((m) => MISSING_LABEL[m] || m).join(", ");
+  return (
+    <PageCard style={{ padding: 18 }}>
+      {error ? <div role="alert" style={{ color: "#9f3a22", fontSize: 13, marginBottom: 10 }}>{error}</div> : null}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <Link to={page("details")} style={button}>Details</Link>
+        <Link to={page("menus")} style={button}>Menus{r ? ` (${r.published_menus} published)` : ""}</Link>
+        <Link to={`/owner/menu-items?metro_id=all&restaurant_id=${id}`} style={button}>Menu items{r ? ` (${r.dishes.toLocaleString()})` : ""}</Link>
+        <Link to={page("deals")} style={button}>Deals</Link>
+      </div>
+      {r ? (
+        <>
+          <div style={{ fontSize: 13, color: OWNER_COLORS.muted, margin: "12px 0 8px" }}>
+            {r.active ? "Active" : "Inactive"} · {r.claimed ? "Claimed" : "Unclaimed"} · Hours: {r.hours.known ? r.hours.summary : "none"}
+            {missing ? <span style={{ color: "#9f3a22" }}> · Missing: {missing}</span> : null}
+            {r.today_basics.ok ? null : <span style={{ color: "#9f3a22" }}> · Not on Today: {r.today_basics.blockers.map((b) => BLOCKER_LABEL[b] || b).join(", ")}</span>}
+          </div>
+          <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+            <button type="button" style={small} onClick={() => onEdit(r)}>Quick edit</button>
+            <button type="button" style={small} onClick={() => onView(r)}>See everything</button>
+            <button type="button" style={small} onClick={() => onCheck(r)}>Check Today</button>
+            <Link to={`/owner/search/meal-time?tab=check&restaurant_id=${id}&name=${encodeURIComponent(r.restaurant_name || "")}`} style={small}>Check meal search</Link>
+          </div>
+        </>
+      ) : (
+        <div style={{ fontSize: 13, color: OWNER_COLORS.muted, marginTop: 12 }}>{loading ? "Loading…" : "No summary for this restaurant."}</div>
+      )}
+    </PageCard>
   );
 }
 

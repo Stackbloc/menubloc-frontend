@@ -235,6 +235,13 @@ export function MenuEditor({
   onItemPhotosChange,
   allowDeleteMenu = true,
   showTopAddItem = false,
+  // Owner menu screen (2026-12-26): one header, dishes first, everything else under "More".
+  compact = false,
+  headerStart = null,
+  // Second way to add a menu tab: upload a new file for it (the host owns that).
+  newTabAction = null,
+  headerActions = null,
+  moreActions = null,
   colors = MENU_EDITOR_COLORS,
   PageCard = DefaultPageCard,
   EmptyState = DefaultEmptyState,
@@ -272,6 +279,13 @@ export function MenuEditor({
     return () => onUnsavedChange?.(false);
   }, [hasUnsaved]);
   const [menuNameSaving, setMenuNameSaving] = useState(false);
+  // Compact screen: dishes read cleanly until "Edit menu" turns on add and delete.
+  const [editing, setEditing] = useState(false);
+  const [tabRequest, setTabRequest] = useState(0);
+  const [tabChoiceOpen, setTabChoiceOpen] = useState(false);
+  const [itemsOpen, setItemsOpen] = useState(false);
+  // "Edit menu" offers two things: edit the dishes, or add a tab.
+  const showEditTools = !compact || (editing && itemsOpen);
 
   const [newSectionName, setNewSectionName] = useState("");
   const [addingSection, setAddingSection] = useState(false);
@@ -533,11 +547,11 @@ export function MenuEditor({
   }
 
   async function handleDeleteItem(itemId) {
-    if (!window.confirm("Delete this item?")) return;
+    if (!window.confirm("Delete this menu item?")) return;
     setSaving(true);
     try {
       await api.deleteItem(restaurantId, menu.id, itemId);
-      setSaveMsg("Item deleted.");
+      setSaveMsg("Menu item deleted.");
       setSaveMsgOk(true);
       onReload?.();
     } catch (err) {
@@ -558,7 +572,7 @@ export function MenuEditor({
   async function handleAddItem(e) {
     e.preventDefault();
     if (!newItem.name.trim()) {
-      setAddItemErr("Item name is required.");
+      setAddItemErr("Menu item name is required.");
       return;
     }
     setAddingItem(true);
@@ -570,12 +584,12 @@ export function MenuEditor({
         price: newItem.price === "" ? null : Number(newItem.price),
         section: newItem.section.trim() || null,
       });
-      setSaveMsg("Item added.");
+      setSaveMsg("Menu item added.");
       setSaveMsgOk(true);
       setNewItemSection(null);
       onReload?.();
     } catch (err) {
-      setAddItemErr(err?.payload?.error || err?.message || "Could not add item.");
+      setAddItemErr(err?.payload?.error || err?.message || "Could not add menu item.");
     } finally {
       setAddingItem(false);
       setTimeout(() => setSaveMsg(""), 3000);
@@ -683,6 +697,93 @@ export function MenuEditor({
     [canScopeModifiers, orderedSections, sections]
   );
 
+  const headerButton = {
+    padding: "9px 16px", borderRadius: 10, border: `1px solid ${colors.line}`,
+    background: "#fff", color: colors.ink, fontWeight: 700, fontSize: 13, cursor: "pointer",
+  };
+  const layoutPanel = (extra = {}) => (
+    <MenuSectionLayoutPanel
+      restaurantId={restaurantId}
+      menu={menu}
+      sectionNames={orderedSections.map((s) => s.name)}
+      api={api}
+      colors={colors}
+      fieldStyle={fieldStyle}
+      onSaved={(updated) => {
+        if (updated) onMenuUpdated?.(updated);
+      }}
+      {...extra}
+    />
+  );
+
+  const plainButton = {
+    padding: "8px 12px", borderRadius: 8, border: `1px solid ${colors.line}`,
+    background: "#fff", color: colors.ink, fontWeight: 700, fontSize: 12, cursor: "pointer",
+  };
+  const menuSettings = (
+    <>
+      {api.getMenuPhotos && api.setMenuPhotos ? (
+        <MenuPhotosSwitch restaurantId={restaurantId} api={api} colors={colors} />
+      ) : null}
+
+      {sections.length > 1 && !tabRequest && layoutPanel()}
+    </>
+  );
+  const addTools = (
+      <div style={{ marginBottom: 18 }}>
+        <form onSubmit={handleAddSection} style={{ display: "flex", gap: 8 }}>
+          <input
+            type="text"
+            value={newSectionName}
+            onChange={(e) => setNewSectionName(e.target.value)}
+            placeholder="New section name (e.g. Appetizers)"
+            style={{ ...fieldStyle, flex: 1 }}
+          />
+          <button
+            type="submit"
+            disabled={!newSectionName.trim() || addingSection}
+            style={{
+              padding: "9px 14px",
+              borderRadius: 10,
+              background: "#fff",
+              border: `1px solid ${colors.line}`,
+              fontWeight: 700,
+              fontSize: 13,
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+            }}
+          >
+            + Add Section
+          </button>
+        </form>
+        {showTopAddItem ? (
+          <button
+            type="button"
+            data-testid="menu-editor-top-add-item"
+            onClick={(event) => {
+              event.currentTarget.closest("details")?.removeAttribute("open");
+              setAddFormAtTop(true);
+              openAddItem("");
+            }}
+            style={{
+              marginTop: 10,
+              padding: "9px 16px",
+              borderRadius: 10,
+              background: colors.accent,
+              color: "#fff",
+              border: "none",
+              fontWeight: 700,
+              fontSize: 13,
+              cursor: "pointer",
+            }}
+          >
+            + Add menu item
+          </button>
+        ) : null}
+      </div>
+  );
+
+
   return (
     <PageCard style={{ padding: 22 }}>
       <div
@@ -692,6 +793,7 @@ export function MenuEditor({
           alignItems: "flex-start",
           gap: 12,
           marginBottom: 20,
+          flexWrap: compact ? "wrap" : "nowrap",
         }}
       >
         <div style={{ flex: 1 }}>
@@ -744,6 +846,7 @@ export function MenuEditor({
               <h2 style={{ margin: 0, fontSize: 20, color: colors.ink }}>
                 {menu.display_name || menu.name}
               </h2>
+              {compact ? null : (
               <button
                 onClick={() => setEditingMenuName(true)}
                 style={{
@@ -757,18 +860,29 @@ export function MenuEditor({
               >
                 Rename
               </button>
+              )}
             </div>
           )}
           <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 6 }}>
             <StatusChip status={menu.status} />
-            <span style={{ fontSize: 12, color: colors.muted }}>{item_count} items</span>
+            <span style={{ fontSize: 12, color: colors.muted }}>{item_count} menu items</span>
             {menu.menu_type && (
               <span style={{ fontSize: 12, color: colors.muted }}>{menu.menu_type}</span>
             )}
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: 8, flexShrink: 0, flexWrap: "wrap", justifyContent: "flex-end" }}>
+        <div style={{ display: "flex", gap: 8, flexShrink: compact ? 1 : 0, flexWrap: "wrap", justifyContent: compact ? "flex-start" : "flex-end" }}>
+          {compact ? (
+            <>
+              {headerStart}
+              <button type="button" data-testid="menu-editor-edit-menu" aria-pressed={editing} onClick={() => { setEditing((v) => !v); setItemsOpen(false); setTabChoiceOpen(false); }} style={headerButton}>
+                {editing ? "Done editing" : "Edit menu"}
+              </button>
+              {headerActions}
+            </>
+          ) : null}
+          {compact && isPublished ? null : (
           <button
             onClick={handlePublish}
             disabled={saving}
@@ -785,6 +899,7 @@ export function MenuEditor({
           >
             {isPublished ? "Set to Draft" : "Publish Menu"}
           </button>
+          )}
           {allowDeleteMenu && !menu.is_primary && api.deleteMenu && (
             <button
               onClick={handleDeleteMenu}
@@ -805,6 +920,53 @@ export function MenuEditor({
           )}
         </div>
       </div>
+
+      {compact ? (
+        <details data-testid="menu-editor-more" style={{ marginBottom: 16 }}>
+          <summary style={{ cursor: "pointer", fontWeight: 700, fontSize: 13, color: colors.accent }}>More</summary>
+          <div style={{ marginTop: 12, padding: 14, border: `1px solid ${colors.line}`, borderRadius: 10 }}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
+              <button type="button" onClick={() => setEditingMenuName(true)} style={plainButton}>Rename</button>
+              {isPublished ? (
+                <button type="button" onClick={handlePublish} disabled={saving} style={plainButton}>Set to Draft</button>
+              ) : null}
+            </div>
+            {moreActions}
+            {menuSettings}
+          </div>
+        </details>
+      ) : null}
+
+      {compact && tabRequest > 0 ? (
+        sections.length > 1 ? (
+          <div key={tabRequest}>{layoutPanel({ startAddingTab: true })}</div>
+        ) : (
+          <div role="status" style={{ marginBottom: 14, fontSize: 13, fontWeight: 700 }}>
+            A menu tab groups sections, and this menu has fewer than two. Choose Edit menu and add a section first.
+          </div>
+        )
+      ) : null}
+
+      {compact && editing ? (
+        <div style={{ marginBottom: 12 }}>
+          <button type="button" data-testid="menu-editor-edit-items" aria-pressed={itemsOpen} onClick={() => setItemsOpen((v) => !v)} style={{ ...headerButton, marginRight: 8 }}>
+            Edit menu items
+          </button>
+          <button type="button" data-testid="menu-editor-add-tab" aria-expanded={tabChoiceOpen} onClick={() => setTabChoiceOpen((v) => !v)} style={headerButton}>
+            Add menu tab
+          </button>
+          {tabChoiceOpen ? (
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 8, fontSize: 13 }}>
+              <span>What goes in the new tab?</span>
+              <button type="button" onClick={() => { setTabChoiceOpen(false); setTabRequest((n) => n + 1); }} style={plainButton}>
+                Menu items already on this menu
+              </button>
+              {newTabAction ? <span onClick={() => setTabChoiceOpen(false)}>{newTabAction}</span> : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {compact && showEditTools && sections.length > 0 ? addTools : null}
 
       {saveMsg && (
         <div
@@ -835,28 +997,12 @@ export function MenuEditor({
             border: "1px solid #fde68a",
           }}
         >
-          You have unsaved changes — save each edited item individually using the Save button next to
+          You have unsaved changes — save each edited menu item individually using the Save button next to
           it.
         </div>
       )}
 
-      {api.getMenuPhotos && api.setMenuPhotos ? (
-        <MenuPhotosSwitch restaurantId={restaurantId} api={api} colors={colors} />
-      ) : null}
-
-      {sections.length > 1 && (
-        <MenuSectionLayoutPanel
-          restaurantId={restaurantId}
-          menu={menu}
-          sectionNames={orderedSections.map((s) => s.name)}
-          api={api}
-          colors={colors}
-          fieldStyle={fieldStyle}
-          onSaved={(updated) => {
-            if (updated) onMenuUpdated?.(updated);
-          }}
-        />
-      )}
+      {compact ? null : menuSettings}
 
       {canScopeModifiers && modifierIndex?.groups?.length ? (
         <MenuModifierGroupsOverview
@@ -871,56 +1017,7 @@ export function MenuEditor({
         />
       ) : null}
 
-      <div style={{ marginBottom: 18 }}>
-        <form onSubmit={handleAddSection} style={{ display: "flex", gap: 8 }}>
-          <input
-            type="text"
-            value={newSectionName}
-            onChange={(e) => setNewSectionName(e.target.value)}
-            placeholder="New section name (e.g. Appetizers)"
-            style={{ ...fieldStyle, flex: 1 }}
-          />
-          <button
-            type="submit"
-            disabled={!newSectionName.trim() || addingSection}
-            style={{
-              padding: "9px 14px",
-              borderRadius: 10,
-              background: "#fff",
-              border: `1px solid ${colors.line}`,
-              fontWeight: 700,
-              fontSize: 13,
-              cursor: "pointer",
-              whiteSpace: "nowrap",
-            }}
-          >
-            + Add Section
-          </button>
-        </form>
-        {showTopAddItem ? (
-          <button
-            type="button"
-            data-testid="menu-editor-top-add-item"
-            onClick={() => {
-              setAddFormAtTop(true);
-              openAddItem("");
-            }}
-            style={{
-              marginTop: 10,
-              padding: "9px 16px",
-              borderRadius: 10,
-              background: colors.accent,
-              color: "#fff",
-              border: "none",
-              fontWeight: 700,
-              fontSize: 13,
-              cursor: "pointer",
-            }}
-          >
-            + Add dish
-          </button>
-        ) : null}
-      </div>
+      {compact && sections.length > 0 ? null : addTools}
 
       {addFormAtTop && newItemSection === "" && (
         <AddItemForm
@@ -940,7 +1037,7 @@ export function MenuEditor({
       )}
 
       {sections.length === 0 ? (
-        <EmptyState colors={colors}>No items yet. Add a section above or add an item below.</EmptyState>
+        <EmptyState colors={colors}>No menu items yet. Add a section above or add a menu item below.</EmptyState>
       ) : (
         orderedSections.map((section) => (
           <SectionEditor
@@ -954,12 +1051,13 @@ export function MenuEditor({
             colors={colors}
             fieldStyle={fieldStyle}
             labelStyle={labelStyle}
-            onStartEdit={startEditItem}
+            onStartEdit={showEditTools ? startEditItem : null}
             onCancelEdit={cancelEditItem}
             onUpdateEdit={updatePendingEdit}
             onSaveEdit={saveEditItem}
             modifierScopeBase={modifierScopeBase}
-            onDeleteItem={handleDeleteItem}
+            onDeleteItem={showEditTools ? handleDeleteItem : null}
+            editLabel={compact ? "Edit menu item" : "Edit"}
             itemPhotos={itemPhotos}
             photoBusyId={photoBusyId}
             canManagePhotos={canManagePhotos}
@@ -970,7 +1068,7 @@ export function MenuEditor({
             onSetNewItem={setNewItem}
             addItemErr={addItemErr}
             addingItem={addingItem}
-            onOpenAddItem={openAddItem}
+            onOpenAddItem={showEditTools ? openAddItem : null}
             onAddItem={handleAddItem}
             onCancelAdd={() => setNewItemSection(null)}
           />
@@ -994,6 +1092,7 @@ export function MenuEditor({
         />
       )}
 
+      {compact ? null : (
       <div style={{ marginTop: 16, borderTop: `1px solid ${colors.line}`, paddingTop: 14 }}>
         <button
           type="button"
@@ -1014,6 +1113,7 @@ export function MenuEditor({
           + Add Item (No Section)
         </button>
       </div>
+      )}
     </PageCard>
   );
 }
@@ -1034,6 +1134,7 @@ function SectionEditor({
   onSaveEdit,
   modifierScopeBase = null,
   onDeleteItem,
+  editLabel,
   itemPhotos = {},
   photoBusyId = null,
   canManagePhotos = false,
@@ -1072,6 +1173,7 @@ function SectionEditor({
         >
           {section.name}
         </h3>
+        {onOpenAddItem ? (
         <button
           type="button"
           onClick={() => onOpenAddItem(section.name)}
@@ -1085,8 +1187,9 @@ function SectionEditor({
             cursor: "pointer",
           }}
         >
-          + Add Item
+          + Add menu item
         </button>
+        ) : null}
       </div>
 
       {section.items.map((item) => (
@@ -1101,7 +1204,7 @@ function SectionEditor({
           colors={colors}
           fieldStyle={fieldStyle}
           labelStyle={labelStyle}
-          onStartEdit={() => onStartEdit(item.id)}
+          onStartEdit={onStartEdit ? () => onStartEdit(item.id) : null}
           onCancelEdit={() => onCancelEdit(item.id)}
           onUpdateEdit={(field, value) => onUpdateEdit(item.id, field, value)}
           onSaveEdit={() => onSaveEdit(item.id)}
@@ -1114,7 +1217,8 @@ function SectionEditor({
                 }
               : null
           }
-          onDelete={() => onDeleteItem(item.id)}
+          onDelete={onDeleteItem ? () => onDeleteItem(item.id) : null}
+          editLabel={editLabel}
           photoUrl={itemPhotos[item.id]?.url || null}
           photoBusy={photoBusyId === item.id}
           canManagePhotos={canManagePhotos}
@@ -1160,6 +1264,7 @@ function ItemRow({
   onSaveEdit,
   modifierScope = null,
   onDelete,
+  editLabel = "Edit",
   photoUrl = null,
   photoBusy = false,
   canManagePhotos = false,
@@ -1177,7 +1282,7 @@ function ItemRow({
 
   const photoControls = canManagePhotos ? (
     <div style={{ marginBottom: 12 }}>
-      <label style={labelStyle}>Item photo</label>
+      <label style={labelStyle}>Menu item photo</label>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         {photoUrl ? (
           <img
@@ -1279,12 +1384,12 @@ function ItemRow({
       >
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
           <div>
-            <label style={labelStyle}>Item Name *</label>
+            <label style={labelStyle}>Menu item name *</label>
             <input
               value={pendingEdit.name}
               onChange={(e) => onUpdateEdit("name", e.target.value)}
               style={fieldStyle}
-              placeholder="Item name"
+              placeholder="Menu item name"
             />
           </div>
           <div>
@@ -1343,7 +1448,7 @@ function ItemRow({
               cursor: saving ? "not-allowed" : "pointer",
             }}
           >
-            {saving ? "Saving…" : "Save Item"}
+            {saving ? "Saving…" : "Save menu item"}
           </button>
           <button
             onClick={onCancelEdit}
@@ -1428,6 +1533,7 @@ function ItemRow({
         </div>
       </div>
       <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+        {onStartEdit ? (
         <button
           onClick={onStartEdit}
           style={{
@@ -1440,8 +1546,10 @@ function ItemRow({
             cursor: "pointer",
           }}
         >
-          Edit
+          {editLabel}
         </button>
+        ) : null}
+        {onDelete ? (
         <button
           onClick={onDelete}
           style={{
@@ -1457,6 +1565,7 @@ function ItemRow({
         >
           Delete
         </button>
+        ) : null}
       </div>
     </div>
   );
@@ -1497,7 +1606,7 @@ function AddItemForm({
               value={newItem.name}
               onChange={(e) => onSetNewItem((p) => ({ ...p, name: e.target.value }))}
               style={fieldStyle}
-              placeholder="Item name"
+              placeholder="Menu item name"
               autoFocus
             />
           </div>
@@ -1550,7 +1659,7 @@ function AddItemForm({
               cursor: addingItem ? "not-allowed" : "pointer",
             }}
           >
-            {addingItem ? "Adding…" : "Add Item"}
+            {addingItem ? "Adding…" : "Add menu item"}
           </button>
           <button
             type="button"

@@ -74,10 +74,10 @@ const NAV_SECTIONS_STATIC = [
     label: "Platform",
     items: [
       { to: "/owner", label: "Dashboard", end: true },
-      // 2026-12-24 (Andre): one Menus screen (Add, Waiting, Log). Replaces Held menus, Menus to verify,
-      // Menu Pipeline and Menu cleanup here; those pages keep their addresses and are linked from it.
-      { to: "/owner/menus", label: "Menus" },
       { to: "/owner/analytics", label: "Analytics" },
+      { to: "/owner/platform-menus", label: "Menus" },
+      { to: "/owner/platform-menu-items", label: "Menu Items" },
+      { to: "/owner/platform-deals", label: "Deals" },
       { to: "/owner/diners", label: "Diner accounts" },
       { to: "/owner/connects-live", label: "Connects Live" },
       { to: "/owner/videos", label: "Clip Manager" },
@@ -87,7 +87,6 @@ const NAV_SECTIONS_STATIC = [
       { to: "/owner/feedback", label: "Feedback" },
       { to: "/owner/reports", label: "Reports" },
       { to: "/owner/public-circles", label: "Public Circles" },
-      { to: "/owner/homepage", label: "Homepage Controls" },
       { to: "/owner/deployments", label: "Deployment Operations" },
       { to: "/owner/intelligence", label: "Platform Intelligence" },
       { to: "/owner/venues", label: "Venues" },
@@ -114,6 +113,18 @@ const NAV_SECTIONS_STATIC = [
     ],
   },
 ];
+
+// Everyday pages stay in view; the rest of Platform sits under "More". No page is removed.
+const EVERYDAY = ["/owner", "/owner/analytics", "/owner/platform-menus", "/owner/platform-menu-items", "/owner/platform-deals", "/owner/diners", "/owner/reports", "/owner/feedback"];
+const PLATFORM = {
+  ...NAV_SECTIONS_STATIC[0],
+  items: NAV_SECTIONS_STATIC[0].items.filter((item) => EVERYDAY.includes(item.to)),
+  moreItems: NAV_SECTIONS_STATIC[0].items.filter((item) => !EVERYDAY.includes(item.to)),
+};
+
+const RESTAURANT_PAGES = ["/owner/restaurant-manager"];
+// Add a menu (Menubot), checking and past menus are all "Menus".
+const MENU_PAGES = ["/owner/menubot", "/owner/held-menus", "/owner/menu-verification"];
 
 export default function OwnerLayout({ title, children, actions = null }) {
   const { t } = useLanguage();
@@ -162,17 +173,15 @@ export default function OwnerLayout({ title, children, actions = null }) {
 
   const sections = useMemo(
     () => [
-      NAV_SECTIONS_STATIC[0],
+      PLATFORM,
       {
         id: "restaurant-manager",
         label: "Restaurant Manager",
-        // 2026-11-20 (plan 70, Andre): one Restaurant Manager section.
-        // Restaurants = plan 68 grid (primary, moved out of Growth); Profiles & Menus = the
-        // 2026-10-20 search-first hub (Details · Public profile · Menus · Deals …), renamed;
-        // Menu Items = MIMS. Deals also has its own page for jumping straight to a restaurant's deals.
+        // 2026-12-27 (Andre): one door for a restaurant. Restaurants lists and opens them (the restaurant page
+        // is /owner/restaurant-manager); Menus (2026-12-24: Add, Check new, Past) sits with them.
         items: [
-          { to: "/owner/restaurant-management", label: "Restaurants" },
-          { to: "/owner/restaurant-manager", label: "Profiles & Menus" },
+          { to: "/owner/restaurant-management", label: "Restaurants", also: RESTAURANT_PAGES },
+          { to: "/owner/menus", label: "Menus", also: MENU_PAGES },
           // MIMS v1 (plan 65, 2026-11-19): system-wide menu item catalog.
           { to: "/owner/menu-items", label: "Menu Items" },
           { to: "/owner/deals", label: "Deals" },
@@ -181,6 +190,8 @@ export default function OwnerLayout({ title, children, actions = null }) {
       {
         id: "bots",
         label: "Bots",
+        // One link; every bot is listed on the Bots page.
+        single: { to: "/owner/bots", label: "Bots" },
         items: [
           { to: "/owner/bots", label: "All bots", end: true },
           { to: "/owner/menubot", label: "Menubot" },
@@ -197,6 +208,7 @@ export default function OwnerLayout({ title, children, actions = null }) {
       },
       {
         id: "ck-learning",
+        collapsible: true,
         label: "Agent 000",
         // Plan 50 (Andre 2026-11-16): teach the local agent; Library + Lab. Local Qwen; nothing is published.
         // Plan 55 (2026-11-17): one Agent 000 workspace (Talk, Assignments, Proposals, History, Status).
@@ -208,6 +220,7 @@ export default function OwnerLayout({ title, children, actions = null }) {
       },
       {
         id: "food-intelligence",
+        collapsible: true,
         label: "Food Intelligence",
         // Phase 1 (Andre 2026-11-07): versioned Food Ontology (MKS v2 keys) + MKS food types.
         items: [
@@ -225,8 +238,8 @@ export default function OwnerLayout({ title, children, actions = null }) {
           { to: "/owner/food-intelligence/checks", label: "Checks & recovery" },
         ],
       },
-      NAV_SECTIONS_STATIC[1],
-      NAV_SECTIONS_STATIC[2],
+      { ...NAV_SECTIONS_STATIC[1], collapsible: true },
+      { ...NAV_SECTIONS_STATIC[2], collapsible: true },
     ],
     [navigate]
   );
@@ -268,6 +281,7 @@ export default function OwnerLayout({ title, children, actions = null }) {
       eyebrow={t("owner.platformAdmin", "Platform Admin")}
       title={title}
       headerActions={actions}
+      banner={<OwnerRestaurantContextHeader />}
       knowledgeOpen={knowledgeOpen}
       onToggleKnowledge={toggleKnowledge}
       knowledgePanel={
@@ -281,7 +295,6 @@ export default function OwnerLayout({ title, children, actions = null }) {
       mobileNavOpen={mobileNavOpen}
       onMobileNavOpenChange={setMobileNavOpen}
     >
-      <OwnerRestaurantContextHeader />
       {children}
     </AdminConsoleShell>
     </div>

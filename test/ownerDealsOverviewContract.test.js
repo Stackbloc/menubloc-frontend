@@ -1,6 +1,6 @@
 /**
  * Owner → Deals overview (2026-11-18, Andre): /owner/deals opens on the status + analytics view
- * of every deal, with search. The per-restaurant editor stays under "Manage by restaurant".
+ * of every deal, with search. 2026-12-27 (Andre): the one per-restaurant editor is the restaurant page's Deals.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -11,12 +11,13 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
 
-test("Overview is the default /owner/deals view; Manage keeps the restaurant editor", () => {
+test("/owner/deals is the overview; editing leads to the restaurant page's Deals", () => {
   const page = read("src/pages/owner/OwnerDeals.jsx");
-  assert.match(page, /const view = paramId \|\| searchParams\.get\("view"\) === "manage" \? "manage" : "overview";/);
   assert.match(page, /<OwnerDealsOverview/);
-  assert.match(page, /<OwnerRestaurantDealsPanel/);
-  assert.match(page, /<CkRestaurantMenuPicker/);
+  assert.doesNotMatch(page, /<OwnerRestaurantDealsPanel/);
+  assert.match(page, /section=deals/);
+  assert.match(page, /paramId \|\| searchParams\.get\("view"\) === "manage"\) return <Navigate to=\{editorHref\(paramId\)\} replace/);
+  assert.match(read("src/pages/owner/OwnerMenuCreateWorkspace.jsx"), /<OwnerRestaurantDealsPanel key=\{rid\}/);
 });
 
 test("Overview reads the one overview endpoint and shows status, analytics and search", () => {

@@ -14,7 +14,7 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
 test("Waiter private offer is IBO accent card; no forbidden greeting/fallback", () => {
   const page = read("src/pages/FoodInterestsPage.jsx");
   assert.match(page, /privateOffer|PrivateOfferSection/);
-  assert.match(page, /Because you love/);
+  assert.match(page, /You like \{tag\}/);
   assert.match(page, /Redeem when you/);
   assert.doesNotMatch(page, /<MarketFallback|<CommunityGrowthCard/);
   assert.doesNotMatch(page, /Good morning|Good afternoon|Good evening/);

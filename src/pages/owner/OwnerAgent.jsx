@@ -506,7 +506,7 @@ function AddInfo({ place, onChanged }) {
       ) : (
         <textarea
           style={{ ...inputStyle, fontSize: 13, minHeight: 110, fontFamily: "inherit" }}
-          placeholder={"One dish per line with its price\nSpicy Miso Ramen $16.50"}
+          placeholder={"One menu item per line with its price\nSpicy Miso Ramen $16.50"}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
@@ -974,7 +974,7 @@ function PublishedMenus({ refreshKey, onChanged }) {
                         </td>
                         <td style={tdStyle}>{p.check ? <MenuCheckPill check={p.check} /> : <Pill tone="grey">Not checked</Pill>}</td>
                         <td style={{ ...tdStyle, ...mutedStyle, maxWidth: 360 }}>
-                          {p.check ? (p.check.ok ? `${p.check.real_dishes} dishes, ${p.check.priced} with prices` : menuCheckWhy(p.check)) : "Menubot kept no dish list for this one."}
+                          {p.check ? (p.check.ok ? `${p.check.real_dishes} menu items, ${p.check.priced} with prices` : menuCheckWhy(p.check)) : "Menubot kept no menu item list for this one."}
                         </td>
                         <td style={tdStyle}>
                           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
@@ -1063,10 +1063,13 @@ export default function OwnerAgent() {
     <OwnerLayout title="ScoutBot">
       <div style={{ display: "grid", gap: 16 }}>
         <div style={mutedStyle}>
-          Pick a Menuply cluster and the agent finds the menus for its restaurants, or pick a new spot and it finds the restaurants
+          Choose where, and it finds the restaurants and their menus. <Link to="/owner/bots">All bots</Link>
+          <details style={{ marginTop: 6 }}>
+            <summary style={{ cursor: "pointer", fontWeight: 700 }}>How it works</summary>
+            Pick a Menuply cluster and the agent finds the menus for its restaurants, or pick a new spot and it finds the restaurants
           there too. It reads menus from the restaurants' own sites (never delivery marketplaces) and publishes them through
-          Menubot; you can review everything later.{" "}
-          <Link to="/owner/bots">All bots</Link>
+          Menubot; you can review everything later.
+          </details>
         </div>
 
         <WhereStep

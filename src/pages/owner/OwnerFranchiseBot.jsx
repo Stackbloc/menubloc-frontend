@@ -444,10 +444,14 @@ export default function OwnerFranchiseBot() {
     <OwnerLayout title="Franchise Bot">
       <div style={{ display: "grid", gap: 16 }}>
         <div style={mutedStyle}>
-          Paste a chain's store list — a brand's locations page (store name + address), Google Maps results, a CSV,
+          Paste a chain&apos;s store list to add its stores. Nothing is saved until you press Install. <Link to="/owner/bots">All bots</Link>
+          <details style={{ marginTop: 6 }}>
+            <summary style={{ cursor: "pointer", fontWeight: 700 }}>How it works</summary>
+            Paste a chain's store list — a brand's locations page (store name + address), Google Maps results, a CSV,
           or plain addresses. New brand? Search for it and add it, company-owned or franchise. The bot fills in missing
           addresses from the chain's official store locator, matches stores Menuply already has, and adds the rest
-          with the chain menu. Nothing is written until you press Install. <Link to="/owner/bots">All bots</Link>
+          with the chain menu. Nothing is written until you press Install.
+          </details>
         </div>
 
         <Step number={1} title="Chain" subtitle="Which franchise are these stores?" done={Boolean(chain)}>

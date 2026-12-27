@@ -97,11 +97,13 @@ export default function OwnerClusterCheck() {
             <Link to="/owner/bots" style={{ color: OWNER_COLORS.accent, fontWeight: 700, textDecoration: "none" }}>← Bots</Link>
           </div>
           <h2 style={{ margin: 0, fontSize: 20 }}>Cluster Check</h2>
-          <p style={{ ...muted, margin: "6px 0 0" }}>
-            Checks every restaurant in a cluster for missing hours, cuisine, address, map pin, dishes, website, service and kind of place.
+          <p style={{ ...muted, margin: "6px 0 0" }}>Finds what is missing for each restaurant in a cluster, and fills what it can.</p>
+          <details style={{ ...muted, marginTop: 6 }}>
+            <summary style={{ cursor: "pointer", fontWeight: 700 }}>How it works</summary>
+            Checks every restaurant in a cluster for missing hours, cuisine, address, map pin, menu items, website, service and kind of place.
             It fills in a website or cuisine when it's sure (unclaimed restaurants only, with Undo), then starts Hours Bot, Address Bot and Menubot for the rest.
             Clusters only pick which restaurants to check; Today doesn't change because of them.
-          </p>
+          </details>
           {data && data.ready === false ? (
             <div style={{ marginTop: 14, fontSize: 13 }}>Not set up yet (migration 0435).</div>
           ) : (

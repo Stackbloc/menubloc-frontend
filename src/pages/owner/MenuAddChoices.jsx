@@ -3,7 +3,7 @@ import { OWNER_COLORS } from "./OwnerLayout.jsx";
 import { getMenuPlacement } from "../../lib/ownerApi.js";
 
 /**
- * 2026-12-07 (Vistango): "Where should these dishes go?" on Menubot's review step, shown only when the restaurant
+ * 2026-12-07 (Vistango): "Where should these menu items go?" on Menubot's review step, shown only when the restaurant
  * already has a menu showing. The choice is saved on the job (scope.add_mode, tab_name, existing_tab_name,
  * replace_confirmed) and Menubot follows it on Publish.
  *
@@ -57,7 +57,7 @@ export default function MenuAddChoices({ restaurantId, dishCount, value, onChang
         if (data?.has_menu && !value.add_mode) onChange({ add_mode: data.default_mode });
       })
       .catch((err) => {
-        if (!stopped) setError(err?.payload?.error || "Couldn't check where these dishes would go.");
+        if (!stopped) setError(err?.payload?.error || "Couldn't check where these menu items would go.");
       });
     return () => {
       stopped = true;
@@ -79,9 +79,9 @@ export default function MenuAddChoices({ restaurantId, dishCount, value, onChang
 
   return (
     <div style={{ marginTop: 16, marginBottom: 6 }}>
-      <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 4 }}>Where should these dishes go?</div>
+      <div style={{ fontSize: 14, fontWeight: 800, marginBottom: 4 }}>Where should these menu items go?</div>
       <div style={{ ...hint, marginBottom: 10 }}>
-        This restaurant already shows <strong>{menu.visible_items} dishes</strong> on “{menu.name}”.
+        This restaurant already shows <strong>{menu.visible_items} menu items</strong> on “{menu.name}”.
         {info.note ? ` ${info.note}` : ""}
       </div>
 
@@ -90,7 +90,7 @@ export default function MenuAddChoices({ restaurantId, dishCount, value, onChang
           <input type="radio" name="add_mode" checked={mode === "add"} onChange={pick("add")} disabled={disabled} />{" "}
           <strong>Add to “{menu.name}”</strong>
         </label>
-        <div style={hint}>The {menu.visible_items} dishes now showing stay exactly as they are. The {n} new dishes join this menu.</div>
+        <div style={hint}>The {menu.visible_items} menu items now showing stay exactly as they are. The {n} new menu items join this menu.</div>
       </div>
 
       <div style={box(mode === "tab")} onClick={pick("tab")}>
@@ -98,7 +98,7 @@ export default function MenuAddChoices({ restaurantId, dishCount, value, onChang
           <input type="radio" name="add_mode" checked={mode === "tab"} onChange={pick("tab")} disabled={disabled} />{" "}
           <strong>Add as a new tab</strong>
         </label>
-        <div style={hint}>The new dishes get their own tab on “{menu.name}” (for example Breakfast). Diners see the tabs on every plan.</div>
+        <div style={hint}>The new menu items get their own tab on “{menu.name}” (for example Breakfast). Diners see the tabs on every plan.</div>
         {mode === "tab" ? (
           <div style={{ marginTop: 8 }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: OWNER_COLORS.muted }}>Name of the new tab</div>
@@ -114,7 +114,7 @@ export default function MenuAddChoices({ restaurantId, dishCount, value, onChang
               <div style={hint}>Current tabs: {menu.tabs.join(", ")}. The new tab is added after them.</div>
             ) : (
               <>
-                <div style={{ fontSize: 12, fontWeight: 700, color: OWNER_COLORS.muted, marginTop: 10 }}>Name of the tab for the dishes already there</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: OWNER_COLORS.muted, marginTop: 10 }}>Name of the tab for the menu items already there</div>
                 <input
                   style={inputStyle}
                   value={value.existing_tab_name ?? ""}
@@ -135,7 +135,7 @@ export default function MenuAddChoices({ restaurantId, dishCount, value, onChang
           <input type="radio" name="add_mode" checked={mode === "replace"} onChange={pick("replace")} disabled={disabled} />{" "}
           <strong>Replace the menu</strong>
         </label>
-        <div style={hint}>Hides the {menu.visible_items} dishes showing now and shows only the new ones. Nothing is deleted, and a restore point is saved first so you can put them back.</div>
+        <div style={hint}>Hides the {menu.visible_items} menu items showing now and shows only the new ones. Nothing is deleted, and a restore point is saved first so you can put them back.</div>
         {mode === "replace" ? (
           <div style={{ marginTop: 8, fontSize: 13 }}>
             <label style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
@@ -145,7 +145,7 @@ export default function MenuAddChoices({ restaurantId, dishCount, value, onChang
                 disabled={disabled}
                 onChange={(e) => onChange({ replace_confirmed: e.target.checked })}
               />
-              <span>Yes, hide the {menu.visible_items} dishes now showing on “{menu.name}”.</span>
+              <span>Yes, hide the {menu.visible_items} menu items now showing on “{menu.name}”.</span>
             </label>
           </div>
         ) : null}
@@ -157,7 +157,7 @@ export default function MenuAddChoices({ restaurantId, dishCount, value, onChang
             <input type="radio" name="add_mode" checked={mode === "menus"} onChange={pick("menus")} disabled={disabled} />{" "}
             <strong>Separate menus by section</strong>
           </label>
-          <div style={hint}>Dishes are filed into Breakfast, Lunch, Drinks… menus by their section names. This plan shows those menus to diners as tabs.</div>
+          <div style={hint}>Menu items are filed into Breakfast, Lunch, Drinks… menus by their section names. This plan shows those menus to diners as tabs.</div>
         </div>
       ) : null}
     </div>

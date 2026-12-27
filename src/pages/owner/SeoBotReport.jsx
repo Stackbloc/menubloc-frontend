@@ -26,7 +26,7 @@ const KIND_LABELS = {
   cluster: "Cluster",
   video: "Clip",
   venue: "Venue",
-  dish: "Dish",
+  dish: "Menu item",
   probe: "Made-up URL (should be 404)",
 };
 
