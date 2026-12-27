@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import OwnerLayout, { EmptyState, PageCard } from "./OwnerLayout.jsx";
+import OnlyRestaurantNote from "./OnlyRestaurantNote.jsx";
+import { useFilterRestaurant } from "./useFilterRestaurant.js";
 import { getHeldMenu, getHeldMenus, resolveHeldMenu } from "../../lib/ownerHeldMenusApi.js";
 import { formatApiErrorForDisplay } from "../../lib/apiErrorDisplay.js";
 
@@ -123,6 +125,11 @@ export default function OwnerHeldMenus() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // R-026 phase 3: the queue starts on the active restaurant, with Show all.
+  const { only, showAll } = useFilterRestaurant();
+  const shown = menus && only ? menus.filter((m) => Number(m.restaurant?.id) === Number(only.id)) : menus;
+  const keptScope = params.get("scope") === "all" ? { scope: "all" } : {};
+
   const loadList = useCallback(() => {
     getHeldMenus()
       .then((d) => setMenus(d.menus || []))
@@ -144,7 +151,7 @@ export default function OwnerHeldMenus() {
   function open(m) {
     setMessage("");
     setError("");
-    setParams({ hold: String(m.hold_id), ...(m.restaurant?.id ? { restaurant: String(m.restaurant.id) } : {}) });
+    setParams({ ...keptScope, hold: String(m.hold_id), ...(m.restaurant?.id ? { restaurant: String(m.restaurant.id) } : {}) });
   }
 
   async function resolve(resolution, existingId = null, note = "") {
@@ -155,7 +162,7 @@ export default function OwnerHeldMenus() {
     try {
       setMessage(await sendResolve(menu, resolution, existingId, note));
       setMenu(null);
-      setParams({});
+      setParams(keptScope);
       loadList();
     } catch (err) {
       setError(formatApiErrorForDisplay(err));
@@ -169,10 +176,15 @@ export default function OwnerHeldMenus() {
       {message ? <p role="status">{message}</p> : null}
       {error ? <p role="alert" style={{ color: "#b42318" }}>{error}</p> : null}
 
-      {menus && !menus.length ? (
-        <PageCard style={{ padding: 22 }}><EmptyState>No menus are waiting for review.</EmptyState></PageCard>
+      <OnlyRestaurantNote only={only} onShowAll={showAll} />
+      {shown && !shown.length ? (
+        <PageCard style={{ padding: 22 }}>
+          <EmptyState>
+            {menus.length ? `No menus are waiting for this restaurant. ${menus.length} waiting elsewhere.` : "No menus are waiting for review."}
+          </EmptyState>
+        </PageCard>
       ) : null}
-      {(menus || []).map((m) => (
+      {(shown || []).map((m) => (
         <PageCard key={m.hold_id} style={{ padding: 14, marginBottom: 8 }}>
           <button
             type="button"

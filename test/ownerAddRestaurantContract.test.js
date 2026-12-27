@@ -18,9 +18,11 @@ describe("owner Add Restaurant restore", () => {
   it("Restaurant Manager nav is one search-first entry (2026-10-20: no separate Add / Profile / Menu Manager)", () => {
     const layout = read("src/pages/owner/OwnerLayout.jsx");
     const section = layout.match(/id:\s*"restaurant-manager"[\s\S]*?id:\s*"bots"/)?.[0] || "";
-    // 2026-11-20 (plan 70): the hub is "Profiles & Menus"; "Restaurants" is the plan 68 grid.
-    assert.match(section, /to:\s*"\/owner\/restaurant-manager", label:\s*"Profiles & Menus"/);
-    assert.match(section, /to:\s*"\/owner\/restaurant-management", label:\s*"Restaurants"/);
+    // 2026-12-27 (Andre): one door. "Restaurants" lists them and also covers the restaurant page.
+    assert.match(section, /to:\s*"\/owner\/restaurant-management", label:\s*"Restaurants", also: RESTAURANT_PAGES/);
+    assert.match(layout, /const RESTAURANT_PAGES = \["\/owner\/restaurant-manager"\]/);
+    assert.match(section, /to:\s*"\/owner\/menus", label:\s*"Menus"/);
+    assert.doesNotMatch(layout, /label:\s*"Profiles & Menus"/);
     assert.match(section, /to:\s*"\/owner\/menu-items", label:\s*"Menu Items"/);
     assert.doesNotMatch(layout.match(/id:\s*"growth"[\s\S]*?id:\s*"support"/)?.[0] || "", /restaurant-management/);
     assert.doesNotMatch(section, /label:\s*"Add Restaurant"/);
@@ -32,12 +34,12 @@ describe("owner Add Restaurant restore", () => {
     assert.match(app, /path="\/owner\/menu-manager" element=\{<RestaurantManagerRedirect section="menus" \/>\}/);
   });
 
-  it("Restaurant Manager shell: Restaurants + Needs review tabs, no Add Restaurant CTA of its own", () => {
+  it("Restaurant page shell: no review tab of its own, one shared Add restaurant link", () => {
     const shell = read("src/pages/owner/OwnerMenuUploads.jsx");
     assert.doesNotMatch(shell, /data-testid="owner-add-restaurant"/);
-    assert.match(shell, /title="Profiles & Menus"/);
-    assert.match(shell, /label="Restaurants"/);
-    assert.match(shell, /label="Needs review"/);
+    assert.match(shell, /title="Restaurant"/);
+    assert.match(shell, /<AddRestaurantLink \/>/);
+    assert.doesNotMatch(shell, /label="Needs review"/);
     assert.match(shell, /workspaceKey/);
   });
 

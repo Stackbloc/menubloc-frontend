@@ -14,6 +14,7 @@ const MORE = [
   { to: "/owner/menu-cleanup", label: "Menu cleanup" },
   { to: "/owner/menu-items", label: "Menu Items" },
   { to: "/owner/menu-pipeline", label: "Menu Pipeline" },
+  { to: "/owner/restaurant-manager?tab=activity&status=all", label: "All uploads" },
 ];
 
 export default function MenusTabs({ active }) {

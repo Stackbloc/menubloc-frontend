@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import AddRestaurantLink from "./AddRestaurantLink.jsx";
 import OwnerLayout, { OWNER_COLORS } from "./OwnerLayout.jsx";
 import OwnerMenuCreateWorkspace from "./OwnerMenuCreateWorkspace.jsx";
 import OwnerMenuUploadActivity from "./OwnerMenuUploadActivity.jsx";
@@ -83,21 +84,19 @@ export default function OwnerMenuUploads() {
 
   return (
     <OwnerLayout
-      title="Profiles & Menus"
-      subtitle="Search first. Found → Details, Public profile, Menus. Not found → Add Restaurant. Upload a PDF or photos under Menus."
+      title="Restaurant"
     >
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 20, alignItems: "center" }}>
-        <TabButton
-          active={tab === "workspace"}
-          label="Restaurants"
-          onClick={() => setTab("workspace")}
-        />
-        <TabButton
-          active={tab === "activity"}
-          label="Needs review"
-          onClick={() => setTab("activity")}
-        />
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+        <Link to="/owner/restaurant-management?scope=all" style={{ fontSize: 13, fontWeight: 700, color: "#1f7a3d" }}>‹ All restaurants</Link>
+        <AddRestaurantLink />
       </div>
+      {/* The upload history is opened from Menus → More; these two only lead back and forth from it. */}
+      {tab === "activity" ? (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 20, alignItems: "center" }}>
+          <TabButton active={false} label="Restaurant" onClick={() => setTab("workspace")} />
+          <TabButton active label="All uploads" onClick={() => setTab("activity")} />
+        </div>
+      ) : null}
 
       {tab === "activity" ? (
         <OwnerMenuUploadActivity />

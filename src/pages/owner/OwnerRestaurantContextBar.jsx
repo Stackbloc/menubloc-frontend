@@ -16,6 +16,7 @@ export default function OwnerRestaurantContextBar({
   postalCode,
   style,
   note = "",
+  prominent = false,
   children = null,
 }) {
   const displayName = String(name || "").trim() || "Unknown";
@@ -31,7 +32,7 @@ export default function OwnerRestaurantContextBar({
   // Only when caller supplies addressLine1 (Menu Manager select/load): show street or explicit missing.
   if (streetProvided) metaParts.push(street || "No address on file");
   if (location) metaParts.push(location);
-  if (!publicId && hasId) metaParts.push(`#${idNum}`);
+  if (!publicId && hasId && !prominent) metaParts.push(`#${idNum}`);
 
   return (
     <div
@@ -50,7 +51,10 @@ export default function OwnerRestaurantContextBar({
       }}
     >
       <div>
-        <div style={{ fontWeight: 700, fontSize: 14, color: "#15803d" }}>{displayName}</div>
+        <div style={{ fontWeight: 700, fontSize: prominent ? 22 : 14, color: "#15803d", lineHeight: 1.3 }}>
+          {displayName}
+          {prominent && hasId ? <span data-testid="owner-context-restaurant-number" style={{ marginLeft: 10, whiteSpace: "nowrap" }}>#{idNum}</span> : null}
+        </div>
         {publicId ? (
           <div style={{ marginTop: 8 }}>
             <MenuplyRestaurantIdBadge menuplyPublicId={publicId} compact />

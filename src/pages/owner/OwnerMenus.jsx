@@ -2,6 +2,9 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import OwnerLayout, { EmptyState, PageCard } from "./OwnerLayout.jsx";
 import MenusTabs from "./MenusTabs.jsx";
+import OnlyRestaurantNote from "./OnlyRestaurantNote.jsx";
+import { useFilterRestaurant } from "./useFilterRestaurant.js";
+import { useHeldLineUploads } from "./useHeldLineUploads.js";
 import { HeldMenuDetail, confirmResolve, sendResolve } from "./OwnerHeldMenus.jsx";
 import { VerificationDetail, outcomeText } from "../../components/HeldMenuVerificationPanel.jsx";
 import { getMenus, getEditableMenu, resubmitMenu, rejectMenu } from "../../lib/ownerMenusApi.js";
@@ -63,6 +66,12 @@ function useMenus(view) {
 
 function Waiting({ onSaid }) {
   const { menus, error, setError, load } = useMenus("waiting");
+  const lines = useHeldLineUploads();
+  const { only, showAll } = useFilterRestaurant();
+  const mine = (id) => !only || Number(id) === Number(only.id);
+  const shown = (menus || []).filter((m) => mine(m.restaurant?.id));
+  const shownLines = (lines.uploads || []).filter((u) => mine(u.restaurant_id));
+  const hidden = (menus || []).length - shown.length + (lines.uploads || []).length - shownLines.length;
   const [open, setOpen] = useState(null); // { key, status, detail }
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -96,8 +105,25 @@ function Waiting({ onSaid }) {
   return (
     <>
       {error ? <p role="alert" style={{ color: "#b42318" }}>{error}</p> : null}
-      {menus && !menus.length ? <PageCard style={{ padding: 22 }}><EmptyState>Nothing is waiting.</EmptyState></PageCard> : null}
-      {(menus || []).map((m) => (
+      <OnlyRestaurantNote only={only} onShowAll={showAll} />
+      {only ? <p style={{ fontSize: 13 }}><Link to={`/owner/menu-items?metro_id=all&restaurant_id=${encodeURIComponent(only.id)}`} style={linkStyle}>Menu items for this restaurant ›</Link></p> : null}
+      {menus && lines.uploads && !shown.length && !shownLines.length ? (
+        <PageCard style={{ padding: 22 }}>
+          <EmptyState>{hidden ? `Nothing is waiting for this restaurant. ${hidden} waiting elsewhere.` : "Nothing is waiting."}</EmptyState>
+        </PageCard>
+      ) : null}
+      {lines.failed ? <p style={{ color: "#b42318" }}>Held menu lines could not be loaded. Reload to try again.</p> : null}
+      {shownLines.map((u) => (
+        <PageCard key={`lines:${u.id}`} style={{ padding: 14, marginBottom: 8 }}>
+          <Link to={`/owner/menu-manager/uploads/${u.id}/review-items`} style={{ color: "inherit", textDecoration: "none", display: "block" }}>
+            <strong>{u.restaurant_name || "Unknown restaurant"}</strong>
+            {` · ${u.human_review_items} ${u.human_review_items === 1 ? "line" : "lines"} held back · ${day(u.created_at)}`}
+            <div style={{ fontSize: 13, opacity: 0.75 }}>Held lines: check each one</div>
+          </Link>
+        </PageCard>
+      ))}
+      {lines.more ? <p style={{ fontSize: 13 }}>Older uploads are not listed here. <Link to="/owner/restaurant-manager?tab=activity&status=needs_review" style={linkStyle}>See all</Link></p> : null}
+      {shown.map((m) => (
         <PageCard key={keyOf(m)} style={{ padding: 14, marginBottom: 8 }}>
           <button
             type="button"
@@ -142,11 +168,14 @@ function Waiting({ onSaid }) {
 }
 
 function MenuLog() {
-  const { menus, error } = useMenus("log");
+  const { menus: all, error } = useMenus("log");
+  const { only, showAll } = useFilterRestaurant();
+  const menus = all && only ? all.filter((m) => Number(m.restaurant?.id) === Number(only.id)) : all;
   return (
     <>
+      <OnlyRestaurantNote only={only} onShowAll={showAll} />
       {error ? <p role="alert" style={{ color: "#b42318" }}>{error}</p> : null}
-      {menus && !menus.length ? <PageCard style={{ padding: 22 }}><EmptyState>No menus have been added or rejected yet.</EmptyState></PageCard> : null}
+      {menus && !menus.length ? <PageCard style={{ padding: 22 }}><EmptyState>{only && all.length ? "No past menus for this restaurant." : "No menus have been added or rejected yet."}</EmptyState></PageCard> : null}
       {menus?.length ? (
         <PageCard style={{ padding: 8, overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>

@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import OwnerLayout, { EmptyState, OWNER_COLORS, PageCard, SectionTitle } from "./OwnerLayout.jsx";
+import OnlyRestaurantNote from "./OnlyRestaurantNote.jsx";
+import { useFilterRestaurant } from "./useFilterRestaurant.js";
 import {
   addOwnerRestaurantToCrm,
   getOwnerRestaurantDetail,
@@ -43,14 +45,23 @@ export default function OwnerRestaurants() {
   const [marketOptions, setMarketOptions] = useState([["", "Any market"]]);
   const [cuisineOptions, setCuisineOptions] = useState([["", "Any cuisine"]]);
 
+  // R-026 phase 3: starts on the active restaurant until the administrator applies a filter or picks Show all.
+  const explicit = Object.keys(DEFAULT_FILTERS).some((k) => !["sort", "page", "limit"].includes(k) && filters[k] !== DEFAULT_FILTERS[k]);
+  const { only, showAll } = useFilterRestaurant(explicit);
+  const onlyId = only?.id || null;
+
   const queryParams = useMemo(() => {
     const params = {};
     for (const [key, value] of Object.entries(filters)) {
       if (value === "" || value == null) continue;
       params[key] = String(value);
     }
+    if (onlyId) {
+      params.restaurant_id = String(onlyId);
+      params.page = "1";
+    }
     return params;
-  }, [filters]);
+  }, [filters, onlyId]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -161,6 +172,7 @@ export default function OwnerRestaurants() {
       }
     >
       <div className="owner-restaurant-intelligence" style={{ minWidth: 0, maxWidth: "100%" }}>
+      <OnlyRestaurantNote only={only} onShowAll={showAll} />
       {error ? <ErrorBanner message={error} /> : null}
       {actionMessage ? <InfoBanner message={actionMessage} /> : null}
 

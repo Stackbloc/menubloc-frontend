@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("../../../context/OwnerContext.jsx", () => ({ useOwner: () => ({ owner: { id: 1 } }) }));
 vi.mock("../OwnerLayout.jsx", () => ({
   default: ({ children }) => <div>{children}</div>,
   PageCard: ({ children }) => <div>{children}</div>,

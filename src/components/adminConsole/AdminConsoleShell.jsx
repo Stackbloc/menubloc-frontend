@@ -14,8 +14,14 @@ function isItemActive(item, pathname, search) {
   return pathname === base || pathname.startsWith(`${base}/`);
 }
 
+// `also`: other addresses that belong to this entry.
+function isAlsoActive(item, pathname) {
+  return (item.also || []).some((base) => pathname === base || pathname.startsWith(`${base}/`));
+}
+
 function childOrSelfActive(item, pathname, search) {
   if (isItemActive(item, pathname, search)) return true;
+  if (isAlsoActive(item, pathname)) return true;
   return (item.children || []).some((child) => isItemActive(child, pathname, search));
 }
 
@@ -91,7 +97,7 @@ function NavItem({ item, onNavigate, nested = false }) {
         const childActive = (item.children || []).some((child) =>
           isItemActive(child, location.pathname, location.search)
         );
-        return classNameFor(isActive || childActive);
+        return classNameFor(isActive || childActive || isAlsoActive(item, location.pathname));
       }}
       onClick={() => onNavigate?.()}
     >
@@ -177,6 +183,7 @@ export default function AdminConsoleShell({
   title,
   mobileSubtitle = null,
   headerActions = null,
+  banner = null,
   knowledgeOpen = false,
   onToggleKnowledge,
   knowledgePanel = null,
@@ -278,6 +285,7 @@ export default function AdminConsoleShell({
               ) : null}
             </div>
           </header>
+          {banner ? <div className="admin-console__banner">{banner}</div> : null}
           <main className="admin-console__content">{children}</main>
         </div>
 

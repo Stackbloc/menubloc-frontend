@@ -2263,6 +2263,20 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
 
   const menuActions = restaurant ? (
     <div data-testid="owner-menu-actions" style={{ marginBottom: 12 }}>
+      {existingRestaurant && !restaurant.is_canonical_parent && selectedMenuRow ? (
+        <button
+          type="button"
+          data-testid="owner-menu-open-upload"
+          aria-expanded={uploadOpenFor === rid}
+          onClick={() => {
+            setUploadOpenFor(rid);
+            window.requestAnimationFrame(() => uploadRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+          }}
+          style={{ ...headerButtonStyle, marginBottom: 8 }}
+        >
+          Upload into this menu tab only
+        </button>
+      ) : null}
       {selectedMenuRow ? (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
                   <button
@@ -2387,9 +2401,17 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
     </a>
   ) : null;
 
+  // 2026-12-27 (Andre): one add-menu flow. An existing restaurant adds or replaces through Menubot, which
+  // starts on it. A restaurant just created, and a brand record (never prefilled), keep the upload card here.
+  const addThroughMenubot = Boolean(restaurant && existingRestaurant && !restaurant.is_canonical_parent);
   const menuHeaderActions = restaurant ? (
     <>
-      <button
+      {addThroughMenubot ? (
+        <Link to="/owner/menubot" data-testid="owner-menu-add" style={{ ...headerButtonStyle, textDecoration: "none" }}>
+          Add or replace menu
+        </Link>
+      ) : null}
+      {addThroughMenubot ? null : <button
         type="button"
         data-testid="owner-menu-open-upload"
         aria-expanded={uploadOpenFor === rid}
@@ -2400,7 +2422,10 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
         style={headerButtonStyle}
       >
         Replace menu
-      </button>
+      </button>}
+      <Link to="/owner/menus" style={{ ...headerButtonStyle, textDecoration: "none" }}>
+        Waiting and past menus
+      </Link>
     </>
   ) : null;
 
@@ -2426,13 +2451,13 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
   // Upload stays out of the way until asked for, except when there is nothing to show
   // yet, or an upload has files or a message the person needs to see.
   const showUploadCard =
-    uploadOpenFor === rid || selectedMenuNeedsContent || !menuDetail || uploading || files.length > 0 || Boolean(uploadMsg || actionMsg);
+    uploadOpenFor === rid || (!addThroughMenubot && (selectedMenuNeedsContent || !menuDetail)) || uploading || files.length > 0 || Boolean(uploadMsg || actionMsg);
 
   const content = (
     <>
       {embedded ? (
         <div style={{ marginBottom: 14, padding: "12px 14px", borderRadius: 10, background: "#f8fafc", border: `1px solid ${OWNER_COLORS.line}`, fontSize: 13, color: OWNER_COLORS.ink, lineHeight: 1.5 }}>
-          <strong>Search first.</strong> Pick the restaurant to edit its details, public profile and menus — or, if search doesn&apos;t find it, add it. Held OCR lines only need the Needs review tab.
+          <strong>Search first.</strong> Pick the restaurant to edit its details, public profile and menus — or, if search doesn&apos;t find it, add it. Held menu lines are under Menus → Check new menus.
         </div>
       ) : null}
 
@@ -2512,6 +2537,9 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
       {showMenusSection ? (
       <>
       <div ref={uploadRef}>
+        {addThroughMenubot && !menuDetail ? (
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>{menuHeaderActions}</div>
+          ) : null}
         {showUploadCard ? <>{uploadCard}</> : null}
       </div>
       {menusCard}

@@ -6,7 +6,10 @@ import OwnerRestaurantPanel from "./OwnerRestaurantPanel.jsx";
 import OwnerRestaurantBulkPanel, { OwnerRestaurantBulkHistory } from "./OwnerRestaurantBulkPanel.jsx";
 
 const MAX_BULK = 300; // server cap per bulk edit (ownerRestaurantBulkService.MAX_BULK)
+import AddRestaurantLink from "./AddRestaurantLink.jsx";
 import OwnerLayout, { EmptyState, OWNER_COLORS, PageCard, SectionTitle } from "./OwnerLayout.jsx";
+import OnlyRestaurantNote from "./OnlyRestaurantNote.jsx";
+import { useFilterRestaurant } from "./useFilterRestaurant.js";
 import {
   getOwnerMimsFacets,
   getOwnerRestaurantCoverage,
@@ -101,13 +104,23 @@ export default function OwnerRestaurantManagement() {
     return () => clearTimeout(t);
   }, [search]);
 
+  // R-026 phase 3: starts on the active restaurant until the administrator searches, filters or picks Show all.
+  const explicit = Boolean(search.trim()) || Object.keys(DEFAULTS).some((k) => !["sort", "page", "page_size"].includes(k) && filters[k] !== DEFAULTS[k]);
+  const { only, showAll } = useFilterRestaurant(explicit);
+  const onlyId = only?.id || null;
+
   const params = useMemo(() => {
     const out = {};
     for (const [k, v] of Object.entries(filters)) if (v !== "" && v != null) out[k] = String(v);
     if (!out.metro_id && defaultMetroId) out.metro_id = defaultMetroId;
     if (out.metro_id === "all") delete out.metro_id;
+    if (onlyId) {
+      delete out.metro_id; // the restaurant may not be in the default metro
+      out.restaurant_id = String(onlyId);
+      out.page = "1";
+    }
     return out;
-  }, [filters, defaultMetroId]);
+  }, [filters, defaultMetroId, onlyId]);
 
   useEffect(() => {
     if (!facetsReady) return undefined;
@@ -180,6 +193,8 @@ export default function OwnerRestaurantManagement() {
   // 2026-11-20 (plan 70): titled "Restaurants" in the Restaurant Manager section.
   return (
     <OwnerLayout title="Restaurants">
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}><AddRestaurantLink /></div>
+      <OnlyRestaurantNote only={only} onShowAll={showAll} />
       <PageCard style={{ padding: 18, marginBottom: 16 }}>
         <SectionTitle
           title="Find restaurants"
@@ -192,7 +207,7 @@ export default function OwnerRestaurantManagement() {
           <Field label="Metro">
             <select
               style={inputStyle}
-              value={filters.metro_id || defaultMetroId || "all"}
+              value={onlyId ? "all" : filters.metro_id || defaultMetroId || "all"}
               onChange={(e) => {
                 const v = e.target.value;
                 setFilters((f) => ({ ...f, metro_id: defaultMetroId && v === defaultMetroId ? "" : v, page: 1 }));
