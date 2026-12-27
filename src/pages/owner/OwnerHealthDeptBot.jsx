@@ -1,7 +1,8 @@
 /**
  * Owner → Bots → HealthDeptBot (Andre 2026-11-02): add a health department's inspection data
  * (open-data dataset, ArcGIS layer, CSV or a page with a table), check how its columns were read,
- * then read it in the background and see which restaurants are on Menuply and which aren't.
+ * then read it in the background and list the restaurants that aren't on Menuply.
+ * 2026-12-27 (Andre): this page is for acquiring new restaurants; it never shows one already on Menuply.
  * Inspection results are stored only; nothing is shown to diners.
  *
  * 2026-11-17 (Andre): every department's data address is kept under its city / county / state, and
@@ -36,7 +37,6 @@ const KIND_LABELS = { socrata: "Open-data dataset", arcgis: "ArcGIS layer", csv:
 const FIELD_LABELS = { name: "Name", address: "Address", city: "City", postal_code: "ZIP", inspected_on: "Inspection date", score: "Score", grade: "Grade", violation: "Violations", facility_type: "Type", facility_id: "Facility ID", lat: "Latitude", lng: "Longitude" };
 const STATUS_TONES = { ready: "grey", running: "blue", paused: "amber", done: "green", failed: "red" };
 const STATUS_LABELS = { ready: "Not read yet", running: "Reading", paused: "Paused", done: "Done", failed: "Stopped" };
-const FILTERS = [["not_on_menuply", "Not on Menuply"], ["on_menuply", "On Menuply"], ["all", "Everything"]];
 
 function hostOf(url) {
   try { return new URL(url).hostname; } catch { return url; }
@@ -187,28 +187,7 @@ function AddSource({ sources, onAdded }) {
               ))}
             </div>
           ) : null}
-          {preview.sample.length ? (
-            <div style={{ overflowX: "auto" }}>
-              <table style={{ borderCollapse: "collapse", width: "100%" }}>
-                <thead>
-                  <tr>{["Name", "Address", "Type", "Last inspection", "Score / grade"].map((h) => <th key={h} style={thStyle}>{h}</th>)}</tr>
-                </thead>
-                <tbody>
-                  {preview.sample.map(({ facility: f, inspection: i }, n) => (
-                    <tr key={n}>
-                      <td style={tdStyle}>{f.name}</td>
-                      <td style={tdStyle}>{[f.address_line1, f.city, f.postal_code].filter(Boolean).join(", ")}</td>
-                      <td style={tdStyle}>{f.facility_type || "—"}{f.is_food_service ? "" : " (not food service)"}</td>
-                      <td style={tdStyle}>{i?.inspected_on || "—"}</td>
-                      <td style={tdStyle}>{[i?.score, i?.grade].filter((x) => x != null && x !== "").join(" / ") || "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div style={mutedStyle}>No rows read from this address.</div>
-          )}
+          {preview.sample.length ? null : <div style={mutedStyle}>No rows read from this address.</div>}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button type="button" style={primaryButtonStyle({ busy: busy === "add", disabled: !preview.field_map.name })} disabled={Boolean(busy) || !preview.field_map.name} onClick={add}>
               {busy === "add" ? "Adding…" : "Add and read it"}
@@ -222,34 +201,25 @@ function AddSource({ sources, onAdded }) {
 }
 
 function Facilities({ sourceId }) {
-  const [filter, setFilter] = useState("not_on_menuply");
   const [rows, setRows] = useState(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let alive = true;
-    listHealthDeptFacilities(sourceId, filter)
+    listHealthDeptFacilities(sourceId, "not_on_menuply")
       .then((out) => { if (alive) { setRows(out.facilities || []); setError(""); } })
       .catch((err) => { if (alive) setError(err?.message || "Couldn't load"); });
     return () => { alive = false; };
-  }, [sourceId, filter]);
+  }, [sourceId]);
 
   return (
     <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {FILTERS.map(([k, label]) => (
-          <button key={k} type="button" onClick={() => { setRows(null); setFilter(k); }}
-            style={{ ...smallButton, borderColor: filter === k ? OWNER_COLORS.accent : OWNER_COLORS.line, color: filter === k ? OWNER_COLORS.accent : OWNER_COLORS.ink }}>
-            {label}
-          </button>
-        ))}
-      </div>
       {error ? <div style={errorStyle}>{error}</div> : null}
       {rows === null ? <div style={mutedStyle}>Loading…</div> : rows.length === 0 ? <div style={mutedStyle}>Nothing here yet.</div> : (
         <div style={{ overflowX: "auto" }}>
           <table style={{ borderCollapse: "collapse", width: "100%" }}>
             <thead>
-              <tr>{["Name", "Address", "Last inspection", "On Menuply"].map((h) => <th key={h} style={thStyle}>{h}</th>)}</tr>
+              <tr>{["Name", "Address", "Last inspection"].map((h) => <th key={h} style={thStyle}>{h}</th>)}</tr>
             </thead>
             <tbody>
               {rows.map((f) => (
@@ -257,11 +227,6 @@ function Facilities({ sourceId }) {
                   <td style={tdStyle}>{f.name}{f.is_food_service ? "" : <span style={mutedStyle}> · {f.facility_type || "not food service"}</span>}</td>
                   <td style={tdStyle}>{[f.address_line1, f.city, f.postal_code].filter(Boolean).join(", ") || "—"}</td>
                   <td style={tdStyle}>{f.last_inspected_on ? String(f.last_inspected_on).slice(0, 10) : "—"}{f.last_score != null || f.last_grade ? ` · ${[f.last_score, f.last_grade].filter((x) => x != null && x !== "").join(" / ")}` : ""}</td>
-                  <td style={tdStyle}>
-                    {f.matched_restaurant_id ? (
-                      <a href={`/owner/menu-manager?restaurant=${f.matched_restaurant_id}`} style={{ color: OWNER_COLORS.ink }}>{f.restaurant_name || `#${f.matched_restaurant_id}`}</a>
-                    ) : "—"}
-                  </td>
                 </tr>
               ))}
             </tbody>
@@ -349,7 +314,7 @@ function SourceRow({ source, onChanged }) {
         <div style={{ fontSize: 13 }}>{placeOf(source) || <span style={mutedStyle}>No city, county or state yet</span>}</div>
       )}
       <div style={{ fontSize: 13 }}>
-        {(c.rows_read || 0).toLocaleString()} rows read · {(c.food_service || 0).toLocaleString()} food service places · {(c.on_menuply || 0).toLocaleString()} on Menuply · {(c.not_on_menuply || 0).toLocaleString()} not on Menuply · {(c.inspections || 0).toLocaleString()} inspections
+        {(c.rows_read || 0).toLocaleString()} rows read · {(c.food_service || 0).toLocaleString()} food service places · {(c.not_on_menuply || 0).toLocaleString()} not on Menuply · {(c.inspections || 0).toLocaleString()} inspections
       </div>
       {source.last_error && status !== "running" ? <div style={errorStyle}>{source.last_error}</div> : null}
       {error ? <div style={errorStyle}>{error}</div> : null}

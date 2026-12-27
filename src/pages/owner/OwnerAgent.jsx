@@ -73,6 +73,15 @@ const RUN_ROW_ACTIONS = [
 
 const smallButton = { ...secondaryButtonStyle, padding: "5px 12px", fontSize: 13 };
 
+// 2026-12-27 (Andre): a map or county run is about newly discovered restaurants, so places already on
+// Menuply aren't listed. A cluster run is about that cluster's own restaurants, so it lists them.
+function alreadyOnMenuply(p) {
+  if (p.status === "ready" || p.status === "duplicate") return true;
+  if (p.profile_created) return false;
+  if (p.status === "approved") return !p.menubot_job_id; // linked to an existing restaurant
+  return Boolean(p.matched_restaurant_id);
+}
+
 // Places still waiting or being read; duplicates and non-restaurants don't count toward the total.
 const PLACE_PENDING = new Set(["discovered", "researching"]);
 const PLACE_UNCOUNTED = new Set(["duplicate", "not_restaurant"]);
@@ -740,7 +749,7 @@ function RunDetail({ objectiveId, onListChanged }) {
   if (!data) return error ? <div style={errorStyle}>{error}</div> : <div style={mutedStyle}>Loading…</div>;
   const o = data.objective;
   const live = o.status === "running" || o.status === "queued";
-  const places = data.places || [];
+  const places = (data.places || []).filter((p) => o.params?.cluster_id || !alreadyOnMenuply(p));
   const review = places.filter((p) => p.status === "review");
   const profileable = places.filter((p) => p.can_create_profile).length;
 

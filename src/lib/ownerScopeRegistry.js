@@ -140,6 +140,8 @@ const PLATFORM_PAGES = [
   "/owner/connects-live", "/owner/videos", "/owner/phms", "/owner/health", "/owner/errors", "/owner/feedback",
   "/owner/clusters", "/owner/food-intelligence", "/owner/reports", "/owner/public-circles", "/owner/deployments", "/owner/intelligence", "/owner/venues", "/owner/ads",
 ];
+// Also no one restaurant: these two bots only deal with restaurants Menuply does not have yet (2026-12-27, Andre).
+PLATFORM_PAGES.push("/owner/bots/health-dept-bot", "/owner/bots/agent");
 export function isPlatformPage(pathname) {
   return pathname === "/owner" || PLATFORM_PAGES.some((base) => pathname === base || pathname.startsWith(`${base}/`));
 }
