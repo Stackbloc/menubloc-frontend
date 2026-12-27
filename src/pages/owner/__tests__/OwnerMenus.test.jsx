@@ -15,6 +15,7 @@ const uploads = vi.hoisted(() => ({ getOwnerMenuUploads: vi.fn(() => Promise.res
 const picked = vi.hoisted(() => ({ only: null, showAll: () => {} }));
 vi.mock("../../../lib/ownerApi.js", () => uploads);
 vi.mock("../useFilterRestaurant.js", () => ({ useFilterRestaurant: () => picked }));
+vi.mock("../OwnerRestaurantContextHeader.jsx", () => ({ useActiveRestaurant: () => ({ id: 1841 }) }));
 vi.mock("../../../lib/ownerMenusApi.js", () => menus);
 vi.mock("../../../lib/ownerHeldMenusApi.js", () => held);
 vi.mock("../../../lib/ownerMenuVerificationApi.js", () => verify);

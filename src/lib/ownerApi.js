@@ -1205,28 +1205,6 @@ export const closeOwnerPhmsIncident = (incidentId) =>
 export const setOwnerPhmsDeploymentBlocker = (incidentId, deploymentBlocker) =>
   post(`/api/owner/phms/incidents/${encodeURIComponent(incidentId)}/deployment-blocker`, { deploymentBlocker });
 
-// Homepage membership + section controls (MDS-DI-01B) — platform owner only
-export const getOwnerHomepageSections = (params = {}) => {
-  const qs = new URLSearchParams(params).toString();
-  return get(`/api/owner/homepage/sections${qs ? `?${qs}` : ""}`);
-};
-export const patchOwnerHomepageSection = (sectionId, body) =>
-  patch(`/api/owner/homepage/sections/${encodeURIComponent(sectionId)}`, body);
-export const getOwnerHomepageMemberships = (params = {}) => {
-  const qs = new URLSearchParams(params).toString();
-  return get(`/api/owner/homepage/memberships${qs ? `?${qs}` : ""}`);
-};
-export const addOwnerHomepageMembership = (body) =>
-  post("/api/owner/homepage/memberships", body);
-export const patchOwnerHomepageMembership = (membershipId, body) =>
-  patch(`/api/owner/homepage/memberships/${encodeURIComponent(membershipId)}`, body);
-export const disableOwnerHomepageMembership = (membershipId) =>
-  del(`/api/owner/homepage/memberships/${encodeURIComponent(membershipId)}`);
-export const searchOwnerHomepageRestaurants = (params = {}) => {
-  const qs = new URLSearchParams(params).toString();
-  return get(`/api/owner/homepage/restaurants/search${qs ? `?${qs}` : ""}`);
-};
-
 // Subscription Designer
 export const listSdPlans = () => get("/api/owner/subscription-designer/plans");
 export const getSdPlan = (id) =>

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import OwnerLayout, { OWNER_COLORS, PageCard, EmptyState } from "./OwnerLayout.jsx";
 import { useOwner } from "../../context/OwnerContext.jsx";
 import { useActiveRestaurant } from "./OwnerRestaurantContextHeader.jsx";
@@ -125,7 +125,7 @@ function Text({ label, value, onChange, width = 120, placeholder, type = "text" 
   );
 }
 
-function Filters({ params, setParam, facets, onClear }) {
+function Filters({ params, setParam, facets, onClear, one }) {
   const [q, setQ] = useState(params.q || "");
   const [urlQ, setUrlQ] = useState(params.q || "");
   const timer = useRef(null);
@@ -145,15 +145,18 @@ function Filters({ params, setParam, facets, onClear }) {
     <PageCard style={{ padding: 16 }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-end" }}>
         <label style={{ display: "grid", gap: 4, fontSize: 11, color: C.muted, flex: "1 1 260px", minWidth: 200 }}>
-          Search dish, restaurant, or item ID
+          {one ? "Search dish or item ID" : "Search dish, restaurant, or item ID"}
           <input
             value={q}
             onChange={(e) => typeQ(e.target.value)}
-            placeholder="e.g. spicy noodles or a restaurant name"
+            placeholder={one ? "e.g. spicy noodles" : "e.g. spicy noodles or a restaurant name"}
             style={{ ...inputStyle, width: "100%" }}
             aria-label="Search dish, restaurant, or item ID"
           />
         </label>
+        {/* One restaurant: nothing that only picks among restaurants. */}
+        {one ? null : (
+        <>
         <Select label="Chain" value={params.chain_id} onChange={(v) => setParam("chain_id", v)} width={170}>
           {/* 2026-11-19: "Any" = no chain filter (independents included); "No chain" = independents only. */}
           <option value="">Any (chain or not)</option>
@@ -187,14 +190,18 @@ function Filters({ params, setParam, facets, onClear }) {
             <option key={s.state} value={s.state}>{s.state}</option>
           ))}
         </Select>
+        </>
+        )}
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-end", marginTop: 12 }}>
+        {one ? null : (
         <Select label="Type" value={params.kind} onChange={(v) => setParam("kind", v)} width={150}>
           <option value="">All</option>
           <option value="independent">Independent</option>
           <option value="chain">Chain dish</option>
           <option value="store_only">Store-only (chain store)</option>
         </Select>
+        )}
         <Select label="Course" value={params.course} onChange={(v) => setParam("course", v)} width={130}>
           <option value="">Any</option>
           {(facets?.courses || COURSE_FALLBACK).map((c) => (
@@ -214,11 +221,13 @@ function Filters({ params, setParam, facets, onClear }) {
           <option value="low">Low confidence</option>
           <option value="no">Not classified</option>
         </Select>
+        {one ? null : (
         <Select label="Location" value={params.location} onChange={(v) => setParam("location", v)} width={150}>
           <option value="">Any</option>
           <option value="inactive">Restaurant inactive</option>
           <option value="missing">No restaurant</option>
         </Select>
+        )}
         <Select label="Menu status" value={params.menu_status} onChange={(v) => setParam("menu_status", v)} width={120}>
           <option value="">Any</option>
           <option value="visible">Visible</option>
@@ -231,10 +240,12 @@ function Filters({ params, setParam, facets, onClear }) {
           <input type="checkbox" checked={params.needs_review === "1"} onChange={(e) => setParam("needs_review", e.target.checked ? "1" : "")} />
           Needs review
         </label>
+        {one ? null : (
         <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13, color: C.ink, height: 34 }}>
           <input type="checkbox" checked={params.view === "store_copies"} onChange={(e) => setParam("view", e.target.checked ? "store_copies" : "")} />
           Store copies only
         </label>
+        )}
         <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13, color: C.ink, height: 34 }}>
           <input type="checkbox" checked={params.no_price === "1"} onChange={(e) => setParam("no_price", e.target.checked ? "1" : "")} />
           No price
@@ -1121,7 +1132,7 @@ function Inspector({ id, onClose, onOpen, onChanged }) {
   );
 }
 
-export default function OwnerMenuItems() {
+export default function OwnerMenuItems({ platform = false }) {
   const [search, setSearch] = useSearchParams();
   const params = useMemo(() => {
     const o = {};
@@ -1130,18 +1141,34 @@ export default function OwnerMenuItems() {
   }, [search]);
   const openId = search.get("item");
 
-  // R-026 phase 3: a bare address starts on the restaurant the administrator is already working on, with a visible
-  // "Show all". An address that names a restaurant, a record, the restaurants view or scope=all is left alone.
+  // 2026-12-27 (Andre): Platform → Menu Items is every restaurant; Restaurant Manager → Menu Items only the picked
+  // one. An address naming a restaurant picks it; after that the list follows whichever restaurant is picked.
   const { owner } = useOwner();
   const active = useActiveRestaurant();
+  const named = search.get("restaurant_id");
+  // A saved search, food type or record link that names no restaurant belongs to the platform page.
+  const forAll = !platform && !named && [...search.keys()].some((k) => k !== "metro_id");
+  const lastActive = useRef(undefined);
   useEffect(() => {
-    if (!active?.id) return;
-    if (search.get("restaurant_id") || search.get("scope") === "all" || search.get("list") || search.get("item")) return;
+    if (platform || forAll) return;
+    const id = active?.id || null;
+    const changed = lastActive.current !== undefined && lastActive.current !== id;
+    lastActive.current = id;
+    if (named && String(id) === named) return;
+    if (named && !changed) {
+      setActiveRestaurant({ id: Number(named) }, owner?.id);
+      return;
+    }
+    if (!id && !named) return;
     const next = new URLSearchParams(search);
-    next.set("restaurant_id", String(active.id));
-    next.set("metro_id", "all"); // the restaurant may not be in the default metro
+    if (id) {
+      next.set("restaurant_id", String(id));
+      next.set("metro_id", "all"); // the restaurant may not be in the default metro
+    } else next.delete("restaurant_id");
+    next.delete("item");
+    next.delete("page");
     setSearch(next, { replace: true });
-  }, [active?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [active?.id, named]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [facets, setFacets] = useState(null);
   const [result, setResult] = useState({ key: null, items: [] });
@@ -1163,7 +1190,7 @@ export default function OwnerMenuItems() {
   const [refresh, setRefresh] = useState(0);
   const key = JSON.stringify(query) + "#" + refresh;
   useEffect(() => {
-    if (!query) return undefined;
+    if (!query || forAll || (!platform && !query.restaurant_id)) return undefined;
     let live = true;
     const restaurantsView = query.list === "restaurants";
     const { list: _list, ...rest } = query;
@@ -1229,23 +1256,29 @@ export default function OwnerMenuItems() {
   const oneRestaurant = !restaurantsView && params.restaurant_id ? (state.items || [])[0]?.restaurant_name || `#${params.restaurant_id}` : null;
   const seg = (on) => ({ ...buttonStyle, background: on ? C.accentSoft : "transparent", fontWeight: on ? 700 : 500 });
 
+  if (forAll) return <Navigate to={`/owner/platform-menu-items?${search}`} replace />;
+  // Nothing picked: the header above offers the search.
+  if (!platform && !named) return <OwnerLayout title="Menu Items" />;
+
   return (
     <OwnerLayout title="Menu Items">
       <div style={{ display: "grid", gap: 16 }}>
         <div style={{ fontSize: 13, color: C.muted }}>
-          Every location dish across Menubloc. Open a dish to see everything about it, edit it, or undo an edit.
+          {platform ? "Every location dish across Menubloc." : "This restaurant's dishes."} Open a dish to see everything about it, edit it, or undo an edit.
         </div>
 
-        <Filters params={params} setParam={setParam} facets={facets} onClear={clear} />
+        <Filters params={params} setParam={setParam} facets={facets} onClear={clear} one={!platform} />
 
         <div style={{ display: "grid", gridTemplateColumns: openId ? "minmax(0, 1.6fr) minmax(320px, 1fr)" : "minmax(0, 1fr)", gap: 16, alignItems: "start" }} className="mims-layout">
           <PageCard style={{ padding: 0, overflow: "hidden" }}>
             <div ref={listTop} style={{ scrollMarginTop: 80, display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 14px", borderBottom: `1px solid ${C.line}`, gap: 12, flexWrap: "wrap" }}>
               <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                {platform ? (
                 <div style={{ display: "flex", gap: 4 }} role="group" aria-label="List">
                   <button type="button" style={seg(!restaurantsView)} aria-pressed={!restaurantsView} onClick={() => switchView("dishes")}>Dishes</button>
                   <button type="button" style={seg(restaurantsView)} aria-pressed={restaurantsView} onClick={() => switchView("restaurants")}>Restaurants</button>
                 </div>
+                ) : null}
                 <div style={{ fontSize: 13, color: C.ink }}>
                   {state.loading
                     ? "Searching…"
@@ -1269,6 +1302,8 @@ export default function OwnerMenuItems() {
                 ) : null}
                 {oneRestaurant ? (
                   <div style={{ fontSize: 13, color: C.muted }}>
+                    {platform ? (
+                    <>
                     Only {oneRestaurant}{" "}
                     <button type="button" style={{ ...buttonStyle, height: 26, padding: "0 8px", fontSize: 12 }} onClick={() => {
                       const next = new URLSearchParams(search);
@@ -1279,6 +1314,8 @@ export default function OwnerMenuItems() {
                     }}>
                       Show all
                     </button>{" "}
+                    </>
+                    ) : null}
                     <Link to={restaurantManagerHref(params.restaurant_id)} style={{ color: C.accent, fontSize: 12, fontWeight: 600 }}>
                       Edit restaurant ›
                     </Link>

@@ -12,16 +12,20 @@ const MORE = [
   { to: "/owner/menubot/cluster", label: "Add menus for a whole cluster" },
   { to: "/owner/menubot/history", label: "Menubot runs" },
   { to: "/owner/menu-cleanup", label: "Menu cleanup" },
-  { to: "/owner/menu-items", label: "Menu Items" },
+  { to: "/owner/platform-menu-items", label: "Menu Items" },
   { to: "/owner/menu-pipeline", label: "Menu Pipeline" },
   { to: "/owner/restaurant-manager?tab=activity&status=all", label: "All uploads" },
 ];
 
-export default function MenusTabs({ active }) {
+// 2026-12-27 (Andre): Platform → Menus covers every restaurant; Restaurant Manager → Menus only the picked one.
+const PLATFORM_TAB_PATHS = { waiting: "/owner/platform-menus", log: "/owner/platform-menus?tab=log" };
+
+export default function MenusTabs({ active, platform = false }) {
+  const tabs = platform ? TABS.filter((t) => PLATFORM_TAB_PATHS[t.id]).map((t) => ({ ...t, to: PLATFORM_TAB_PATHS[t.id] })) : TABS;
   return (
     <div style={{ marginBottom: 14 }}>
       <nav aria-label="Menus" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <Link
             key={t.id}
             to={t.to}
@@ -36,12 +40,12 @@ export default function MenusTabs({ active }) {
             {t.label}
           </Link>
         ))}
-        <details style={{ marginLeft: "auto", fontSize: 13 }}>
+        {platform ? <details style={{ marginLeft: "auto", fontSize: 13 }}>
           <summary style={{ cursor: "pointer", color: "#1f7a3d", fontWeight: 700 }}>More</summary>
           <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
             {MORE.map((m) => <Link key={m.to} to={m.to} style={{ color: "#1f7a3d" }}>{m.label}</Link>)}
           </div>
-        </details>
+        </details> : null}
       </nav>
       <p style={{ margin: "8px 0 0", fontSize: 14 }}>{TABS.find((t) => t.id === active)?.hint}</p>
     </div>

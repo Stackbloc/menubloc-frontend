@@ -59,24 +59,30 @@ describe("Menu Items follows the active restaurant", () => {
     expect(search.mock.calls.at(-1)[0].restaurant_id).toBe("7");
   });
 
-  it("Show all lists every restaurant and stays that way", async () => {
+  it("offers no way to widen to every restaurant; that is Platform → Menu Items", async () => {
     setActive();
     at("/owner/menu-items");
     await waitFor(() => expect(where()).toContain("restaurant_id=7"));
-    fireEvent.click(await screen.findByText("Show all"));
-    await waitFor(() => expect(where()).toContain("scope=all"));
-    expect(where()).not.toContain("restaurant_id");
+    expect(screen.queryByText("Show all")).toBeNull();
+    expect(screen.queryByText("Restaurants")).toBeNull();
   });
 
-  it("an address that names a restaurant, a list or scope=all is never changed", async () => {
+  it("an address that names another restaurant picks it", async () => {
     setActive();
-    for (const path of ["/owner/menu-items?restaurant_id=9", "/owner/menu-items?scope=all", "/owner/menu-items?list=restaurants"]) {
+    at("/owner/menu-items?restaurant_id=9");
+    await waitFor(() => expect(ctx.readActiveRestaurant(owner.id).id).toBe(9));
+    expect(where()).toBe("/owner/menu-items?restaurant_id=9");
+  });
+
+  it("an all-restaurant address moves to the platform page", async () => {
+    setActive();
+    for (const path of ["/owner/menu-items?scope=all", "/owner/menu-items?q=taco&metro_id=all"]) {
       cleanup();
       at(path);
-      await new Promise((r) => setTimeout(r, 30));
-      expect(where()).toBe(path);
+      await waitFor(() => expect(where()).toBe(path.replace("/owner/menu-items", "/owner/platform-menu-items")));
     }
   });
+
 
   it("without an active restaurant nothing is added", async () => {
     at("/owner/menu-items");

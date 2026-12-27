@@ -144,6 +144,8 @@ export default function OwnerRestaurantContextHeader() {
   const offerPick = !active && !changing && scope !== "global" && !hasOwnSearch;
   // The full list is a search of its own.
   const listingAll = onRestaurantList && new URLSearchParams(location.search).get("scope") === "all";
+  // System-wide figures are about no restaurant, so the header stays off.
+  if (location.pathname.startsWith("/owner/platform-")) return null;
   if ((!active || listingAll) && !changing && !running.length && !problem && !offerPick) return null;
 
   if (offerPick && !running.length && !problem) {

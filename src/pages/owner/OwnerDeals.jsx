@@ -2,20 +2,28 @@ import React from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import OwnerLayout, { OWNER_COLORS } from "./OwnerLayout.jsx";
 import OwnerDealsOverview from "./OwnerDealsOverview.jsx";
+import { useActiveRestaurant } from "./OwnerRestaurantContextHeader.jsx";
 
 /**
- * Restaurant Manager → Deals: every deal's live status plus deal analytics, with search (?q=, ?status=)
- * (2026-11-18, Andre). 2026-12-27 (Andre): a restaurant's deals are edited in one place only, the Deals
- * section of its restaurant page. The old per-restaurant addresses here lead there.
+ * Deals has two pages (2026-12-27, Andre).
+ * Platform → Deals (/owner/platform-deals): every restaurant's deal status, analytics and search (?q=, ?status=).
+ * Restaurant Manager → Deals (/owner/deals): one restaurant's deals, edited in one place only, the Deals section
+ * of its restaurant page. It opens the picked restaurant, or that page's search when none is picked.
  */
 const editorHref = (restaurantId) =>
   `/owner/restaurant-manager?${restaurantId ? `restaurant=${encodeURIComponent(restaurantId)}&` : ""}section=deals`;
 
-export default function OwnerDeals() {
+export default function OwnerDeals({ platform = false }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const paramId = Number(searchParams.get("restaurant")) || null;
+  const active = useActiveRestaurant();
   if (paramId || searchParams.get("view") === "manage") return <Navigate to={editorHref(paramId)} replace />;
+  if (!platform) {
+    // Saved search and status links belong to the system-wide page.
+    const forAll = ["q", "status", "scope"].some((key) => searchParams.has(key));
+    return <Navigate to={forAll ? `/owner/platform-deals?${searchParams}` : editorHref(active?.id)} replace />;
+  }
 
   function updateParams(mutate) {
     setSearchParams(

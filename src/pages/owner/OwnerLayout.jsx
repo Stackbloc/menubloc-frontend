@@ -75,6 +75,9 @@ const NAV_SECTIONS_STATIC = [
     items: [
       { to: "/owner", label: "Dashboard", end: true },
       { to: "/owner/analytics", label: "Analytics" },
+      { to: "/owner/platform-menus", label: "Menus" },
+      { to: "/owner/platform-menu-items", label: "Menu Items" },
+      { to: "/owner/platform-deals", label: "Deals" },
       { to: "/owner/diners", label: "Diner accounts" },
       { to: "/owner/connects-live", label: "Connects Live" },
       { to: "/owner/videos", label: "Clip Manager" },
@@ -84,7 +87,6 @@ const NAV_SECTIONS_STATIC = [
       { to: "/owner/feedback", label: "Feedback" },
       { to: "/owner/reports", label: "Reports" },
       { to: "/owner/public-circles", label: "Public Circles" },
-      { to: "/owner/homepage", label: "Homepage Controls" },
       { to: "/owner/deployments", label: "Deployment Operations" },
       { to: "/owner/intelligence", label: "Platform Intelligence" },
       { to: "/owner/venues", label: "Venues" },
@@ -113,7 +115,7 @@ const NAV_SECTIONS_STATIC = [
 ];
 
 // Everyday pages stay in view; the rest of Platform sits under "More". No page is removed.
-const EVERYDAY = ["/owner", "/owner/analytics", "/owner/diners", "/owner/reports", "/owner/feedback"];
+const EVERYDAY = ["/owner", "/owner/analytics", "/owner/platform-menus", "/owner/platform-menu-items", "/owner/platform-deals", "/owner/diners", "/owner/reports", "/owner/feedback"];
 const PLATFORM = {
   ...NAV_SECTIONS_STATIC[0],
   items: NAV_SECTIONS_STATIC[0].items.filter((item) => EVERYDAY.includes(item.to)),
