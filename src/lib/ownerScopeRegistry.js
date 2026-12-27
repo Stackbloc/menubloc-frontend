@@ -41,6 +41,8 @@ export const OWNER_ROUTE_SCOPES = [
   ["/owner/ads", "filter", 3],
   ["/owner/reports", "filter", 3],
   ["/owner/public-circles", "global"],
+  ["/owner/clusters", "global"],
+  ["/owner/clusters/:clusterId", "global"],
   ["/owner/menus", "filter", 3],
   ["/owner/held-menus", "filter", 3],
   ["/owner/menu-verification", "filter", 3],
