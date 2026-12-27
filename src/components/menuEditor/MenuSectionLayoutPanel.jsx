@@ -23,8 +23,10 @@ export default function MenuSectionLayoutPanel({
   colors,
   fieldStyle,
   onSaved,
+  // Owner "Add menu tab": open straight into a new, unsaved tab.
+  startAddingTab = false,
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startAddingTab);
   const [tabs, setTabs] = useState(() => buildDraftTabs(menu?.section_layout, sectionNames));
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -36,6 +38,11 @@ export default function MenuSectionLayoutPanel({
     setDirty(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [menu?.section_layout, namesKey]);
+
+  useEffect(() => {
+    if (startAddingTab) addTab();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const hasLayout = Array.isArray(menu?.section_layout?.tabs) && menu.section_layout.tabs.length > 0;
   const savedTabCount = hasLayout ? menu.section_layout.tabs.length : 0;

@@ -34,6 +34,6 @@ test("owner Menu Manager shows the Show dish photos switch", () => {
   const api = read("src/lib/ownerApi.js");
   assert.match(api, /\/restaurants\/\$\{encodeURIComponent\(restaurantId\)\}\/menu-photos/);
   const sw = read("src/components/menuEditor/MenuPhotosSwitch.jsx");
-  assert.match(sw, /Show dish photos on menu/);
+  assert.match(sw, /Show menu item photos on menu/);
   assert.match(sw, /show_item_photos: next/);
 });

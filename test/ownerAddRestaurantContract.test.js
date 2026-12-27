@@ -157,7 +157,7 @@ describe("owner Add Restaurant restore", () => {
     assert.match(workspace, /for \(let i = 0; i < files\.length; i \+= 1\)/);
     assert.match(workspace, /submitOwnerMenuFilePdf\(rid, nextFile, \{ menuId: activeMenuId, batchId \}\)/);
     assert.match(workspace, /Update OCR: add PDF or photos/);
-    assert.match(workspace, /same-named dishes replace prior versions/);
+    assert.match(workspace, /same-named menu items replace prior versions/);
     assert.match(workspace, /totalSuperseded/);
     assert.match(workspace, /superseded_count/);
     assert.match(workspace, /Replaced \$\{totalSuperseded\} prior same-named/);

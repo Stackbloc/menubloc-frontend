@@ -116,7 +116,7 @@ describe("OCR edit split pane contract", () => {
     expect(src).toMatch(/preferOcrRail/);
     expect(src).toMatch(/ocrHref=/);
     expect(src).toMatch(/review-items/);
-    expect(src).toMatch(/Edit dishes/);
+    expect(src).toMatch(/Edit menu items/);
     expect(src).toMatch(/View live menu/);
     expect(src).not.toMatch(/defaultRailMode=\{sourcePages\.length > 0 \? "ocr" : "live"\}/);
     expect(src).not.toMatch(/liveMenuHref=/);

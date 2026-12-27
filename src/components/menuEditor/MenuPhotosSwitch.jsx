@@ -60,17 +60,17 @@ export default function MenuPhotosSwitch({ restaurantId, api, colors }) {
     >
       <span>
         <span style={{ display: "block", fontSize: 14, fontWeight: 800, color: colors.ink }}>
-          Show dish photos on menu
+          Show menu item photos on menu
         </span>
         <span style={{ display: "block", fontSize: 12, color: error ? "#b42318" : colors.muted, marginTop: 2 }}>
-          {error || "A small photo beside each dish that has one. Dishes without a photo look the same."}
+          {error || "A small photo beside each menu item that has one. Menu items without a photo look the same."}
         </span>
       </span>
       <button
         type="button"
         role="switch"
         aria-checked={on}
-        aria-label="Show dish photos on menu"
+        aria-label="Show menu item photos on menu"
         onClick={toggle}
         disabled={show === null || saving}
         style={{
