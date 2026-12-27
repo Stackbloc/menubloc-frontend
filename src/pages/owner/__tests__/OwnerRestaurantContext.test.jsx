@@ -83,6 +83,9 @@ describe("the active restaurant", () => {
     expect(screen.getByText(/#5$/)).toBeTruthy();
     expect(screen.getByText(/5 Main St/)).toBeTruthy();
     act(() => go("/owner/analytics"));
+    expect(screen.queryByTestId("owner-active-restaurant")).toBeNull();
+    expect(screen.queryByText("Place 5")).toBeNull();
+    act(() => go("/owner/market-expansion"));
     expect(screen.getByText("Place 5")).toBeTruthy();
     expect(screen.getByText(/not limited to one restaurant/)).toBeTruthy();
     act(() => go("/owner/restaurant-manager"));
@@ -103,11 +106,22 @@ describe("the active restaurant", () => {
     expect(ctx.readActiveRestaurant(1)).toBeNull();
   });
 
+  it("shows no restaurant on any Platform page", () => {
+    ctx.setActiveRestaurant({ id: 5, name: "Place 5", address_line1: "x", menuply_public_id: "" }, 1);
+    at("/owner");
+    for (const path of ["/owner", "/owner/diners/list", "/owner/reports", "/owner/videos", "/owner/ads", "/owner/platform-menus"]) {
+      act(() => go(path));
+      expect(screen.queryByTestId("owner-active-restaurant")).toBeNull();
+      expect(screen.queryByTestId("owner-no-restaurant")).toBeNull();
+    }
+    expect(ctx.readActiveRestaurant(1).id).toBe(5);
+  });
+
   it("reads the record after a search pick, so the header keeps the Menuply ID", async () => {
     // A search result has no Menuply ID.
     ctx.setActiveRestaurant({ id: 5, name: "Place 5", address_line1: "5 Main St" }, 1);
     expect(ctx.readActiveRestaurant(1).full).toBe(false);
-    at("/owner/analytics");
+    at("/owner/market-expansion");
     await waitFor(() => expect(ctx.readActiveRestaurant(1).full).toBe(true));
     expect(screen.getByText(/5 Main St/)).toBeTruthy();
     // Picking the same restaurant again keeps what was read.

@@ -131,3 +131,13 @@ export function ownerScreen(pathname, search = "") {
   }
   return { scope, restaurantId, follows };
 }
+
+// The sidebar's Platform group (2026-12-27, Andre): system-wide pages, which show no one restaurant.
+const PLATFORM_PAGES = [
+  "/owner/analytics", "/owner/platform-menus", "/owner/platform-menu-items", "/owner/platform-deals", "/owner/diners",
+  "/owner/connects-live", "/owner/videos", "/owner/phms", "/owner/health", "/owner/errors", "/owner/feedback",
+  "/owner/reports", "/owner/public-circles", "/owner/deployments", "/owner/intelligence", "/owner/venues", "/owner/ads",
+];
+export function isPlatformPage(pathname) {
+  return pathname === "/owner" || PLATFORM_PAGES.some((base) => pathname === base || pathname.startsWith(`${base}/`));
+}
