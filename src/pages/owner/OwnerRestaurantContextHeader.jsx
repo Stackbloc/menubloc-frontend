@@ -5,7 +5,7 @@ import { useOwner } from "../../context/OwnerContext.jsx";
 import OwnerRestaurantContextBar from "./OwnerRestaurantContextBar.jsx";
 import OwnerMenuRestaurantFinder from "./OwnerMenuRestaurantFinder.jsx";
 import { getMenuConsoleRestaurant, OWNER_API_BASE } from "../../lib/ownerApi.js";
-import { ownerScreen } from "../../lib/ownerScopeRegistry.js";
+import { isPlatformPage, ownerScreen } from "../../lib/ownerScopeRegistry.js";
 import {
   clearActiveRestaurant,
   confirmLeaveUnsaved,
@@ -141,11 +141,12 @@ export default function OwnerRestaurantContextHeader() {
   const differs = recordId && active && active.id !== recordId;
 
   // Restaurant work with nothing selected says so. The restaurant page has its own search right below.
-  const offerPick = !active && !changing && scope !== "global" && !hasOwnSearch;
+  const offerPick = !active && !changing && scope !== "global" && !hasOwnSearch && !isPlatformPage(location.pathname);
   // The full list is a search of its own.
   const listingAll = onRestaurantList && new URLSearchParams(location.search).get("scope") === "all";
-  // System-wide figures are about no restaurant, so the header stays off.
-  if (location.pathname.startsWith("/owner/platform-")) return null;
+  // Platform pages are about no one restaurant: no bar. Work still running or a problem is still reported.
+  const platform = isPlatformPage(location.pathname);
+  if (platform && !running.length && !problem) return null;
   if ((!active || listingAll) && !changing && !running.length && !problem && !offerPick) return null;
 
   if (offerPick && !running.length && !problem) {
@@ -160,7 +161,7 @@ export default function OwnerRestaurantContextHeader() {
 
   return (
     <div data-testid="owner-active-restaurant" style={{ display: "grid", gap: 8, marginBottom: 16 }}>
-      {active && !listingAll ? (
+      {active && !listingAll && !platform ? (
         <OwnerRestaurantContextBar
           name={active.name || `Restaurant #${active.id}`}
           id={active.id}
@@ -177,7 +178,7 @@ export default function OwnerRestaurantContextHeader() {
           </button>
         </OwnerRestaurantContextBar>
       ) : null}
-      {differs ? (
+      {differs && !platform ? (
         <div role="status" style={{ fontSize: 13, color: "#9a3412", fontWeight: 700 }}>
           What is open below belongs to restaurant #{recordId}, not the one above. Changes below apply to #{recordId}.{" "}
           <button type="button" style={linkButton} onClick={() => setActiveRestaurant({ id: recordId }, owner?.id)}>

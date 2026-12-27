@@ -519,6 +519,17 @@ export const getOwnerMealTimeDishes = (restaurantId, q = "") =>
   get(`${MEAL_TIME}/restaurants/${encodeURIComponent(restaurantId)}/dishes${q ? `?q=${encodeURIComponent(q)}` : ""}`);
 export const checkOwnerMealTimeSearch = (params = {}) => get(`${MEAL_TIME}/check?${new URLSearchParams(params).toString()}`);
 // Cluster Check (plan 42 step 6): Owner → Bots.
+const CLUSTERS = "/api/owner/clusters";
+export const getOwnerClusters = () => get(CLUSTERS);
+export const getOwnerCluster = (id) => get(`${CLUSTERS}/${encodeURIComponent(id)}`);
+export const setOwnerClusterState = (id, body) => patch(`${CLUSTERS}/${encodeURIComponent(id)}`, body);
+export const searchOwnerClusterRestaurants = (id, q) =>
+  get(`${CLUSTERS}/${encodeURIComponent(id)}/restaurants/search?q=${encodeURIComponent(q)}`);
+export const addOwnerClusterRestaurant = (id, restaurantId) =>
+  post(`${CLUSTERS}/${encodeURIComponent(id)}/restaurants`, { restaurant_id: restaurantId });
+export const removeOwnerClusterRestaurant = (id, restaurantId) =>
+  del(`${CLUSTERS}/${encodeURIComponent(id)}/restaurants/${encodeURIComponent(restaurantId)}`);
+
 export const getOwnerClusterCheck = () => get("/api/owner/cluster-check");
 export const startOwnerClusterCheck = (body) => post("/api/owner/cluster-check/run", body);
 export const getOwnerClusterCheckRun = (runId) => get(`/api/owner/cluster-check/runs/${encodeURIComponent(runId)}`);

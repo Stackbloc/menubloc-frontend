@@ -41,6 +41,8 @@ export const OWNER_ROUTE_SCOPES = [
   ["/owner/ads", "filter", 3],
   ["/owner/reports", "filter", 3],
   ["/owner/public-circles", "global"],
+  ["/owner/clusters", "global"],
+  ["/owner/clusters/:clusterId", "global"],
   ["/owner/menus", "filter", 3],
   ["/owner/held-menus", "filter", 3],
   ["/owner/menu-verification", "filter", 3],
@@ -130,4 +132,14 @@ export function ownerScreen(pathname, search = "") {
     restaurantId = Number(pathname.split("/")[3]) || null;
   }
   return { scope, restaurantId, follows };
+}
+
+// The sidebar's Platform group (2026-12-27, Andre): system-wide pages, which show no one restaurant.
+const PLATFORM_PAGES = [
+  "/owner/analytics", "/owner/platform-menus", "/owner/platform-menu-items", "/owner/platform-deals", "/owner/diners",
+  "/owner/connects-live", "/owner/videos", "/owner/phms", "/owner/health", "/owner/errors", "/owner/feedback",
+  "/owner/reports", "/owner/public-circles", "/owner/deployments", "/owner/intelligence", "/owner/venues", "/owner/ads",
+];
+export function isPlatformPage(pathname) {
+  return pathname === "/owner" || PLATFORM_PAGES.some((base) => pathname === base || pathname.startsWith(`${base}/`));
 }
