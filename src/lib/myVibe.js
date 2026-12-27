@@ -47,7 +47,7 @@ export const TREAT_VIBES = VIBE_KINDS.filter((k) => k.kind === "treat_me" || k.k
 export const isTreatKind = (k) => k === "treat_me" || k === "my_treat";
 
 function parseActiveVibe(v) {
-  const kind = ["hungry", "feeling_social", "custom", "treat_me", "my_treat", "on_the_way"].find((k) => k === v?.kind);
+  const kind = ["hungry", "feeling_social", "custom", "treat_me", "my_treat", "on_the_way", "craving"].find((k) => k === v?.kind);
   const label = text(v?.label);
   if (!kind || !label) return null;
   // 🚶 On the Way (plan 85) names its restaurant (and maybe a dish).

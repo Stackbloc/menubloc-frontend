@@ -21,6 +21,8 @@ import {
   createSocialPlan,
   deleteSocialPlan,
   getAvailability,
+  getCravingFoods,
+  getCravingOffers,
   listMyCircles,
   listMySocialPlans,
   postHungryNow,
@@ -61,6 +63,7 @@ import { searchReportPlaces } from "../../../lib/foodActivityApi.js";
 import { AppDiscoverabilityCard } from "./AppProfileCards.jsx";
 import OnTheWayModal from "../../../components/social/OnTheWayModal.jsx";
 import OtwText from "../../../components/social/OtwText.jsx";
+import CravingPicker from "./CravingPicker.jsx";
 import { withoutHungry, withoutSocial, withoutUpFor, withSlot, withUpFor } from "../../../lib/vibeNow.js";
 
 const C = {
@@ -122,6 +125,33 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
     };
   }, [loadAll]);
 
+  // Craving: its choices load only while the server has it on for this diner; otherwise nothing shows.
+  const [cravingChoices, setCravingChoices] = useState([]);
+  const [cravingOffers, setCravingOffers] = useState([]);
+  useEffect(() => {
+    let alive = true;
+    Promise.resolve(getCravingFoods?.())
+      .then((b) => alive && setCravingChoices(Array.isArray(b?.foods) ? b.foods : []))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const cravingNow = state?.activeVibe?.kind === "craving" ? state.activeVibe : null;
+  useEffect(() => {
+    if (!cravingNow) {
+      setCravingOffers([]);
+      return undefined;
+    }
+    let alive = true;
+    Promise.resolve(getCravingOffers?.())
+      .then((b) => alive && setCravingOffers(Array.isArray(b?.offers) ? b.offers : []))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [cravingNow?.label, cravingNow?.until]);
+
   function closePanel() {
     setPanel(null);
     setVibeStart(null);
@@ -175,7 +205,7 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
   // 🚶 On the Way (plan 85, 2026-12-04): 1 hour; × cancels.
   const onTheWay = state?.activeVibe?.kind === "on_the_way" ? state.activeVibe : null;
   const [otwOpen, setOtwOpen] = useState(false);
-  const active = !!state && (state.hungry || state.upFor.length > 0 || homes.length > 0 || state.feelingSocial || !!custom || !!treat || !!onTheWay);
+  const active = !!state && (state.hungry || state.upFor.length > 0 || homes.length > 0 || state.feelingSocial || !!custom || !!treat || !!onTheWay || !!cravingNow);
   const days = nextDays(now);
   const today = ymd(new Date(now));
   // 2026-11-28: today only — meals still ahead, coffee to 5 PM, Happy Hour bound 🍸 to 9 PM.
@@ -280,6 +310,26 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
                   busy={busy}
                 />
               ) : null}
+              {cravingNow ? (
+                <>
+                  <Row
+                    label={cravingNow.label}
+                    until={until("craving")}
+                    testId="my-vibe-craving"
+                    onChange={cravingChoices.length ? () => (closePanel(), setPanel("craving")) : undefined}
+                    onRemove={() => run(() => setRightNowVibe({ kind: null }), null, withSlot(null))}
+                    busy={busy}
+                  />
+                  {cravingOffers.map((o) => (
+                    <p key={o.id} style={st.status} data-testid={`craving-offer-${o.id}`}>
+                      <a href={`/restaurants/${o.restaurant_slug || o.restaurant_id}`} style={st.link}>
+                        {o.restaurant_name}
+                      </a>
+                      {` · ${o.title}`}
+                    </p>
+                  ))}
+                </>
+              ) : null}
               {custom ? (
                 <Row
                   label={`“${custom.label}”`}
@@ -329,6 +379,10 @@ export default function MyVibeCard({ discover = null, onDiscover }) {
             {!state.hungry ? (
               <Choice label="Hungry now" action="Set ›" busy={busy} onClick={() => openVibe("hungry")} testId="my-vibe-set-hungry" />
             ) : null}
+            {cravingChoices.length && !cravingNow && panel !== "craving" ? (
+              <Choice label="Craving" note="What are you in the mood for?" action="Pick ›" busy={busy} onClick={() => (closePanel(), setPanel("craving"))} testId="my-vibe-set-craving" />
+            ) : null}
+            {panel === "craving" ? <CravingPicker choices={cravingChoices} busy={busy} onCancel={closePanel} onSet={(choice) => run(() => setRightNowVibe(choice))} /> : null}
             {/* 2026-12-04 (Andre): 🚶 On the Way is a vibe to set, near the top. */}
             {!onTheWay ? (
               <Choice label="🚶 On the Way" note="To a restaurant, for 1 hour" action="Pick ›" busy={busy} onClick={() => (closePanel(), setOtwOpen(true))} testId="my-vibe-set-on-the-way" />

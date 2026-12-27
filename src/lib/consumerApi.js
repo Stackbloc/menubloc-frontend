@@ -977,6 +977,10 @@ export const postHungryNow = (food = null, hours = null) =>
  * (replacing the one I have); { kind: null } clears it. Returns { availability }.
  */
 export const setRightNowVibe = (change) => put("/api/consumer/profile/vibe", change);
+/** Craving (Andre 2026-12-26). 404 while the feature is off for this diner: show nothing about it. */
+export const getCravingFoods = () => get("/api/consumer/craving/foods");
+export const getCravingRestaurants = (foodKey, q) => get(`/api/consumer/craving/restaurants?${new URLSearchParams({ food_key: String(foodKey), q }).toString()}`);
+export const getCravingOffers = () => get("/api/consumer/craving/offers");
 /** Typing help for "Hungry now for?": { suggestions: [{ name, kind }] }, names only. */
 export const suggestHungryFor = (q) => get(`/api/consumer/hungry/suggest?${new URLSearchParams({ q }).toString()}`);
 export const clearHungryNow = () => del("/api/consumer/hungry");
