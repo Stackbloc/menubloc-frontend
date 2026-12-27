@@ -1092,14 +1092,14 @@ export default function NutribotTemplatesPanel() {
       <PageCard style={{ padding: 24 }}>
         <SectionTitle
           title="Unprocessed items"
-          subtitle="Items Nutribot couldn't calculate because no dish template fit. Pick a template for an item (or select several) and Nutribot recalculates just those items. Franchise items are never listed: their nutrition comes from the franchise."
+          subtitle="Items Nutribot couldn't calculate because no menu item template fit. Pick a template for an item (or select several) and Nutribot recalculates just those items. Franchise items are never listed: their nutrition comes from the franchise."
         />
         <UnprocessedItems templates={templates} templatesReady={templatesReady} />
       </PageCard>
 
       <PageCard style={{ padding: 24 }}>
         <SectionTitle
-          title="Dish templates"
+          title="Menu item templates"
           subtitle="The templates Nutribot matches menu items to. New templates are used for new menu items on the next run."
           action={
             creating || importing ? null : (

@@ -2,7 +2,7 @@ import { useActiveRestaurant } from "./OwnerRestaurantContextHeader.jsx";
 import { asRestaurant, setRecordRestaurant, setUnsavedChanges } from "../../lib/ownerRestaurantContext.js";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import OwnerLayout, { OWNER_COLORS, PageCard, SectionTitle } from "./OwnerLayout.jsx";
+import OwnerLayout, { OWNER_COLORS, PageCard } from "./OwnerLayout.jsx";
 import MenusTabs from "./MenusTabs.jsx";
 import OwnerFilePicker from "../../components/files/OwnerFilePicker.jsx";
 import {
@@ -35,8 +35,8 @@ const STEPS = [
 ];
 
 const TYPE_OPTIONS = [
-  { value: "restaurant", label: "Standalone restaurant" },
-  { value: "mle", label: "MLE (multi-location brand, one shared menu)" },
+  { value: "restaurant", label: "One restaurant" },
+  { value: "mle", label: "Several locations, one shared menu" },
   { value: "franchise", label: "Franchise / chain (all locations)" },
   { value: "location", label: "One franchise location" },
 ];
@@ -270,7 +270,7 @@ function MenuEditor({ items, saving, onSave, onCancel }) {
           <div key={r._key} style={{ display: "grid", gap: 4, paddingBottom: 8, borderBottom: `1px solid ${OWNER_COLORS.line}` }}>
             <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
               <input aria-label="Section" placeholder="Section" value={r.section || ""} onChange={(e) => change(r._key, "section", e.target.value)} style={{ ...fieldStyle, width: 140, flex: "none" }} />
-              <input aria-label="Dish name" placeholder="Dish name" value={r.name || ""} onChange={(e) => change(r._key, "name", e.target.value)} style={{ ...fieldStyle, flex: 1, fontWeight: 600 }} />
+              <input aria-label="Menu item name" placeholder="Menu item name" value={r.name || ""} onChange={(e) => change(r._key, "name", e.target.value)} style={{ ...fieldStyle, flex: 1, fontWeight: 600 }} />
               <input aria-label="Price" placeholder="Price" inputMode="decimal" value={r.price} onChange={(e) => change(r._key, "price", e.target.value)} style={{ ...fieldStyle, width: 80, flex: "none", textAlign: "right" }} />
               <button type="button" aria-label={`Remove ${r.name || "item"}`} title="Remove" onClick={() => remove(r._key)} style={{ ...smallButtonStyle, flex: "none" }}>
                 ×
@@ -357,7 +357,7 @@ function PriceChanges({ plan }) {
       {notOnMenu.length ? (
         <div style={{ marginTop: 12 }}>
           <div style={{ fontSize: 12, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.4, color: OWNER_COLORS.muted, marginBottom: 6 }}>
-            {plan?.add_new_dishes ? "New dishes — will be added" : "Not on the menu — not added"}
+            {plan?.add_new_dishes ? "New menu items — will be added" : "Not on the menu — not added"}
           </div>
           {notOnMenu.map((item, i) => (
             <div key={`${item.name}-${i}`} style={{ display: "flex", gap: 12, fontSize: 13, padding: "2px 0", color: OWNER_COLORS.muted }}>
@@ -786,16 +786,6 @@ export default function OwnerKnowledgeBot() {
   return (
     <OwnerLayout
       title="Menubot"
-      actions={
-        <div style={{ display: "flex", gap: 16 }}>
-          <Link to="/owner/menubot/cluster" style={{ fontSize: 13, fontWeight: 700, color: OWNER_COLORS.accent, textDecoration: "none" }}>
-            Cluster run
-          </Link>
-          <Link to="/owner/menubot/history" style={{ fontSize: 13, fontWeight: 700, color: OWNER_COLORS.accent, textDecoration: "none" }}>
-            History
-          </Link>
-        </div>
-      }
     >
       <MenusTabs active="add" />
       <PageCard style={{ padding: "22px 24px" }}>
@@ -804,10 +794,6 @@ export default function OwnerKnowledgeBot() {
             ← Back to Agent
           </Link>
         ) : null}
-        <SectionTitle
-          title="Add a menu"
-          subtitle="Pick the restaurant, give Menubot menu links or photos — or let it find the menu online — then review before anything is published."
-        />
         <StepNav current={step} jobId={jobId} />
 
         {error ? <Notice tone="error">{error}</Notice> : null}
@@ -878,20 +864,23 @@ export default function OwnerKnowledgeBot() {
               />
             ) : null}
 
-            <Field label="Add to a cluster (optional)">
-              <select value={form.cluster_slug} onChange={setField("cluster_slug")} style={inputStyle}>
-                <option value="">No cluster</option>
-                {clusters.map((c) => (
-                  <option key={c.id} value={c.slug}>{c.name}{c.city ? ` — ${c.city}` : ""}</option>
-                ))}
-              </select>
-            </Field>
-
-            {isFranchise ? (
-              <Field label="Existing chain ID (optional)">
-                <input style={inputStyle} value={form.chain_id} onChange={setField("chain_id")} inputMode="numeric" />
+            <details style={{ marginTop: 12 }}>
+              <summary style={{ cursor: "pointer", fontSize: 13, fontWeight: 700, color: OWNER_COLORS.accent }}>More options</summary>
+              <Field label="Add to a cluster (optional)">
+                <select value={form.cluster_slug} onChange={setField("cluster_slug")} style={inputStyle}>
+                  <option value="">No cluster</option>
+                  {clusters.map((c) => (
+                    <option key={c.id} value={c.slug}>{c.name}{c.city ? ` — ${c.city}` : ""}</option>
+                  ))}
+                </select>
               </Field>
-            ) : null}
+
+              {isFranchise ? (
+                <Field label="Existing chain ID (optional)">
+                  <input style={inputStyle} value={form.chain_id} onChange={setField("chain_id")} inputMode="numeric" />
+                </Field>
+              ) : null}
+            </details>
 
             <div style={{ marginTop: 20 }}>
               <button type="button" disabled={Boolean(busy)} onClick={handleRestaurantNext} style={primaryButtonStyle({ busy: Boolean(busy) })}>
@@ -952,7 +941,7 @@ export default function OwnerKnowledgeBot() {
                 <span>
                   <strong>Update prices on the current menu</strong>
                   <span style={{ display: "block", fontSize: 12, color: OWNER_COLORS.muted }}>
-                    Prices read from your screenshots or pasted text replace the prices of the same dishes on Menuply. Nothing is removed.
+                    Prices read from your screenshots or pasted text replace the prices of the same menu items on Menuply. Nothing is removed.
                   </span>
                 </span>
               </label>
@@ -960,8 +949,8 @@ export default function OwnerKnowledgeBot() {
             {isPriceMode(form.update_mode) && (!isFranchise || form.target_type === "location") ? (
               <div style={{ display: "grid", gap: 6, margin: "8px 0 0 26px", fontSize: 14 }}>
                 {[
-                  [PRICES_AND_DISHES, "Update prices and add new dishes", "Dishes that aren't on the menu yet are added. Chain stores get prices only — their dishes come from the chain menu."],
-                  ["prices", "Update prices only", "Dishes that aren't on the menu are listed, not added."],
+                  [PRICES_AND_DISHES, "Update prices and add new menu items", "Menu items that aren't on the menu yet are added. Chain stores get prices only — their menu items come from the chain menu."],
+                  ["prices", "Update prices only", "Menu items that aren't on the menu are listed, not added."],
                 ].map(([value, label, hint]) => (
                   <label key={value} style={{ display: "flex", gap: 8, alignItems: "flex-start", lineHeight: 1.4 }}>
                     <input
@@ -1026,7 +1015,7 @@ export default function OwnerKnowledgeBot() {
               ) : applyResult.held_for_ck ? (
                 // 2026-12-26: a menu sent to CK is not live yet, so never say it is.
                 <Notice>
-                  <strong>Sent to CK.</strong> Sending does not publish it: these dishes go live only if CK approves them. Check Waiting.
+                  <strong>Sent to CK.</strong> Sending does not publish it: these menu items go live only if CK approves them. Check new menus.
                 </Notice>
               ) : (
                 <Notice tone="ok">
@@ -1048,7 +1037,7 @@ export default function OwnerKnowledgeBot() {
                         {(() => {
                           const place = (applyResult.updated || []).find((u) => u.entity === "menu_placement" && u.menu_name);
                           if (!place) return null;
-                          return ` Added to “${place.menu_name}”${place.tab?.sections?.length ? `, with its own tab “${place.tab.label}”` : ""}${place.mode === "replace" ? `; ${place.hidden || 0} earlier dishes were hidden` : "; the dishes already there were not touched"}${place.restore_point_id ? `. Restore point #${place.restore_point_id} was saved first.` : "."}`;
+                          return ` Added to “${place.menu_name}”${place.tab?.sections?.length ? `, with its own tab “${place.tab.label}”` : ""}${place.mode === "replace" ? `; ${place.hidden || 0} earlier menu items were hidden` : "; the menu items already there were not touched"}${place.restore_point_id ? `. Restore point #${place.restore_point_id} was saved first.` : "."}`;
                         })()}
                       </>
                     );
@@ -1090,7 +1079,7 @@ export default function OwnerKnowledgeBot() {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10, marginBottom: 16 }}>
               {[
                 ...(pricePlan
-                  ? [["Price changes", priceChangeCount], ...(newDishCount ? [["New dishes", newDishCount]] : [])]
+                  ? [["Price changes", priceChangeCount], ...(newDishCount ? [["New menu items", newDishCount]] : [])]
                   : [["Menu items", items.length]]),
                 ["Hours", (research.hours || []).length ? `${research.hours.length} days` : "—"],
                 ["Phone", research.identity?.phone || "—"],
@@ -1150,14 +1139,14 @@ export default function OwnerKnowledgeBot() {
 
             {pricePlan?.mostly_new && pricePlan.target === "menu" && !published ? (
               <Notice tone="warn">
-                Most of these dishes aren't on the menu yet, and "Update prices only" won't add them.{" "}
+                Most of these menu items aren't on the menu yet, and "Update prices only" won't add them.{" "}
                 <button
                   type="button"
                   disabled={Boolean(busy)}
                   onClick={handleAddNewDishes}
                   style={{ background: "none", border: 0, padding: 0, color: OWNER_COLORS.accent, fontWeight: 700, cursor: "pointer", font: "inherit" }}
                 >
-                  {busy === "find" ? "Reading again…" : `Add the ${pricePlan.not_on_menu?.length || ""} new dishes too`}
+                  {busy === "find" ? "Reading again…" : `Add the ${pricePlan.not_on_menu?.length || ""} new menu items too`}
                 </button>
               </Notice>
             ) : null}
@@ -1229,8 +1218,8 @@ export default function OwnerKnowledgeBot() {
                         ? `Update prices on ${pricePlan.store_count} stores`
                         : newDishCount
                           ? priceChangeCount
-                            ? `Update ${priceChangeCount} price${priceChangeCount === 1 ? "" : "s"} + add ${newDishCount} dish${newDishCount === 1 ? "" : "es"}`
-                            : `Add ${newDishCount} new dish${newDishCount === 1 ? "" : "es"}`
+                            ? `Update ${priceChangeCount} price${priceChangeCount === 1 ? "" : "s"} + add ${newDishCount} menu item${newDishCount === 1 ? "" : "s"}`
+                            : `Add ${newDishCount} new menu item${newDishCount === 1 ? "" : "s"}`
                           : `Update ${priceChangeCount} price${priceChangeCount === 1 ? "" : "s"}`
                       : chainStore?.ready
                         ? `Send ${chainStore.chain_name} menu for this store to CK (${items.length} items)`

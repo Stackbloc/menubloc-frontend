@@ -47,7 +47,7 @@ describe("MenuAddChoices", () => {
     render(<Harness onState={(v) => { last = v; }} />);
     await screen.findByText(/Add to “Vistango menu”/);
     await waitFor(() => expect(last.add_mode).toBe("add"));
-    expect(screen.getByText(/79 dishes now showing stay exactly as they are/)).toBeTruthy();
+    expect(screen.getByText(/79 menu items now showing stay exactly as they are/)).toBeTruthy();
     expect(screen.queryByText(/Separate menus by section/)).toBeNull();
   });
 
@@ -64,7 +64,7 @@ describe("MenuAddChoices", () => {
     fireEvent.click(screen.getByLabelText(/Replace the menu/));
     expect(last.add_mode).toBe("replace");
     expect(last.replace_confirmed).toBe(false);
-    fireEvent.click(screen.getByLabelText(/Yes, hide the 79 dishes/));
+    fireEvent.click(screen.getByLabelText(/Yes, hide the 79 menu items/));
     expect(last.replace_confirmed).toBe(true);
     // going back to add clears the confirmation
     fireEvent.click(screen.getByLabelText(/Add to “Vistango menu”/));

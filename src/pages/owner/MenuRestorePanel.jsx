@@ -91,7 +91,7 @@ export default function MenuRestorePanel({ restaurantId, refreshKey = 0 }) {
       const out = await restoreMenuPoint(restaurantId, id);
       setPreview(null);
       setDone(
-        `Restored. ${out.shown_again || 0} dish${out.shown_again === 1 ? "" : "es"} showing again, ${out.hidden_added_since || 0} added since hidden` +
+        `Restored. ${out.shown_again || 0} menu item${out.shown_again === 1 ? "" : "s"} showing again, ${out.hidden_added_since || 0} added since hidden` +
           `${out.menus_archived ? `, ${out.menus_archived} menu${out.menus_archived === 1 ? "" : "s"} made since archived` : ""}. ` +
           `Today's menu was saved first, so you can switch back from this list.`
       );
@@ -112,7 +112,7 @@ export default function MenuRestorePanel({ restaurantId, refreshKey = 0 }) {
       <summary style={{ cursor: "pointer", fontSize: 14, fontWeight: 800 }}>Restore a previous menu</summary>
       <div style={{ marginTop: 10, fontSize: 13, lineHeight: 1.5 }}>
         <div style={{ color: OWNER_COLORS.muted, marginBottom: 10 }}>
-          A restore point is saved before Menubot adds or replaces dishes. Restoring never deletes anything.
+          A restore point is saved before Menubot adds or replaces menu items. Restoring never deletes anything.
         </div>
         {error ? <div style={{ marginBottom: 10, color: "#8b2e1a" }}>{error}</div> : null}
         {done ? <div style={{ marginBottom: 10, color: "#1d4d22" }}>{done}</div> : null}
@@ -128,7 +128,7 @@ export default function MenuRestorePanel({ restaurantId, refreshKey = 0 }) {
                   <div>
                     <div style={{ fontWeight: 700 }}>{p.label}</div>
                     <div style={{ fontSize: 12, color: OWNER_COLORS.muted }}>
-                      {when(p.created_at)} · {SOURCE_LABELS[p.source] || p.source} · {p.visible_item_count} dishes showing, {p.menu_count} menu{p.menu_count === 1 ? "" : "s"}
+                      {when(p.created_at)} · {SOURCE_LABELS[p.source] || p.source} · {p.visible_item_count} menu items showing, {p.menu_count} menu{p.menu_count === 1 ? "" : "s"}
                       {p.restored_at ? ` · restored ${when(p.restored_at)}` : ""}
                     </div>
                   </div>
@@ -145,7 +145,7 @@ export default function MenuRestorePanel({ restaurantId, refreshKey = 0 }) {
                     ) : (
                       <>
                         <div>
-                          Restoring will show <strong>{preview.data.will_show}</strong> dish{preview.data.will_show === 1 ? "" : "es"} again and hide{" "}
+                          Restoring will show <strong>{preview.data.will_show}</strong> menu item{preview.data.will_show === 1 ? "" : "s"} again and hide{" "}
                           <strong>{preview.data.will_hide}</strong> added since
                           {preview.data.menus_archived ? `, and archive ${preview.data.menus_archived} menu${preview.data.menus_archived === 1 ? "" : "s"} made since` : ""}
                           {preview.data.menus_put_back ? `, and put ${preview.data.menus_put_back} menu${preview.data.menus_put_back === 1 ? "" : "s"} back as they were` : ""}.

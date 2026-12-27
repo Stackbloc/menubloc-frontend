@@ -183,10 +183,14 @@ export default function OwnerLocationBot() {
     <OwnerLayout title="Location Bot">
       <div style={{ display: "grid", gap: 16 }}>
         <div style={mutedStyle}>
-          Paste a chain's locations — Google Maps results work as they are. The bot checks each one against the brand's
+          Paste a chain&apos;s locations to update its stores. Nothing is saved until you press Apply. <Link to="/owner/bots">All bots</Link>
+          <details style={{ marginTop: 6 }}>
+            <summary style={{ cursor: "pointer", fontWeight: 700 }}>How it works</summary>
+            Paste a chain's locations — Google Maps results work as they are. The bot checks each one against the brand's
           official store locator, then shows exactly what would change on the stores Menuply already has (phone, street,
           city, ZIP, map pin, “Open 24 hours”). Stores we don't have yet are added like Franchise Bot does. Nothing is
-          written until you press Apply. <Link to="/owner/bots">All bots</Link>
+          written until you press Apply.
+          </details>
         </div>
 
         <Step number={1} title="Chain" subtitle="Whose locations are these?" done={Boolean(chain)}>

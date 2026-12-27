@@ -9,25 +9,25 @@ export const SCHEDULED_BOTS = {
     key: "nutribot",
     name: "Nutribot",
     path: "/owner/bots/nutribot",
-    blurb: "Adds nutrition estimates to menu items that don't have them yet.",
+    blurb: "Estimates nutrition for menu items.",
   },
   hours_bot: {
     key: "hours_bot",
     name: "Hours Bot",
     path: "/owner/bots/hours-bot",
-    blurb: "Finds opening hours for restaurants that don't have them, and re-checks hours it found before. Starts from the hours pages saved for each restaurant.",
+    blurb: "Finds and checks opening hours.",
   },
   address_bot: {
     key: "address_bot",
     name: "Address Bot",
     path: "/owner/bots/address-bot",
-    blurb: "Finds street addresses for Los Angeles–area restaurants that don't have one, so they show in store pickers and on Google. Addresses already on a profile are never changed.",
+    blurb: "Finds missing street addresses.",
   },
   seo_bot: {
     key: "seo_bot",
     name: "SEO Bot",
     path: "/owner/bots/seo-bot",
-    blurb: "Checks how Google sees menuply.com: the sitemap, a fresh sample of pages, and (once connected) Search Console's index status and search traffic. Lists what to fix.",
+    blurb: "Checks how Google sees menuply.com.",
   },
 };
 
@@ -193,7 +193,7 @@ export function runResultText(botKey, run) {
   if (botKey === "nutribot") {
     if (t.items == null) return "";
     const parts = [`${t.updated} of ${t.items} items updated`];
-    if (t.no_template) parts.push(`${t.no_template} had no matching dish template`);
+    if (t.no_template) parts.push(`${t.no_template} had no matching menu item template`);
     if (t.failed) parts.push(`${t.failed} failed`);
     return parts.join(" · ");
   }

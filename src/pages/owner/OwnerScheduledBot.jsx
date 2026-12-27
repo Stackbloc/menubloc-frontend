@@ -1315,11 +1315,6 @@ export default function OwnerScheduledBot({ botKey }) {
                 subtitle={meta.blurb}
                 action={
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    {botKey === "nutribot" && !running ? (
-                      <button type="button" onClick={() => handleRunNow("all")} disabled={starting} style={secondaryButtonStyle}>
-                        Recompute all
-                      </button>
-                    ) : null}
                     <button type="button" onClick={() => handleRunNow()} disabled={running || starting} style={primaryButtonStyle({ busy: starting, disabled: running })}>
                       {running ? "Running…" : starting ? "Starting…" : botKey === "hours_bot" ? "Run now: all restaurants" : "Run now"}
                     </button>
@@ -1391,7 +1386,7 @@ export default function OwnerScheduledBot({ botKey }) {
                 <PageCard style={{ padding: "14px 24px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
                     <div style={{ fontSize: 13, color: OWNER_COLORS.muted }}>
-                      Enter hours yourself: paste a screenshot or type them, in a small window that stays on top. Works for each store of a franchise and each location of an MLE.
+                      Enter hours yourself in a small window.
                     </div>
                     <Link to="/owner/hours-mini" style={{ fontSize: 13, fontWeight: 800, color: OWNER_COLORS.accent }}>
                       Mini Hours window
@@ -1447,6 +1442,17 @@ export default function OwnerScheduledBot({ botKey }) {
                   <AddressMarketRunner markets={bot.markets} running={running} onStarted={load} />
                 </PageCard>
               </>
+            ) : null}
+
+            <details>
+              <summary style={{ cursor: "pointer", fontSize: 14, fontWeight: 800, color: OWNER_COLORS.accent }}>More: schedule, history and results</summary>
+              <div style={{ display: "grid", gap: 20, gridTemplateColumns: "minmax(0, 1fr)", marginTop: 12 }}>
+            {botKey === "nutribot" && !running ? (
+              <div>
+                <button type="button" onClick={() => handleRunNow("all")} disabled={starting} style={secondaryButtonStyle}>
+                  Recompute all
+                </button>
+              </div>
             ) : null}
 
             <PageCard style={{ padding: 24 }}>
@@ -1520,6 +1526,8 @@ export default function OwnerScheduledBot({ botKey }) {
                 <RunHistory botKey={botKey} runs={bot.restaurant_runs} showRestaurant emptyText="No restaurant analyses yet." />
               </PageCard>
             ) : null}
+              </div>
+            </details>
           </>
         ) : null}
       </div>
