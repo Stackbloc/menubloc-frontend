@@ -57,23 +57,23 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("Restaurant Management", () => {
-  it("starts on the active restaurant in every metro; Show all returns to the default metro", async () => {
+  it("shows only the picked restaurant, in every metro, with no search beside it", async () => {
     setActive();
     at(<OwnerRestaurantManagement />);
     await waitFor(() => expect(last(operations)?.restaurant_id).toBe("7"));
     expect(last(operations).metro_id).toBeUndefined();
-    fireEvent.click(screen.getByText("Show all"));
-    await waitFor(() => expect(last(operations).restaurant_id).toBeUndefined());
-    expect(last(operations).metro_id).toBe("1");
+    expect(screen.queryByPlaceholderText("Name, city or #ID")).toBeNull();
+    expect(screen.queryByText("Show all")).toBeNull();
+    expect(screen.getByText("Deals").getAttribute("href")).toBe("/owner/restaurant-manager?restaurant=7&section=deals");
   });
 
-  it("a search looks across every restaurant", async () => {
+  it("the full list searches every restaurant from the default metro", async () => {
     setActive();
-    at(<OwnerRestaurantManagement />);
-    await waitFor(() => expect(last(operations)?.restaurant_id).toBe("7"));
+    at(<OwnerRestaurantManagement />, "/x?scope=all");
+    await waitFor(() => expect(last(operations)?.metro_id).toBe("1"));
+    expect(last(operations).restaurant_id).toBeUndefined();
     fireEvent.change(screen.getByPlaceholderText("Name, city or #ID"), { target: { value: "taco" } });
     await waitFor(() => expect(last(operations).q).toBe("taco"));
-    expect(last(operations).restaurant_id).toBeUndefined();
   });
 });
 

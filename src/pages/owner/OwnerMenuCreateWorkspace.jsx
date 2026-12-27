@@ -2455,7 +2455,7 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
 
   const content = (
     <>
-      {embedded ? (
+      {embedded && !restaurant ? (
         <div style={{ marginBottom: 14, padding: "12px 14px", borderRadius: 10, background: "#f8fafc", border: `1px solid ${OWNER_COLORS.line}`, fontSize: 13, color: OWNER_COLORS.ink, lineHeight: 1.5 }}>
           <strong>Search first.</strong> Pick the restaurant to edit its details, public profile and menus — or, if search doesn&apos;t find it, add it. Held menu lines are under Menus → Check new menus.
         </div>

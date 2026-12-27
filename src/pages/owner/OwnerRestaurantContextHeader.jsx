@@ -123,12 +123,16 @@ export default function OwnerRestaurantContextHeader() {
     }
   }
 
-  // Start over: drop the current restaurant and open a blank search. Work already saved or running keeps its own.
-  function startNew() {
-    if (!confirmLeaveUnsaved()) return;
-    setChanging(false);
+  // 2026-12-27 (Andre): one button, and never a restaurant and a search together. The two Restaurants pages have
+  // their own search, so there it clears and leaves that search; elsewhere it opens the finder under the header.
+  const onRestaurantList = location.pathname === "/owner/restaurant-management";
+  const hasOwnSearch = onRestaurantList || location.pathname === "/owner/restaurant-manager";
+  function changeRestaurant() {
+    if (!hasOwnSearch) return setChanging((open) => !open);
+    if (!onRestaurantList) return go(null);
+    if (!confirmLeaveUnsaved()) return undefined;
     clearActiveRestaurant();
-    navigate(`/owner/restaurant-manager?fresh=${Date.now()}`);
+    return navigate("/owner/restaurant-management");
   }
 
   const running = runningRestaurantWork();
@@ -137,8 +141,10 @@ export default function OwnerRestaurantContextHeader() {
   const differs = recordId && active && active.id !== recordId;
 
   // Restaurant work with nothing selected says so. The restaurant page has its own search right below.
-  const offerPick = !active && !changing && scope !== "global" && location.pathname !== "/owner/restaurant-manager";
-  if (!active && !changing && !running.length && !problem && !offerPick) return null;
+  const offerPick = !active && !changing && scope !== "global" && !hasOwnSearch;
+  // The full list is a search of its own.
+  const listingAll = onRestaurantList && new URLSearchParams(location.search).get("scope") === "all";
+  if ((!active || listingAll) && !changing && !running.length && !problem && !offerPick) return null;
 
   if (offerPick && !running.length && !problem) {
     return (
@@ -152,7 +158,7 @@ export default function OwnerRestaurantContextHeader() {
 
   return (
     <div data-testid="owner-active-restaurant" style={{ display: "grid", gap: 8, marginBottom: 16 }}>
-      {active ? (
+      {active && !listingAll ? (
         <OwnerRestaurantContextBar
           name={active.name || `Restaurant #${active.id}`}
           id={active.id}
@@ -164,17 +170,9 @@ export default function OwnerRestaurantContextHeader() {
           prominent
           note={[active.is_brand ? "Brand record" : "", NARROWED.includes(location.pathname) ? "" : SCOPE_NOTE[scope] || ""].filter(Boolean).join(" · ")}
         >
-          <div style={{ display: "flex", gap: 8 }}>
-            <button type="button" style={linkButton} onClick={() => setChanging((open) => !open)}>
-              {changing ? "Cancel" : "Change"}
-            </button>
-            <button type="button" style={linkButton} onClick={startNew}>
-              New restaurant
-            </button>
-            <button type="button" style={linkButton} onClick={() => go(null)}>
-              Clear
-            </button>
-          </div>
+          <button type="button" style={linkButton} onClick={changeRestaurant}>
+            {changing ? "Cancel" : "Change restaurant"}
+          </button>
         </OwnerRestaurantContextBar>
       ) : null}
       {differs ? (

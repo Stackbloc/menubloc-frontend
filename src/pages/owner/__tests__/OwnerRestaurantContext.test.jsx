@@ -90,14 +90,14 @@ describe("the active restaurant", () => {
     expect(ctx.restaurantHeaderFor("/api/owner/menu-uploads/u/publish")).toBe(5);
   });
 
-  it("follows Back to another restaurant and Clear stays cleared", async () => {
+  it("follows Back to another restaurant and Change restaurant stays cleared", async () => {
     at("/owner/restaurant-manager?restaurant=5");
     await screen.findByText("Place 5");
     act(() => go("/owner/restaurant-manager?restaurant=6"));
     await screen.findByText("Place 6");
     act(() => go(-1));
     await screen.findByText("Place 5");
-    fireEvent.click(screen.getByText("Clear"));
+    fireEvent.click(screen.getByText("Change restaurant"));
     await waitFor(() => expect(screen.queryByTestId("owner-active-restaurant")).toBeNull());
     expect(where).toBe("/owner/restaurant-manager");
     expect(ctx.readActiveRestaurant(1)).toBeNull();
@@ -120,7 +120,7 @@ describe("the active restaurant", () => {
     api.searchMenuConsoleRestaurants.mockResolvedValue({ restaurants: [{ id: 6, name: "Place 6", address_line1: "6 Main St" }] });
     ctx.setActiveRestaurant({ id: 5, name: "Place 5", address_line1: "x", menuply_public_id: "" }, 1);
     at("/owner/menubot");
-    fireEvent.click(screen.getByText("Change"));
+    fireEvent.click(screen.getByText("Change restaurant"));
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Place" } });
     fireEvent.click(await screen.findByTestId("owner-menu-restaurant-result"));
     await waitFor(() => expect(ctx.readActiveRestaurant(1).id).toBe(6));
@@ -140,7 +140,7 @@ describe("the active restaurant", () => {
     await screen.findByText("Place 5");
     act(() => ctx.setUnsavedChanges("x", 5, "restaurant details"));
     window.confirm = vi.fn(() => false);
-    fireEvent.click(screen.getByText("Clear"));
+    fireEvent.click(screen.getByText("Change restaurant"));
     expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining("restaurant details (restaurant #5)"));
     expect(where).toBe("/owner/restaurant-manager?restaurant=5");
   });
