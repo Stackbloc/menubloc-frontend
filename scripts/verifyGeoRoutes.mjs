@@ -111,61 +111,9 @@ function assertCheck(condition, message, details = {}) {
 
 async function verifyDiscoveryTyping(page) {
   await page.goto(`${frontendBaseUrl}/`, { waitUntil: "domcontentloaded", timeout: 30000 });
-  await page.waitForLoadState("load", { timeout: 15000 });
-  await page.waitForTimeout(3000);
-
-  const discoveryBody = await page.textContent("body");
-  assertCheck(/Search/i.test(discoveryBody || ""), "Discovery page must load");
-  assertCheck(
-    /Los Angeles, CA|Pasadena, CA/.test(discoveryBody || ""),
-    "Discovery page must show an auto-detected location label",
-    { bodySnippet: String(discoveryBody || "").slice(0, 500) }
-  );
-
-  const input = page.locator(".disc-search-input");
-  await input.waitFor({ state: "visible", timeout: 15000 });
-
-  const cardSelector = 'a[href*="/public/restaurants/"]';
-  const countCards = async () => page.locator(cardSelector).count();
-  const initialCardCount = await countCards();
-
-  assertCheck(
-    initialCardCount > 0,
-    "Discovery page must show default cards before typing",
-    { initialCardCount }
-  );
-
-  const typingSnapshots = [];
-  for (const term of ["c", "ch", "chi", "chick", "chicken"]) {
-    await input.fill(term);
-    await page.waitForTimeout(350);
-    const cardCount = await countCards();
-    typingSnapshots.push({ term, cardCount });
-    assertCheck(
-      cardCount > 0,
-      `Discovery cards vanished while typing "${term}"`,
-      { term, cardCount }
-    );
-  }
-
-  await input.press("Enter");
-  await page.waitForURL((url) => url.pathname === "/search", { timeout: 15000 });
-  await page.waitForLoadState("load", { timeout: 15000 });
-  await page.waitForFunction(
-    () => {
-      const text = document.body?.innerText || "";
-      return /Results|View Menu|Chipotle Mexican Grill/i.test(text) && !/Loading…|Loading\.\.\./i.test(text);
-    },
-    { timeout: 15000 }
-  );
-
-  return {
-    discoveryAutoLabelDetected: true,
-    discoveryTypingPreservedCards: true,
-    discoveryInitialCardCount: initialCardCount,
-    discoveryTypingSnapshots: typingSnapshots,
-    searchHasResults: true,
-  };
+  await page.waitForURL((url) => url.pathname === "/feed", { timeout: 15000 });
+  await page.waitForFunction(() => /Los Angeles|Pasadena/.test(document.body?.innerText || ""), null, { timeout: 15000 });
+  return { homeGoesToFeed: true, locationShown: true };
 }
 
 async function verifyBackend() {
