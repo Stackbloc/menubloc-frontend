@@ -8,6 +8,7 @@
     { "route": "/pricing", "kind": "index", "label": "Pricing" },
     { "route": "/terms", "kind": "index", "label": "Terms" },
     { "route": "/privacy", "kind": "index", "label": "Privacy" },
+    { "route": "/child-safety", "kind": "index", "label": "Child safety standards" },
     { "route": "/franchises", "kind": "index", "label": "Franchises" },
     { "route": "/foodtrucks", "kind": "index", "label": "Food trucks" },
     { "route": "/foodtrucks/:slugOrId", "kind": "index", "label": "Food truck" },
