@@ -389,7 +389,7 @@ export default function OwnerHealthDeptBot() {
   }, [sources, refresh]);
 
   return (
-    <OwnerLayout title="HealthDeptBot">
+    <OwnerLayout title="Rest Acquisition">
       <div style={{ display: "grid", gap: 16 }}>
         <AddSource sources={sources} onAdded={refresh} />
         <Step number={2} title="Health departments" subtitle="Each one is read in batches of 1,000 rows in the background; a stopped read continues where it left off. Inspection results are kept for Menuply only; diners don't see them.">

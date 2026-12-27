@@ -19,7 +19,7 @@ const FOUND_BY_LABELS = {
   agent: "ScoutBot",
   pricebot: "PriceBot",
   photo_bot: "Photo Bot",
-  health_dept_bot: "HealthDeptBot",
+  health_dept_bot: "Rest Acquisition",
   platform_owner: "You",
   operator: "Restaurant",
   backfill: "Earlier data",

@@ -7,19 +7,21 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
-test("Owner nav has one Bots section holding every bot", () => {
+test("Owner nav has one Market Acquisition section holding every bot (2026-12-27)", () => {
   const layout = read("src/pages/owner/OwnerLayout.jsx");
   const start = layout.indexOf('id: "bots"');
   assert.ok(start > 0, "Bots nav section exists");
   const section = layout.slice(start, layout.indexOf("],", start));
+  assert.ok(section.includes('label: "Market Acquisition"'));
   for (const [to, label] of [
-    ["/owner/bots", "All bots"],
+    ["/owner/bots/health-dept-bot", "Rest Acquisition"],
+    ["/owner/bots/agent", "ScoutBot"],
     ["/owner/menubot", "Menubot"],
     ["/owner/photo-bot", "Photo Bot"],
     ["/owner/bots/nutribot", "Nutribot"],
     ["/owner/bots/hours-bot", "Hours Bot"],
   ]) {
-    assert.ok(section.includes(`to: "${to}", label: "${label}"`), `${label} is under Bots`);
+    assert.ok(section.includes(`to: "${to}", label: "${label}"`), `${label} is under Market Acquisition`);
   }
   // Translation is off (Andre 2026-11-01): no Language Bot in the nav; its old address goes to All bots.
   assert.ok(!layout.includes("/owner/bots/language-bot"));

@@ -1257,7 +1257,7 @@ function AppShell({ easyMenu, crmHost, venuesHost }) {
         <Route path="/owner/public-circles" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerPublicCircles /></OwnerRoute>} />
         <Route path="/owner/reports" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerContentReports /></OwnerRoute>} />
         <Route path="/owner/menus" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerMenus /></OwnerRoute>} />
-        <Route path="/owner/platform-menus" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerMenus platform /></OwnerRoute>} />
+        <Route path="/owner/platform-menus" element={crmHost ? <HostRouteRedirect to="/crm" /> : <Navigate to="/owner/menus" replace />} />
         <Route path="/owner/held-menus" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerHeldMenus /></OwnerRoute>} />
         <Route path="/owner/menu-verification" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerMenuVerification /></OwnerRoute>} />
         <Route path="/owner/menu-designs" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerMenuDesigns /></OwnerRoute>} />

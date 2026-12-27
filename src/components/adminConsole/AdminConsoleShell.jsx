@@ -132,6 +132,7 @@ function NavItemTree({ item, onNavigate }) {
 //   single      one link shown in place of the whole section
 //   collapsible the label opens and closes the section
 //   moreItems   less-used links under "More"
+//   folds       named groups inside a section, each opened by its own label
 // A folded group opens by itself when the current page is inside it.
 function NavSection({ section, onNavigate }) {
   const { pathname, search } = useLocation();
@@ -145,6 +146,12 @@ function NavSection({ section, onNavigate }) {
   const body = (
     <>
       {items.map(tree)}
+      {(section.folds || []).map((fold) => (
+        <details key={fold.label} open={holdsPage(fold.items) || undefined}>
+          <summary className="admin-console__section-label" style={{ cursor: "pointer" }}>{fold.label}</summary>
+          {fold.items.map(tree)}
+        </details>
+      ))}
       {more.length ? (
         <details open={holdsPage(more) || undefined}>
           <summary className="admin-console__section-label" style={{ cursor: "pointer" }}>More</summary>

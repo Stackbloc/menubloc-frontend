@@ -109,7 +109,7 @@ describe("the active restaurant", () => {
   it("shows no restaurant on any Platform page", () => {
     ctx.setActiveRestaurant({ id: 5, name: "Place 5", address_line1: "x", menuply_public_id: "" }, 1);
     at("/owner");
-    for (const path of ["/owner", "/owner/diners/list", "/owner/reports", "/owner/videos", "/owner/ads", "/owner/platform-menus"]) {
+    for (const path of ["/owner", "/owner/diners/list", "/owner/reports", "/owner/videos", "/owner/ads"]) {
       act(() => go(path));
       expect(screen.queryByTestId("owner-active-restaurant")).toBeNull();
       expect(screen.queryByTestId("owner-no-restaurant")).toBeNull();

@@ -1261,7 +1261,7 @@ export default function OwnerMenuItems({ platform = false }) {
   if (!platform && !named) return <OwnerLayout title="Menu Items" />;
 
   return (
-    <OwnerLayout title="Menu Items">
+    <OwnerLayout title={platform ? "Menu Item Manager" : "Menu Items"}>
       <div style={{ display: "grid", gap: 16 }}>
         <div style={{ fontSize: 13, color: C.muted }}>
           {platform ? "Every location dish across Menubloc." : "This restaurant's dishes."} Open a dish to see everything about it, edit it, or undo an edit.
