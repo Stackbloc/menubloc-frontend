@@ -95,6 +95,16 @@ export default function QuickInviteWhoStep({ peers, checked, onToggle, onToggleA
         </div>
       ) : null}
 
+      {/* Invite by text message, always the last option (Andre 2026-12-26). */}
+      {!other && (!signedIn || peers != null) ? (
+        <div style={styles.list}>
+          <button type="button" style={{ ...styles.row, justifyContent: "space-between" }} onClick={addName} data-testid="quick-invite-by-text">
+            <strong style={styles.name}>Invite by text message</strong>
+            <span style={styles.link} aria-hidden>›</span>
+          </button>
+        </div>
+      ) : null}
+
       {other ? (
         <>
           <div style={styles.step}>Not a Connect?</div>

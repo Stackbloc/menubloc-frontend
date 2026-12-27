@@ -84,4 +84,15 @@ describe("QuickInviteWhoStep", () => {
     expect(screen.getByTestId("quick-invite-picked-typed-rose").textContent).toMatch(/You send the link/);
     expect(screen.getByTestId("quick-invite-next").textContent).toBe("Next (1) ›");
   });
+
+  it("offers Invite by text message as the last option, opening the name field without the box", () => {
+    render(<Harness onNext={vi.fn()} />);
+    const byText = screen.getByTestId("quick-invite-by-text");
+    const list = screen.getByTestId("quick-invite-who");
+    expect(list.compareDocumentPosition(byText) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(byText);
+    expect(screen.getByTestId("quick-invite-typed-name")).toBeTruthy();
+    expect(screen.queryByTestId("quick-invite-contacts-box")).toBeNull();
+    expect(screen.queryByTestId("quick-invite-by-text")).toBeNull();
+  });
 });
