@@ -21,19 +21,12 @@ const COUNTS = [
   ["total", "Restaurants", ""],
   ["missing_menu", "No published menu", "missing_menu"],
   ["missing_hours", "No hours", "missing_hours"],
-  ["missing_prices", "Missing prices", "missing_prices"],
   ["missing_address", "Incomplete address", "missing_address"],
   ["complete", "Complete", "complete"],
 ];
 
 const WARN = "#9f3a22";
 const bad = (text) => <span style={{ color: WARN }}>{text}</span>;
-
-function priceCell(r) {
-  if (r.price_status === "complete") return "Complete";
-  if (r.price_status === "none") return "—";
-  return bad(`${r.unpriced_count} of ${r.item_count} unpriced`);
-}
 
 function stateWords(c) {
   const privacy = c.visibility === "PUBLIC" ? "" : ` · ${c.visibility.toLowerCase()} (set by its creator)`;
@@ -233,7 +226,7 @@ export default function OwnerClusters() {
                   <div style={{ overflowX: "auto" }}>
                     <table style={{ ...tableStyle, minWidth: 680 }}>
                       <thead>
-                        <tr>{["Restaurant", "Menu", "Hours", "Prices", "Address", "Consumer visibility", "Actions"].map((l) => <th key={l} style={thStyle}>{l}</th>)}</tr>
+                        <tr>{["Restaurant", "Menu", "Hours", "Address", "Consumer visibility", "Actions"].map((l) => <th key={l} style={thStyle}>{l}</th>)}</tr>
                       </thead>
                       <tbody>
                         {rows.map((r) => (
@@ -241,7 +234,6 @@ export default function OwnerClusters() {
                             <td style={tdStyle}>{r.name} <span style={mutedStyle}>#{r.restaurant_id}</span></td>
                             <td style={tdStyle}>{r.missing_menu ? bad("Not published") : "Published"}</td>
                             <td style={tdStyle}>{r.missing_hours ? bad("Missing") : "On file"}</td>
-                            <td style={tdStyle}>{priceCell(r)}</td>
                             <td style={tdStyle}>{r.missing_address ? bad(`No ${r.address_gaps.join(", ")}`) : <span title={r.address}>On file</span>}</td>
                             <td style={tdStyle}>{r.consumer_visible ? "Visible" : <span style={mutedStyle}>{r.hidden_reason}</span>}</td>
                             <td style={tdStyle}>

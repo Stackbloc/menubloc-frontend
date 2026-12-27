@@ -16,7 +16,7 @@ test("restaurant rows open the existing manager; removal asks first", () => {
   const page = read("src/pages/owner/OwnerClusters.jsx");
   assert.match(page, /\/owner\/restaurant-manager\?restaurant=/);
   assert.match(page, /window\.confirm\(`Remove /);
-  for (const label of ["Restaurant", "Menu", "Hours", "Prices", "Address", "Consumer visibility", "Actions"]) {
+  for (const label of ["Restaurant", "Menu", "Hours", "Address", "Consumer visibility", "Actions"]) {
     assert.ok(page.includes(`"${label}"`), label);
   }
 });
