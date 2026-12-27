@@ -115,6 +115,14 @@ const NAV_SECTIONS_STATIC = [
   },
 ];
 
+// Everyday pages stay in view; the rest of Platform sits under "More". No page is removed.
+const EVERYDAY = ["/owner", "/owner/menus", "/owner/analytics", "/owner/diners", "/owner/reports", "/owner/feedback"];
+const PLATFORM = {
+  ...NAV_SECTIONS_STATIC[0],
+  items: NAV_SECTIONS_STATIC[0].items.filter((item) => EVERYDAY.includes(item.to)),
+  moreItems: NAV_SECTIONS_STATIC[0].items.filter((item) => !EVERYDAY.includes(item.to)),
+};
+
 export default function OwnerLayout({ title, children, actions = null }) {
   const { t } = useLanguage();
   const { owner, logout } = useOwner();
@@ -162,7 +170,7 @@ export default function OwnerLayout({ title, children, actions = null }) {
 
   const sections = useMemo(
     () => [
-      NAV_SECTIONS_STATIC[0],
+      PLATFORM,
       {
         id: "restaurant-manager",
         label: "Restaurant Manager",
@@ -181,6 +189,8 @@ export default function OwnerLayout({ title, children, actions = null }) {
       {
         id: "bots",
         label: "Bots",
+        // One link; every bot is listed on the Bots page.
+        single: { to: "/owner/bots", label: "Bots" },
         items: [
           { to: "/owner/bots", label: "All bots", end: true },
           { to: "/owner/menubot", label: "Menubot" },
@@ -197,6 +207,7 @@ export default function OwnerLayout({ title, children, actions = null }) {
       },
       {
         id: "ck-learning",
+        collapsible: true,
         label: "Agent 000",
         // Plan 50 (Andre 2026-11-16): teach the local agent; Library + Lab. Local Qwen; nothing is published.
         // Plan 55 (2026-11-17): one Agent 000 workspace (Talk, Assignments, Proposals, History, Status).
@@ -208,6 +219,7 @@ export default function OwnerLayout({ title, children, actions = null }) {
       },
       {
         id: "food-intelligence",
+        collapsible: true,
         label: "Food Intelligence",
         // Phase 1 (Andre 2026-11-07): versioned Food Ontology (MKS v2 keys) + MKS food types.
         items: [
@@ -225,8 +237,8 @@ export default function OwnerLayout({ title, children, actions = null }) {
           { to: "/owner/food-intelligence/checks", label: "Checks & recovery" },
         ],
       },
-      NAV_SECTIONS_STATIC[1],
-      NAV_SECTIONS_STATIC[2],
+      { ...NAV_SECTIONS_STATIC[1], collapsible: true },
+      { ...NAV_SECTIONS_STATIC[2], collapsible: true },
     ],
     [navigate]
   );

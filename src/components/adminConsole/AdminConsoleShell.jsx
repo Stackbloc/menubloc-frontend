@@ -122,6 +122,47 @@ function NavItemTree({ item, onNavigate }) {
   );
 }
 
+// Optional per section, so a long menu can be folded (the Owner menu uses these):
+//   single      one link shown in place of the whole section
+//   collapsible the label opens and closes the section
+//   moreItems   less-used links under "More"
+// A folded group opens by itself when the current page is inside it.
+function NavSection({ section, onNavigate }) {
+  const { pathname, search } = useLocation();
+  const holdsPage = (items) => items.some((item) => childOrSelfActive(item, pathname, search));
+  const tree = (item) => (
+    <NavItemTree key={item.key || item.to || item.label} item={item} onNavigate={onNavigate} />
+  );
+  if (section.single) return tree(section.single);
+  const items = section.items || [];
+  const more = section.moreItems || [];
+  const body = (
+    <>
+      {items.map(tree)}
+      {more.length ? (
+        <details open={holdsPage(more) || undefined}>
+          <summary className="admin-console__section-label" style={{ cursor: "pointer" }}>More</summary>
+          {more.map(tree)}
+        </details>
+      ) : null}
+    </>
+  );
+  if (section.collapsible) {
+    return (
+      <details open={holdsPage(items) || undefined}>
+        <summary className="admin-console__section-label" style={{ cursor: "pointer" }}>{section.label}</summary>
+        {body}
+      </details>
+    );
+  }
+  return (
+    <>
+      {section.label ? <div className="admin-console__section-label">{section.label}</div> : null}
+      {body}
+    </>
+  );
+}
+
 /**
  * Shared 3-column admin chrome: left nav + main + optional Knowledge Base rail.
  */
@@ -189,16 +230,7 @@ export default function AdminConsoleShell({
                 section.spaced ? " admin-console__section--spaced" : ""
               }`}
             >
-              {section.label ? (
-                <div className="admin-console__section-label">{section.label}</div>
-              ) : null}
-              {(section.items || []).map((item) => (
-                <NavItemTree
-                  key={item.key || item.to || item.label}
-                  item={item}
-                  onNavigate={closeMobile}
-                />
-              ))}
+              <NavSection section={section} onNavigate={closeMobile} />
             </div>
           ))}
         </nav>
