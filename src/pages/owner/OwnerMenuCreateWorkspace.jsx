@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import OwnerLayout, { OWNER_COLORS, PageCard, SectionTitle } from "./OwnerLayout.jsx";
 import { MenuEditor, StatusChip, inputStyle } from "./ownerMenuEditorComponents.jsx";
 import OwnerMenuRestaurantFinder, { saveRecentRestaurant } from "./OwnerMenuRestaurantFinder.jsx";
@@ -22,6 +22,8 @@ import {
 } from "./OwnerBusinessType.jsx";
 import {
   bulkReviewItems,
+  createKnowledgeBotJob,
+  findKnowledgeBotMenu,
   createMenuConsoleMenu,
   createMenuConsoleRestaurant,
   getMenuConsoleMenu,
@@ -688,6 +690,9 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
   const [publishing, setPublishing] = useState(false);
   const [menuTabBusy, setMenuTabBusy] = useState(false);
   const [uploadOpenFor, setUploadOpenFor] = useState(null);
+  const navigate = useNavigate();
+  const [findingOnline, setFindingOnline] = useState(false);
+  const [findOnlineProblem, setFindOnlineProblem] = useState(null);
   const uploadRef = useRef(null);
   // Restaurant Manager: one restaurant, five sections (?section=details|profile|menus|deals|events).
   const section = restaurantSectionFrom(searchParams);
@@ -2404,8 +2409,41 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
   // 2026-12-27 (Andre): one add-menu flow. An existing restaurant adds or replaces through Menubot, which
   // starts on it. A restaurant just created, and a brand record (never prefilled), keep the upload card here.
   const addThroughMenubot = Boolean(restaurant && existingRestaurant && !restaurant.is_canonical_parent);
+
+  // 2026-12-28 (Andre): look for this restaurant's menu online from here. The same Menubot job and search as
+  // Menubot with no link given; nothing is published until it is checked there.
+  async function handleFindMenuOnline() {
+    setFindingOnline(true);
+    setFindOnlineProblem(null);
+    let jobId = null;
+    try {
+      const created = await createKnowledgeBotJob({
+        target_type: "restaurant",
+        target_name: String(restaurant.restaurant_name || restaurant.name || "").trim(),
+        target_location: [restaurant.city, restaurant.state].filter(Boolean).join(", "),
+        restaurant_id: Number(rid),
+        chain_id: null,
+        admin_notes: "",
+        reference_urls: [],
+        additional_urls: [],
+        scope: { cluster_slug: null, update_mode: "menu", price_scope: "store" },
+      });
+      jobId = created.job.id;
+      await findKnowledgeBotMenu(jobId);
+      if (mountedRef.current) navigate(`/owner/menubot?job=${encodeURIComponent(jobId)}`);
+    } catch (err) {
+      if (mountedRef.current) setFindOnlineProblem({ jobId, message: err?.payload?.error || err?.message || "Could not search for the menu." });
+    } finally {
+      if (mountedRef.current) setFindingOnline(false);
+    }
+  }
   const menuHeaderActions = restaurant ? (
     <>
+      {addThroughMenubot ? (
+        <button type="button" data-testid="owner-menu-find-online" disabled={findingOnline} onClick={handleFindMenuOnline} style={headerButtonStyle}>
+          {findingOnline ? "Searching online… up to a minute" : "Find menu online"}
+        </button>
+      ) : null}
       {addThroughMenubot ? (
         <Link to="/owner/menubot" data-testid="owner-menu-add" style={{ ...headerButtonStyle, textDecoration: "none" }}>
           Add or replace menu
@@ -2426,6 +2464,16 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
       <Link to="/owner/menus" style={{ ...headerButtonStyle, textDecoration: "none" }}>
         Waiting and past menus
       </Link>
+      {findOnlineProblem ? (
+        <div role="alert" style={{ flexBasis: "100%", fontSize: 13, color: "#991b1b" }}>
+          {findOnlineProblem.message}{" "}
+          {findOnlineProblem.jobId ? (
+            <Link to={`/owner/menubot?job=${encodeURIComponent(findOnlineProblem.jobId)}`} style={{ color: OWNER_COLORS.accent, fontWeight: 700 }}>
+              Open it in Menubot to add a link or photos
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
     </>
   ) : null;
 
