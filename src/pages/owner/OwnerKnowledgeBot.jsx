@@ -405,6 +405,7 @@ export default function OwnerKnowledgeBot() {
   const [editingMenu, setEditingMenu] = useState(false);
   // R-025: set by the verification panel; the server refuses an unverified publish either way.
   const [verification, setVerification] = useState({ required: false, verified: false });
+  const [verifySlot, setVerifySlot] = useState(null); // beside Send
   const [clusters, setClusters] = useState([]);
   const [lookup, setLookup] = useState(null);
   const [files, setFiles] = useState([]);
@@ -1218,6 +1219,7 @@ export default function OwnerKnowledgeBot() {
                 revision={row.updated_at}
                 canEdit={canEditMenu}
                 onStatus={setVerification}
+                shortcutSlot={published ? null : verifySlot}
                 onEdit={() => setEditingMenu(true)}
                 onAddSources={() => setStep("sources")}
                 onReadAgain={() => run("find", async () => {
@@ -1227,6 +1229,7 @@ export default function OwnerKnowledgeBot() {
                 onRejected={() => run("reject", async () => refresh(jobId))}
               />
             ) : null}
+            <div ref={setVerifySlot} />
             <div style={{ marginTop: 20, display: "flex", gap: 10, flexWrap: "wrap" }}>
               {published ? (
                 <button type="button" onClick={startOver} style={primaryButtonStyle()}>

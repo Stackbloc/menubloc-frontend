@@ -1,6 +1,7 @@
 // R-025: verify an extraction against its original sources before it can be published.
 // Saving a list never verifies it; verification is the button here and the server enforces it.
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { OWNER_COLORS } from "./OwnerLayout.jsx";
 import {
   fetchKnowledgeBotSource,
@@ -24,7 +25,7 @@ const small = { fontSize: 12, color: OWNER_COLORS.muted };
 const money = (v) => (v == null || v === "" ? "no price" : `$${Number(v).toFixed(2)}`);
 const sourceLabel = (s, i) => s.file_name || s.url || `Source ${i + 1}`;
 
-export default function MenubotVerification({ jobId, revision, canEdit, onStatus, onEdit, onAddSources, onReadAgain, onRejected, sourceOnly = false }) {
+export default function MenubotVerification({ jobId, revision, canEdit, onStatus, onEdit, onAddSources, onReadAgain, onRejected, sourceOnly = false, shortcutSlot = null }) {
   const [pack, setPack] = useState(null);
   const [message, setMessage] = useState("");
   const [unavailable, setUnavailable] = useState(false);
@@ -35,6 +36,7 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
   const [busy, setBusy] = useState(false);
   const [reread, setReread] = useState(false);
   const hrefRef = useRef(null);
+  const previewRef = useRef(null);
 
   const load = useCallback(async () => {
     try {
@@ -95,8 +97,48 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
   const lines = onlyOpen && open ? pack.lines.filter((l) => l.source_ref?.sha256 === open.sha256) : pack.lines;
   const canVerify = !failed && !busy && pack.sources.length > 0 && unseen === 0 && unchecked === 0;
 
+  const verify = () =>
+    act(async () => {
+      await verifyKnowledgeBotJob(jobId, { fingerprint: pack.fingerprint, acknowledged: Object.keys(checked).filter((k) => checked[k]) });
+      await load();
+    });
+  const verifyStyle = { ...button, background: canVerify ? OWNER_COLORS.accent : "transparent", color: canVerify ? "#fff" : OWNER_COLORS.muted };
+  // The same source buttons and verify, beside Send: the panel above is far up a long menu.
+  const shortcut =
+    shortcutSlot && !pack.verified && !failed
+      ? createPortal(
+          <div style={{ display: "grid", gap: 6, marginTop: 16 }} data-testid="menubot-verify-shortcut">
+            <strong style={{ fontSize: 13 }}>Before you can send: open each source, then verify</strong>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {pack.sources.map((s, i) => (
+                <button
+                  key={s.sha256}
+                  type="button"
+                  style={button}
+                  disabled={busy}
+                  onClick={async () => {
+                    await openSource(s);
+                    previewRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+                  }}
+                >
+                  {s.viewed ? "✓ " : "Open "}
+                  {sourceLabel(s, i)}
+                </button>
+              ))}
+              <button type="button" style={verifyStyle} disabled={!canVerify} onClick={verify}>
+                I checked the sources — verify
+              </button>
+            </div>
+            {unchecked ? <div style={small}>{unchecked} uncertain line(s) not ticked: tick them in the check panel above.</div> : null}
+            {message ? <div style={small}>{message}</div> : null}
+          </div>,
+          shortcutSlot
+        )
+      : null;
+
   return (
     <div style={{ ...box, display: "grid", gap: 12 }} data-testid="menubot-verification">
+      {shortcut}
       <div>
         <strong>
           {sourceOnly
@@ -134,7 +176,7 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
       </div>
 
       <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
-        <div style={{ ...box, minHeight: 200, maxHeight: 520, overflow: "auto" }}>
+        <div ref={previewRef} style={{ ...box, minHeight: 200, maxHeight: 520, overflow: "auto" }}>
           {!open ? <div style={small}>Click a source button above to see the original here.</div> : null}
           {open && pack.sources.find((x) => x.sha256 === open.sha256)?.url ? (
             <a href={pack.sources.find((x) => x.sha256 === open.sha256).url} target="_blank" rel="noreferrer" style={{ display: "block", fontSize: 13, marginBottom: 8 }}>
@@ -210,14 +252,9 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
         <button
           type="button"
-          style={{ ...button, background: canVerify ? OWNER_COLORS.accent : "transparent", color: canVerify ? "#fff" : OWNER_COLORS.muted }}
+          style={verifyStyle}
           disabled={!canVerify || pack.verified}
-          onClick={() =>
-            act(async () => {
-              await verifyKnowledgeBotJob(jobId, { fingerprint: pack.fingerprint, acknowledged: Object.keys(checked).filter((k) => checked[k]) });
-              await load();
-            })
-          }
+          onClick={verify}
         >
           {pack.verified ? "Verified" : "I checked it against the sources — verify"}
         </button>

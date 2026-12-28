@@ -1,6 +1,6 @@
 // R-025: verification needs every source opened and every uncertain line ticked.
 import React from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MenubotVerification from "../MenubotVerification.jsx";
 import * as api from "../../../lib/ownerApi.js";
@@ -86,5 +86,27 @@ describe("MenubotVerification", () => {
     const { container } = render(<MenubotVerification {...p} />);
     await waitFor(() => expect(p.onStatus).toHaveBeenCalledWith({ required: false, verified: false }));
     expect(container.textContent).toBe("");
+  });
+});
+
+// 2026-12-28 (Andre): "why is it so difficult to send the menu to CK?" — the same steps, beside Send.
+describe("verify beside Send", () => {
+  it("offers the sources and verify there, and still requires every source opened and line ticked", async () => {
+    const slot = document.body.appendChild(document.createElement("div"));
+    render(<MenubotVerification {...props()} shortcutSlot={slot} />);
+    await screen.findByText("Pad Thai");
+    const beside = within(slot);
+    const verify = () => beside.getByRole("button", { name: /verify/i });
+    expect(verify().disabled).toBe(true);
+    fireEvent.click(beside.getByRole("button", { name: "Open page-1.jpg" }));
+    await screen.findByText("Pad Thai $14.00");
+    expect(verify().disabled).toBe(true); // the uncertain line is still not ticked
+    expect(slot.textContent).toContain("1 uncertain line(s) not ticked");
+    fireEvent.click(screen.getByRole("checkbox", { name: /Mystery Plate/ }));
+    api.getKnowledgeBotVerification.mockResolvedValue(pack({ verified: true }));
+    fireEvent.click(verify());
+    await waitFor(() => expect(api.verifyKnowledgeBotJob).toHaveBeenCalledWith("j1", { fingerprint: "fp1", acknowledged: ["d1"] }));
+    await waitFor(() => expect(slot.textContent).toBe("")); // verified: nothing left to do beside Send
+    slot.remove();
   });
 });
