@@ -406,6 +406,7 @@ export default function OwnerKnowledgeBot() {
   // R-025: set by the verification panel; the server refuses an unverified publish either way.
   const [verification, setVerification] = useState({ required: false, verified: false });
   const [verifySlot, setVerifySlot] = useState(null); // beside Send
+  const [sendCheck, setSendCheck] = useState(null); // set once the sources are opened: Send records the check
   const [clusters, setClusters] = useState([]);
   const [lookup, setLookup] = useState(null);
   const [files, setFiles] = useState([]);
@@ -654,6 +655,7 @@ export default function OwnerKnowledgeBot() {
   async function handlePublish() {
     await run("publish", async () => {
       try {
+        if (sendCheck && !verification.verified) await sendCheck.confirm();
         // Save where the dishes go before Menubot starts (the server follows the job's scope).
         if (addChoicesActive) {
           const saved = await updateKnowledgeBotJob(jobId, {
@@ -732,7 +734,7 @@ export default function OwnerKnowledgeBot() {
       (effectiveAddMode === "replace" && addChoices.replace_confirmed !== true));
   // Publishing a chain's existing menu to a store extracts nothing, so there is nothing to verify.
   const needsVerification = Boolean(row) && !published && !applying && row.status !== "cancelled" && !(chainStore && !pricePlan) && Boolean(research.quality);
-  const awaitingVerification = needsVerification && verification.required && !verification.verified;
+  const awaitingVerification = needsVerification && verification.required && !verification.verified && !sendCheck;
   const publishBlocked =
     applying ||
     (pricePlan ? !priceChangeCount && !newDishCount : !items.length && !isFranchise) ||
@@ -1220,6 +1222,7 @@ export default function OwnerKnowledgeBot() {
                 canEdit={canEditMenu}
                 onStatus={setVerification}
                 shortcutSlot={published ? null : verifySlot}
+                onReady={setSendCheck}
                 onEdit={() => setEditingMenu(true)}
                 onAddSources={() => setStep("sources")}
                 onReadAgain={() => run("find", async () => {
@@ -1239,7 +1242,7 @@ export default function OwnerKnowledgeBot() {
                 <button
                   type="button"
                   disabled={Boolean(busy) || publishBlocked || editingMenu || awaitingVerification}
-                  title={editingMenu ? "Save or cancel your changes first" : awaitingVerification ? "Verify this menu against its sources first" : undefined}
+                  title={editingMenu ? "Save or cancel your changes first" : awaitingVerification ? "Open the source first (step 1 above)" : undefined}
                   onClick={handlePublish}
                   style={primaryButtonStyle({ busy: Boolean(busy), disabled: publishBlocked || editingMenu || awaitingVerification })}
                 >

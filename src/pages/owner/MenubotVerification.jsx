@@ -25,7 +25,7 @@ const small = { fontSize: 12, color: OWNER_COLORS.muted };
 const money = (v) => (v == null || v === "" ? "no price" : `$${Number(v).toFixed(2)}`);
 const sourceLabel = (s, i) => s.file_name || s.url || `Source ${i + 1}`;
 
-export default function MenubotVerification({ jobId, revision, canEdit, onStatus, onEdit, onAddSources, onReadAgain, onRejected, sourceOnly = false, shortcutSlot = null }) {
+export default function MenubotVerification({ jobId, revision, canEdit, onStatus, onEdit, onAddSources, onReadAgain, onRejected, sourceOnly = false, shortcutSlot = null, onReady }) {
   const [pack, setPack] = useState(null);
   const [message, setMessage] = useState("");
   const [unavailable, setUnavailable] = useState(false);
@@ -88,6 +88,23 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
       setPack((p) => ({ ...p, sources: p.sources.map((s) => (s.sha256 === source.sha256 ? { ...s, viewed: true } : s)) }));
     });
 
+  // 2026-12-28 (Andre): "simplify this so it is clear how to send". Beside Send there is no verify button: once every
+  // source is opened and every uncertain line ticked, Send itself records the check (onReady hands it the call).
+  const readyToSend = Boolean(
+    shortcutSlot && pack && !pack.verified && pack.quality.verdict !== "FAIL" && pack.sources.length > 0 &&
+      pack.sources.every((s) => s.viewed) && pack.unresolved.every((d) => checked[d.id])
+  );
+  useEffect(() => {
+    if (!readyToSend) return undefined;
+    onReady?.({
+      confirm: async () => {
+        await verifyKnowledgeBotJob(jobId, { fingerprint: pack.fingerprint, acknowledged: Object.keys(checked).filter((k) => checked[k]) });
+        await load();
+      },
+    });
+    return () => onReady?.(null);
+  }, [readyToSend, pack, checked, jobId, load, onReady]);
+
   if (unavailable) return null;
   if (!pack) return message ? <div style={{ ...box, fontSize: 13 }}>{message}</div> : <div style={small}>Loading verification…</div>;
 
@@ -118,8 +135,11 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
               style={button}
               disabled={busy}
               onClick={async () => {
+                // A web page opens in its own tab, so you stay here by Send. Opened before the await, or it is blocked.
+                const live = /^https?:\/\//i.test(s.url || "");
+                if (live) window.open(s.url, "_blank", "noopener,noreferrer");
                 await openSource(s);
-                previewRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+                if (!live) previewRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
               }}
             >
               {s.viewed ? "✓ " : "Open "}
@@ -141,14 +161,8 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
     },
     {
       done: false,
-      title: "Verify, then press Send below",
-      body: (
-        <div>
-          <button type="button" style={verifyStyle} disabled={!canVerify} onClick={verify}>
-            I checked the sources — verify
-          </button>
-        </div>
-      ),
+      title: "Press Send",
+      body: <div style={small}>Pressing Send confirms you checked this menu against {pack.sources.length > 1 ? "its sources" : "its source"}.</div>,
     },
   ].filter(Boolean);
   const shortcut =
@@ -284,14 +298,11 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
       ) : null}
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-        <button
-          type="button"
-          style={verifyStyle}
-          disabled={!canVerify || pack.verified}
-          onClick={verify}
-        >
-          {pack.verified ? "Verified" : "I checked it against the sources — verify"}
-        </button>
+        {shortcutSlot && !pack.verified ? null : (
+          <button type="button" style={verifyStyle} disabled={!canVerify || pack.verified} onClick={verify}>
+            {pack.verified ? "Verified" : "I checked it against the sources — verify"}
+          </button>
+        )}
         {canEdit && !pack.locked ? (
           <button type="button" style={button} disabled={busy} onClick={onEdit}>
             Correct lines
@@ -316,7 +327,7 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
           </button>
         ) : null}
       </div>
-      {!pack.verified && !failed ? (
+      {!shortcutSlot && !pack.verified && !failed ? (
         <div style={small}>
           {unseen ? `${unseen} source(s) not opened. ` : ""}
           {unchecked ? `${unchecked} uncertain line(s) not ticked. ` : ""}

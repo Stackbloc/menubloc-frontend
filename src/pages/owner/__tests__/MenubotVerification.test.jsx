@@ -91,22 +91,26 @@ describe("MenubotVerification", () => {
 
 // 2026-12-28 (Andre): "why is it so difficult to send the menu to CK?" — the same steps, beside Send.
 describe("verify beside Send", () => {
-  it("offers the sources and verify there, and still requires every source opened and line ticked", async () => {
+  it("has no verify button there: Send records the check once every source is opened and line ticked", async () => {
     const slot = document.body.appendChild(document.createElement("div"));
-    render(<MenubotVerification {...props()} shortcutSlot={slot} />);
+    const onReady = vi.fn();
+    render(<MenubotVerification {...props()} shortcutSlot={slot} onReady={onReady} />);
     await screen.findByText("Pad Thai");
     const beside = within(slot);
-    const verify = () => beside.getByRole("button", { name: /verify/i });
-    expect(verify().disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: /verify/i })).toBeNull();
+    const opened = vi.spyOn(window, "open").mockImplementation(() => null);
     fireEvent.click(beside.getByRole("button", { name: "Open page-1.jpg" }));
     await screen.findByText("Pad Thai $14.00");
-    expect(verify().disabled).toBe(true); // the uncertain line is still not ticked
+    expect(onReady).not.toHaveBeenCalled(); // the uncertain line is still not ticked
     expect(slot.textContent).toContain("Tick this line to show you checked it");
     fireEvent.click(beside.getByRole("checkbox", { name: /Mystery Plate/ })); // ticked here, no scrolling
     api.getKnowledgeBotVerification.mockResolvedValue(pack({ verified: true }));
-    fireEvent.click(verify());
+    await waitFor(() => expect(onReady).toHaveBeenLastCalledWith({ confirm: expect.any(Function) }));
+    expect(api.verifyKnowledgeBotJob).not.toHaveBeenCalled(); // nothing is recorded until Send
+    await onReady.mock.calls.at(-1)[0].confirm();
     await waitFor(() => expect(api.verifyKnowledgeBotJob).toHaveBeenCalledWith("j1", { fingerprint: "fp1", acknowledged: ["d1"] }));
     await waitFor(() => expect(slot.textContent).toBe("")); // verified: nothing left to do beside Send
     slot.remove();
+    opened.mockRestore();
   });
 });
