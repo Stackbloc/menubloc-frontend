@@ -24,7 +24,7 @@ const small = { fontSize: 12, color: OWNER_COLORS.muted };
 const money = (v) => (v == null || v === "" ? "no price" : `$${Number(v).toFixed(2)}`);
 const sourceLabel = (s, i) => s.file_name || s.url || `Source ${i + 1}`;
 
-export default function MenubotVerification({ jobId, revision, canEdit, onStatus, onEdit, onAddSources, onReadAgain, onRejected }) {
+export default function MenubotVerification({ jobId, revision, canEdit, onStatus, onEdit, onAddSources, onReadAgain, onRejected, sourceOnly = false }) {
   const [pack, setPack] = useState(null);
   const [message, setMessage] = useState("");
   const [unavailable, setUnavailable] = useState(false);
@@ -98,8 +98,12 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
   return (
     <div style={{ ...box, display: "grid", gap: 12 }} data-testid="menubot-verification">
       <div>
-        <strong>{pack.verified ? "Verified" : failed ? "Failed quality check: cannot be published" : "Check this menu against its sources"}</strong>
-        {pack.quality.reasons?.length ? <div style={small}>{pack.quality.reasons.join(" · ")}</div> : null}
+        <strong>
+          {sourceOnly
+            ? "Original source: open it and correct the lines below against it"
+            : pack.verified ? "Verified" : failed ? "Failed quality check: cannot be published" : "Check this menu against its sources"}
+        </strong>
+        {!sourceOnly && pack.quality.reasons?.length ? <div style={small}>{pack.quality.reasons.join(" · ")}</div> : null}
       </div>
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -131,7 +135,12 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
 
       <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
         <div style={{ ...box, minHeight: 200, maxHeight: 520, overflow: "auto" }}>
-          {!open ? <div style={small}>Open a source to see the original.</div> : null}
+          {!open ? <div style={small}>Click a source button above to see the original here.</div> : null}
+          {open && pack.sources.find((x) => x.sha256 === open.sha256)?.url ? (
+            <a href={pack.sources.find((x) => x.sha256 === open.sha256).url} target="_blank" rel="noreferrer" style={{ display: "block", fontSize: 13, marginBottom: 8 }}>
+              Open the live page in a new tab
+            </a>
+          ) : null}
           {open && open.type.startsWith("image/") ? <img src={open.href} alt="Original menu source" style={{ maxWidth: "100%" }} /> : null}
           {/* The site's security policy does not allow framed files, so a PDF opens in its own tab. */}
           {open && open.type === "application/pdf" ? (
@@ -146,6 +155,7 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
             </a>
           ) : null}
         </div>
+        {sourceOnly ? null : (
         <div style={{ ...box, maxHeight: 520, overflow: "auto", fontSize: 13 }}>
           <label style={{ ...small, display: "block", marginBottom: 6 }}>
             <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> Only lines from the open source
@@ -161,7 +171,11 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
           ))}
           {!lines.length ? <div style={small}>No lines.</div> : null}
         </div>
+        )}
       </div>
+
+      {sourceOnly ? null : (
+      <>
 
       {pack.unresolved.length ? (
         <div>
@@ -263,6 +277,8 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
         </button>
       </div>
       {message ? <div style={{ fontSize: 13 }}>{message}</div> : null}
+      </>
+      )}
     </div>
   );
 }

@@ -62,6 +62,14 @@ describe("MenubotVerification", () => {
     expect(verifyButton().disabled).toBe(true);
   });
 
+  it("while correcting lines, shows the sources only, with no verify or reject", async () => {
+    render(<MenubotVerification jobId="j1" canEdit={false} sourceOnly />);
+    fireEvent.click(await screen.findByRole("button", { name: /page-1\.jpg/ }));
+    await screen.findByText("Pad Thai $14.00");
+    expect(screen.queryByRole("button", { name: /verify|Correct lines|Reject/i })).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
   it("opening the editor does not verify", async () => {
     const p = props();
     render(<MenubotVerification {...p} />);

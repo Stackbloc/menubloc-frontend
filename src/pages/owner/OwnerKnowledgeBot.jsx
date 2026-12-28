@@ -411,6 +411,7 @@ export default function OwnerKnowledgeBot() {
   // Copied from an ordering page Menubot can't fetch (Toast and other bot-checked sites).
   const [pastedMenuText, setPastedMenuText] = useState("");
   const [uploadProgress, setUploadProgress] = useState("");
+  const [uploadCount, setUploadCount] = useState(null); // { done, total } while files are being read
   const [form, setForm] = useState(EMPTY_FORM);
   // Until the admin ticks/unticks "Update prices", notes like "update prices" decide it.
   const [updateModeTouched, setUpdateModeTouched] = useState(false);
@@ -589,6 +590,7 @@ export default function OwnerKnowledgeBot() {
             try {
               await uploadKnowledgeBotEvidence(id, fd);
               saved.add(file);
+              setUploadCount({ done: saved.size, total });
               setUploadProgress(`Reading files… ${saved.size} of ${total} done. Each photo takes about half a minute.`);
             } catch (err) {
               failure = failure || err;
@@ -597,6 +599,7 @@ export default function OwnerKnowledgeBot() {
         };
         if (total) {
           setUploadProgress(`Reading files… 0 of ${total} done. Each photo takes about half a minute.`);
+          setUploadCount({ done: 0, total });
           await Promise.all(Array.from({ length: Math.min(PARALLEL_UPLOADS, total) }, worker));
           setFiles((prev) => prev.filter((f) => !saved.has(f)));
           if (failure) {
@@ -607,6 +610,7 @@ export default function OwnerKnowledgeBot() {
           }
         }
         if (pastedMenuText.trim()) {
+          setUploadCount(null);
           setUploadProgress("Reading the pasted menu text…");
           const fd = new FormData();
           fd.append("menu_text", pastedMenuText);
@@ -615,6 +619,7 @@ export default function OwnerKnowledgeBot() {
         }
       } finally {
         setUploadProgress("");
+        setUploadCount(null);
       }
       await findKnowledgeBotMenu(id);
       await refresh(id);
@@ -1000,7 +1005,16 @@ export default function OwnerKnowledgeBot() {
             ) : null}
 
             {busy === "find" ? (
-              <Notice>{uploadProgress || "Finding and reading the menu… websites and photos can take up to a minute."}</Notice>
+              <Notice>
+                {uploadProgress || "Finding and reading the menu… websites and photos can take up to a minute."}
+                {/* Files read are counted; the search itself has no measurable steps, so its bar only shows activity. */}
+                <progress
+                  data-testid="menubot-progress"
+                  aria-label="Menu reading progress"
+                  style={{ display: "block", width: "100%", marginTop: 8, accentColor: OWNER_COLORS.accent }}
+                  {...(uploadCount ? { value: uploadCount.done, max: uploadCount.total } : {})}
+                />
+              </Notice>
             ) : null}
 
             <div style={{ marginTop: 20, display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -1166,7 +1180,10 @@ export default function OwnerKnowledgeBot() {
             {pricePlan ? (
               <PriceChanges plan={pricePlan} />
             ) : editingMenu ? (
-              <MenuEditor items={items} saving={busy === "save-menu"} onSave={handleSaveMenu} onCancel={() => setEditingMenu(false)} />
+              <>
+                {needsVerification ? <MenubotVerification jobId={jobId} canEdit={false} sourceOnly /> : null}
+                <MenuEditor items={items} saving={busy === "save-menu"} onSave={handleSaveMenu} onCancel={() => setEditingMenu(false)} />
+              </>
             ) : items.length ? (
               <MenuPreview items={items} />
             ) : chainStore ? null : (
