@@ -722,7 +722,11 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
       .catch(() => {});
     return () => { current = false; };
   }, [rid]);
-  const waitingJobs = waiting.rid === rid ? waiting.jobs : []; // newest first
+  // 2026-12-28 (Gong Cha): a read that found no menu items is not a menu waiting for review.
+  const readNothing = (j) => j.stats?.menu_item_count === 0 || j.research_report?.menu_candidates?.length === 0;
+  const readJobs = waiting.rid === rid ? waiting.jobs : []; // newest first
+  const waitingJobs = readJobs.filter((j) => !readNothing(j));
+  const failedRead = readJobs.length && readNothing(readJobs[0]) ? readJobs[0] : null;
 
   // R-026: picked files and edited details belong to this restaurant. Leaving asks first and keeps them for it.
   const [profileEdited, setProfileEdited] = useState(false);
@@ -2487,6 +2491,14 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
           {waitingJobs[0].stats?.menu_item_count ? ` (${waitingJobs[0].stats.menu_item_count} items)` : ""}.{" "}
           <Link to={`/owner/menubot?job=${encodeURIComponent(waitingJobs[0].id)}`} style={{ color: OWNER_COLORS.accent, fontWeight: 700 }}>
             {waitingJobs.length === 1 ? "Review it in Menubot" : "Review the newest in Menubot"}
+          </Link>
+        </div>
+      ) : null}
+      {failedRead ? (
+        <div data-testid="owner-menu-read-nothing" style={{ flexBasis: "100%", fontSize: 13, color: "#991b1b" }}>
+          The last menu read found no menu items.{" "}
+          <Link to={`/owner/menubot?job=${encodeURIComponent(failedRead.id)}`} style={{ color: OWNER_COLORS.accent, fontWeight: 700 }}>
+            Add a menu link or photos in Menubot
           </Link>
         </div>
       ) : null}

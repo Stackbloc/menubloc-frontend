@@ -76,4 +76,13 @@ describe("A menu waiting for review", () => {
     expect(screen.getByText("Review it in Menubot").getAttribute("href")).toBe("/owner/menubot?job=j9");
     expect(api.listKnowledgeBotJobs).toHaveBeenCalledWith(expect.objectContaining({ restaurant_id: 2225 }));
   });
+
+  it("does not call a read that found nothing a menu waiting for review", async () => {
+    api.listKnowledgeBotJobs.mockResolvedValue({ jobs: [
+      { id: "empty", restaurant_id: 2225, status: "awaiting_approval", research_report: { menu_candidates: [] } },
+    ] });
+    open();
+    expect((await screen.findByTestId("owner-menu-read-nothing")).textContent).toContain("found no menu items");
+    expect(screen.queryByTestId("owner-menu-waiting")).toBeNull();
+  });
 });
