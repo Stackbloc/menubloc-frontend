@@ -23,6 +23,7 @@ import {
 import {
   bulkReviewItems,
   createKnowledgeBotJob,
+  listKnowledgeBotJobs,
   findKnowledgeBotMenu,
   createMenuConsoleMenu,
   createMenuConsoleRestaurant,
@@ -706,6 +707,22 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
   const step = !restaurant ? "profile" : reviewItems.length > 0 || menuDetail?.item_count > 0 ? "review" : "attach";
   const rid = restaurant?.id;
   const mid = menu?.id;
+
+  // Menubot menus read for this restaurant and not yet published: they are not on this screen until then.
+  const [waiting, setWaiting] = useState({ rid: null, jobs: [] });
+  useEffect(() => {
+    if (!rid) return undefined;
+    let current = true;
+    Promise.resolve(listKnowledgeBotJobs({ restaurant_id: rid, status: "awaiting_approval", limit: 200 }))
+      .then((res) => {
+        // Filtered here too, so no other restaurant's job can ever be linked.
+        const jobs = (res?.jobs || []).filter((j) => Number(j.restaurant_id) === Number(rid) && j.status === "awaiting_approval");
+        if (current) setWaiting({ rid, jobs });
+      })
+      .catch(() => {});
+    return () => { current = false; };
+  }, [rid]);
+  const waitingJobs = waiting.rid === rid ? waiting.jobs : []; // newest first
 
   // R-026: picked files and edited details belong to this restaurant. Leaving asks first and keeps them for it.
   const [profileEdited, setProfileEdited] = useState(false);
@@ -2464,6 +2481,15 @@ export default function OwnerMenuCreateWorkspace({ embedded = false } = {}) {
       <Link to="/owner/menus" style={{ ...headerButtonStyle, textDecoration: "none" }}>
         Waiting and past menus
       </Link>
+      {waitingJobs.length ? (
+        <div data-testid="owner-menu-waiting" style={{ flexBasis: "100%", fontSize: 13, color: "#92400e" }}>
+          {waitingJobs.length === 1 ? "A menu is" : `${waitingJobs.length} menu reads are`} waiting for your review, not published yet
+          {waitingJobs[0].stats?.menu_item_count ? ` (${waitingJobs[0].stats.menu_item_count} items)` : ""}.{" "}
+          <Link to={`/owner/menubot?job=${encodeURIComponent(waitingJobs[0].id)}`} style={{ color: OWNER_COLORS.accent, fontWeight: 700 }}>
+            {waitingJobs.length === 1 ? "Review it in Menubot" : "Review the newest in Menubot"}
+          </Link>
+        </div>
+      ) : null}
       {findOnlineProblem ? (
         <div role="alert" style={{ flexBasis: "100%", fontSize: 13, color: "#991b1b" }}>
           {findOnlineProblem.message}{" "}

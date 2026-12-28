@@ -1515,6 +1515,8 @@ export const listKnowledgeBotJobs = (params = {}) => {
   const qs = new URLSearchParams();
   if (params.limit != null) qs.set("limit", String(params.limit));
   if (params.offset != null) qs.set("offset", String(params.offset));
+  if (params.restaurant_id != null) qs.set("restaurant_id", String(params.restaurant_id));
+  if (params.status) qs.set("status", params.status);
   const serialized = qs.toString();
   return get(`/api/owner/knowledge-bot/jobs${serialized ? `?${serialized}` : ""}`);
 };

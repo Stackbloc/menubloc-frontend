@@ -55,3 +55,25 @@ describe("Find menu online", () => {
     expect(screen.getByText("Open it in Menubot to add a link or photos").getAttribute("href")).toBe("/owner/menubot?job=j1");
   });
 });
+
+// 2026-12-28 (Andre): "where is the menu we've been working on?" — a read menu was invisible here until published.
+describe("A menu waiting for review", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api.getMenuConsoleRestaurant.mockResolvedValue({ restaurant });
+    api.getMenuConsoleRestaurantMenus.mockResolvedValue({ menus: [] });
+  });
+
+  it("is linked from the restaurant's Menus page; other restaurants' and finished jobs are not", async () => {
+    api.listKnowledgeBotJobs.mockResolvedValue({ jobs: [
+      { id: "other", restaurant_id: 7, status: "awaiting_approval" },
+      { id: "done", restaurant_id: 2225, status: "completed" },
+      { id: "j9", restaurant_id: 2225, status: "awaiting_approval", stats: { menu_item_count: 32 } },
+    ] });
+    open();
+    const line = await screen.findByTestId("owner-menu-waiting");
+    expect(line.textContent).toContain("A menu is waiting for your review, not published yet (32 items).");
+    expect(screen.getByText("Review it in Menubot").getAttribute("href")).toBe("/owner/menubot?job=j9");
+    expect(api.listKnowledgeBotJobs).toHaveBeenCalledWith(expect.objectContaining({ restaurant_id: 2225 }));
+  });
+});
