@@ -406,6 +406,7 @@ export default function OwnerKnowledgeBot() {
   // R-025: set by the verification panel; the server refuses an unverified publish either way.
   const [verification, setVerification] = useState({ required: false, verified: false });
   const [verifySlot, setVerifySlot] = useState(null); // beside Send
+  const [failedRead, setFailedRead] = useState(null); // why this read cannot be sent
   const [sendCheck, setSendCheck] = useState(null); // set once the sources are opened: Send records the check
   const [clusters, setClusters] = useState([]);
   const [lookup, setLookup] = useState(null);
@@ -1033,6 +1034,21 @@ export default function OwnerKnowledgeBot() {
 
         {step === "review" ? (
           <div>
+            {failedRead && !published && !editingMenu ? (
+              <div data-testid="menubot-cannot-send">
+                <Notice tone="error">
+                  <strong style={{ fontSize: 15 }}>This menu can’t be sent to CK: it was read too badly.</strong> ({failedRead})
+                  <ol style={{ margin: "8px 0", paddingLeft: 20 }}>
+                    <li>Take clear photos or screenshots of the menu, one page or one column in each.</li>
+                    <li>Press the button below, delete the old link, and add the photos (or paste the menu text).</li>
+                    <li>Press <strong>Find menu</strong>. When it reads cleanly, Send turns up here.</li>
+                  </ol>
+                  <button type="button" disabled={Boolean(busy)} onClick={() => setStep("sources")} style={primaryButtonStyle()}>
+                    Add a clearer menu
+                  </button>
+                </Notice>
+              </div>
+            ) : null}
             {published ? (
               (applyResult.errors || []).length ? (
                 <Notice tone="warn">
@@ -1222,6 +1238,7 @@ export default function OwnerKnowledgeBot() {
                 canEdit={canEditMenu}
                 onStatus={setVerification}
                 shortcutSlot={published ? null : verifySlot}
+                onFailed={setFailedRead}
                 onReady={setSendCheck}
                 onEdit={() => setEditingMenu(true)}
                 onAddSources={() => setStep("sources")}
@@ -1238,7 +1255,7 @@ export default function OwnerKnowledgeBot() {
                 <button type="button" onClick={startOver} style={primaryButtonStyle()}>
                   Add another menu
                 </button>
-              ) : (
+              ) : failedRead ? null : (
                 <button
                   type="button"
                   disabled={Boolean(busy) || publishBlocked || editingMenu || awaitingVerification}

@@ -7,6 +7,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const calls = [];
+let quality = { verdict: "PASS", reasons: [] };
 const pack = {
   verified: false, fingerprint: "fp1", quality: { verdict: "PASS", reasons: [] },
   sources: [{ sha256: "a", url: "https://order.example.com/menu/", viewed: false }],
@@ -18,7 +19,7 @@ vi.mock("../../../lib/ownerApi.js", () => ({
       research_report: { quality: { verdict: "PASS" }, menu_candidates: [{ name: "Pork Buns", price: 6.5 }] }, preview_plan: { conflicts: [] } },
     evidence: [],
   })),
-  getKnowledgeBotVerification: vi.fn(async () => ({ ...pack, verified: calls.includes("verify") })),
+  getKnowledgeBotVerification: vi.fn(async () => ({ ...pack, quality, verified: calls.includes("verify") })),
   fetchKnowledgeBotSource: vi.fn(async () => new Blob(["Pork Buns 6.50"], { type: "text/plain" })),
   verifyKnowledgeBotJob: vi.fn(async () => calls.push("verify")),
   applyKnowledgeBotJob: vi.fn(async () => calls.push("apply")),
@@ -55,5 +56,17 @@ describe("Menubot send step", () => {
     fireEvent.click(send());
     await waitFor(() => expect(calls).toEqual(["verify", "apply"]));
     tab.mockRestore();
+  });
+
+  it("a read that failed says why and what to do, with no greyed-out Send", async () => {
+    quality = { verdict: "FAIL", reasons: ["83% of offerings are unresolved"] };
+    render(<MemoryRouter initialEntries={["/owner/menubot?job=j1"]}><OwnerKnowledgeBot /></MemoryRouter>);
+    const box = await screen.findByTestId("menubot-cannot-send");
+    expect(box.textContent).toContain("can’t be sent to CK");
+    expect(box.textContent).toContain("83% of offerings are unresolved");
+    expect(screen.queryByRole("button", { name: "Send 1 items to CK" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add a clearer menu" }));
+    await waitFor(() => expect(screen.queryByTestId("menubot-cannot-send")).toBeNull());
+    expect(screen.getByRole("button", { name: /Find menu/ })).toBeTruthy();
   });
 });

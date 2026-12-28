@@ -25,7 +25,7 @@ const small = { fontSize: 12, color: OWNER_COLORS.muted };
 const money = (v) => (v == null || v === "" ? "no price" : `$${Number(v).toFixed(2)}`);
 const sourceLabel = (s, i) => s.file_name || s.url || `Source ${i + 1}`;
 
-export default function MenubotVerification({ jobId, revision, canEdit, onStatus, onEdit, onAddSources, onReadAgain, onRejected, sourceOnly = false, shortcutSlot = null, onReady }) {
+export default function MenubotVerification({ jobId, revision, canEdit, onStatus, onEdit, onAddSources, onReadAgain, onRejected, sourceOnly = false, shortcutSlot = null, onReady, onFailed }) {
   const [pack, setPack] = useState(null);
   const [message, setMessage] = useState("");
   const [unavailable, setUnavailable] = useState(false);
@@ -104,6 +104,14 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
     });
     return () => onReady?.(null);
   }, [readyToSend, pack, checked, jobId, load, onReady]);
+
+  // 2026-12-28 (Andre, Korean Bbq House): "still not clear how to move this menu to CK". A failed read cannot be sent,
+  // so the page says that and what to do, instead of a greyed-out button under a list of tick boxes.
+  const failedRead = pack?.quality?.verdict === "FAIL";
+  useEffect(() => {
+    onFailed?.(failedRead ? pack.quality.reasons?.join(" · ") || "The read was too poor" : null);
+    return () => onFailed?.(null);
+  }, [failedRead, pack, onFailed]);
 
   if (unavailable) return null;
   if (!pack) return message ? <div style={{ ...box, fontSize: 13 }}>{message}</div> : <div style={small}>Loading verification…</div>;
@@ -267,7 +275,7 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
       {sourceOnly ? null : (
       <>
 
-      {pack.unresolved.length ? (
+      {pack.unresolved.length && !failed ? (
         <div>
           <strong style={{ fontSize: 13 }}>Missing or uncertain ({pack.unresolved.length}) — these are not published</strong>
           {pack.unresolved.map((d) => (
@@ -298,7 +306,7 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
       ) : null}
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-        {shortcutSlot && !pack.verified ? null : (
+        {shortcutSlot && (failed || !pack.verified) ? null : (
           <button type="button" style={verifyStyle} disabled={!canVerify || pack.verified} onClick={verify}>
             {pack.verified ? "Verified" : "I checked it against the sources — verify"}
           </button>
