@@ -11,6 +11,8 @@ import {
   setOwnerClusterState,
 } from "../../lib/ownerApi.js";
 import { orderClusterTree } from "./ownerClusterTree.js";
+import { setActiveRestaurant } from "../../lib/ownerRestaurantContext.js";
+import { useOwner } from "../../context/OwnerContext.jsx";
 
 /**
  * Owner → Clusters: every cluster, and for one cluster how ready its restaurants are.
@@ -35,6 +37,7 @@ function stateWords(c) {
 }
 
 export default function OwnerClusters() {
+  const { owner } = useOwner();
   const { clusterId } = useParams();
   const [clusters, setClusters] = useState(null);
   const [view, setView] = useState(null);
@@ -244,7 +247,10 @@ export default function OwnerClusters() {
                       <tbody>
                         {rows.map((r) => (
                           <tr key={r.restaurant_id}>
-                            <td style={tdStyle}>{r.name} <span style={mutedStyle}>#{r.restaurant_id}</span></td>
+                            <td style={tdStyle}>
+                              <Link to={`/owner/restaurant-manager?restaurant=${encodeURIComponent(r.restaurant_id)}&section=menus`} style={linkStyle}>{r.name}</Link>{" "}
+                              <span style={mutedStyle}>#{r.restaurant_id}</span>
+                            </td>
                             <td style={tdStyle}>{r.missing_menu ? bad("Not published") : "Published"}</td>
                             <td style={tdStyle}>{r.missing_hours ? bad("Missing") : "On file"}</td>
                             <td style={tdStyle}>{r.missing_address ? bad(`No ${r.address_gaps.join(", ")}`) : <span title={r.address}>On file</span>}</td>
@@ -252,6 +258,8 @@ export default function OwnerClusters() {
                             <td style={tdStyle}>
                               <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
                                 <Link to={`/owner/restaurant-manager?restaurant=${encodeURIComponent(r.restaurant_id)}&section=details`} style={linkStyle}>Manage</Link>
+                                {/* Menubot starts on the chosen restaurant (R-026): picking it here is that choice. */}
+                                <Link to="/owner/menubot" style={linkStyle} onClick={() => setActiveRestaurant({ id: r.restaurant_id }, owner?.id)}>Get menu</Link>
                                 <button type="button" style={linkStyle} disabled={busy} onClick={() => remove(r)}>Remove</button>
                               </div>
                             </td>
