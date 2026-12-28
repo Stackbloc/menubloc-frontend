@@ -1,5 +1,6 @@
 import { useActiveRestaurant } from "./OwnerRestaurantContextHeader.jsx";
-import { asRestaurant, setRecordRestaurant, setUnsavedChanges } from "../../lib/ownerRestaurantContext.js";
+import { asRestaurant, clearActiveRestaurant, setActiveRestaurant, setRecordRestaurant, setUnsavedChanges } from "../../lib/ownerRestaurantContext.js";
+import { useOwner } from "../../context/OwnerContext.jsx";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import OwnerLayout, { OWNER_COLORS, PageCard } from "./OwnerLayout.jsx";
@@ -773,6 +774,17 @@ export default function OwnerKnowledgeBot() {
       setLookup(null);
     }
   }, [active?.id, active?.full, jobId]);
+  // "Open in Menubot" on ScoutBot is a pick of that job's restaurant, so the header follows it
+  // (2026-12-28: Far Bar's job opened under the Fixins header). A place with no restaurant yet clears it.
+  const { owner } = useOwner();
+  const followedJobRef = useRef(null);
+  useEffect(() => {
+    if (!fromAgent || !row?.id || row.id !== resumeJobId || followedJobRef.current === row.id) return;
+    followedJobRef.current = row.id;
+    if (row.restaurant_id) setActiveRestaurant({ id: row.restaurant_id }, owner?.id);
+    else clearActiveRestaurant();
+  }, [fromAgent, row?.id, row?.restaurant_id, resumeJobId, owner?.id]);
+  const agentRunId = row?.scope?.agent?.objective_id;
   useEffect(() => {
     setRecordRestaurant(row?.restaurant_id);
     return () => setRecordRestaurant(null);
@@ -790,8 +802,8 @@ export default function OwnerKnowledgeBot() {
       <MenusTabs active="add" />
       <PageCard style={{ padding: "22px 24px" }}>
         {fromAgent ? (
-          <Link to="/owner/bots/agent" style={{ ...smallButtonStyle, display: "inline-block", textDecoration: "none", color: "inherit", marginBottom: 12 }}>
-            ← Back to Agent
+          <Link to={agentRunId ? `/owner/bots/agent?run=${agentRunId}` : "/owner/bots/agent"} style={{ ...smallButtonStyle, display: "inline-block", textDecoration: "none", color: "inherit", marginBottom: 12 }}>
+            ← Back to ScoutBot
           </Link>
         ) : null}
         <StepNav current={step} jobId={jobId} />

@@ -5,6 +5,7 @@ import {
   addOwnerClusterRestaurant,
   getOwnerCluster,
   getOwnerClusters,
+  listAgentObjectives,
   removeOwnerClusterRestaurant,
   searchOwnerClusterRestaurants,
   setOwnerClusterState,
@@ -43,6 +44,13 @@ export default function OwnerClusters() {
   const [found, setFound] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [runs, setRuns] = useState([]);
+
+  // Newest first; a failure only hides the "last run" link.
+  useEffect(() => {
+    if (!clusterId) return;
+    listAgentObjectives().then((r) => setRuns(r.objectives || [])).catch(() => setRuns([]));
+  }, [clusterId]);
 
   const loadList = useCallback(
     () => getOwnerClusters().then((r) => setClusters(r.clusters)).catch((e) => setError(e?.message || "Could not load clusters")),
@@ -121,6 +129,7 @@ export default function OwnerClusters() {
   const parent = cluster?.parent_cluster_id ? (clusters || []).find((c) => c.id === cluster.parent_cluster_id) : null;
   const branches = cluster ? (clusters || []).filter((c) => c.parent_cluster_id === cluster.id) : [];
   const rows = (view?.restaurants || []).filter((r) => !filter || r[filter]);
+  const lastRun = cluster ? runs.find((r) => r.params?.cluster_id === cluster.id) : null;
 
   const buttons = (c) => (
     <>
@@ -186,6 +195,10 @@ export default function OwnerClusters() {
                     Branches: {branches.map((b) => <Link key={b.id} to={`/owner/clusters/${b.id}`} style={{ ...linkStyle, marginRight: 10 }}>{b.name}</Link>)}
                   </div>
                 ) : null}
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 14, marginTop: 8 }}>
+                  <Link to={`/owner/bots/agent?cluster=${cluster.id}`} style={linkStyle}>Find menus with ScoutBot</Link>
+                  {lastRun ? <Link to={`/owner/bots/agent?run=${lastRun.id}`} style={linkStyle}>Review the last ScoutBot run</Link> : null}
+                </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 12 }}>
                   {COUNTS.map(([key, label, flag]) => (
                     <button key={key} type="button" aria-pressed={filter === flag} onClick={() => setFilter(filter === flag ? "" : flag)} style={{ ...tileStyle, borderColor: filter === flag ? OWNER_COLORS.accent : OWNER_COLORS.line }}>

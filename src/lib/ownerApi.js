@@ -1079,6 +1079,8 @@ export const proposeAgentCluster = (body) => post("/api/owner/agent/propose", bo
 export const startAgentObjective = (proposal) => post("/api/owner/agent/objectives", proposal);
 export const listAgentObjectives = () => get("/api/owner/agent/objectives");
 export const getAgentObjective = (id) => get(`/api/owner/agent/objectives/${encodeURIComponent(id)}`);
+/** How complete each place of a run is (restaurant and menu), keyed by place id. */
+export const getAgentRunReview = (id) => get(`/api/owner/agent/objectives/${encodeURIComponent(id)}/review`);
 /** action: pause | resume | cancel */
 export const objectiveAgentAction = (id, action) => post(`/api/owner/agent/objectives/${encodeURIComponent(id)}/${action}`, {});
 export const prepareAgentPlace = (id) => post(`/api/owner/agent/places/${encodeURIComponent(id)}/prepare`, {});
