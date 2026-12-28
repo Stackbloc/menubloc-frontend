@@ -103,33 +103,67 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
       await load();
     });
   const verifyStyle = { ...button, background: canVerify ? OWNER_COLORS.accent : "transparent", color: canVerify ? "#fff" : OWNER_COLORS.muted };
-  // The same source buttons and verify, beside Send: the panel above is far up a long menu.
+  // Everything still needed to send, as one numbered list beside Send: the panel above is far up a long menu.
+  const uncertain = pack.unresolved.length;
+  const steps = [
+    {
+      done: unseen === 0,
+      title: pack.sources.length > 1 ? `Open all ${pack.sources.length} sources` : "Open the source",
+      body: (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {pack.sources.map((s, i) => (
+            <button
+              key={s.sha256}
+              type="button"
+              style={button}
+              disabled={busy}
+              onClick={async () => {
+                await openSource(s);
+                previewRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+              }}
+            >
+              {s.viewed ? "✓ " : "Open "}
+              {sourceLabel(s, i)}
+            </button>
+          ))}
+        </div>
+      ),
+    },
+    uncertain && {
+      done: unchecked === 0,
+      title: uncertain === 1 ? "Tick this line to show you checked it" : `Tick these ${uncertain} lines to show you checked them`,
+      body: pack.unresolved.map((d) => (
+        <label key={d.id} style={{ display: "block", fontSize: 13 }}>
+          <input type="checkbox" checked={Boolean(checked[d.id])} onChange={(e) => setChecked((c) => ({ ...c, [d.id]: e.target.checked }))} />{" "}
+          {d.name || "(no name)"} · {money(d.price)} <span style={small}>{d.reason}</span>
+        </label>
+      )),
+    },
+    {
+      done: false,
+      title: "Verify, then press Send below",
+      body: (
+        <div>
+          <button type="button" style={verifyStyle} disabled={!canVerify} onClick={verify}>
+            I checked the sources — verify
+          </button>
+        </div>
+      ),
+    },
+  ].filter(Boolean);
   const shortcut =
     shortcutSlot && !pack.verified && !failed
       ? createPortal(
-          <div style={{ display: "grid", gap: 6, marginTop: 16 }} data-testid="menubot-verify-shortcut">
-            <strong style={{ fontSize: 13 }}>Before you can send: open each source, then verify</strong>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {pack.sources.map((s, i) => (
-                <button
-                  key={s.sha256}
-                  type="button"
-                  style={button}
-                  disabled={busy}
-                  onClick={async () => {
-                    await openSource(s);
-                    previewRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
-                  }}
-                >
-                  {s.viewed ? "✓ " : "Open "}
-                  {sourceLabel(s, i)}
-                </button>
-              ))}
-              <button type="button" style={verifyStyle} disabled={!canVerify} onClick={verify}>
-                I checked the sources — verify
-              </button>
-            </div>
-            {unchecked ? <div style={small}>{unchecked} uncertain line(s) not ticked: tick them in the check panel above.</div> : null}
+          <div style={{ ...box, display: "grid", gap: 10, marginTop: 16 }} data-testid="menubot-verify-shortcut">
+            <strong style={{ fontSize: 14 }}>To send this menu</strong>
+            {steps.map((step, i) => (
+              <div key={step.title} style={{ display: "grid", gap: 6 }}>
+                <strong style={{ fontSize: 13 }}>
+                  {step.done ? "✓" : `${i + 1}.`} {step.title}
+                </strong>
+                {step.body}
+              </div>
+            ))}
             {message ? <div style={small}>{message}</div> : null}
           </div>,
           shortcutSlot

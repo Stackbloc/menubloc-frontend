@@ -101,8 +101,8 @@ describe("verify beside Send", () => {
     fireEvent.click(beside.getByRole("button", { name: "Open page-1.jpg" }));
     await screen.findByText("Pad Thai $14.00");
     expect(verify().disabled).toBe(true); // the uncertain line is still not ticked
-    expect(slot.textContent).toContain("1 uncertain line(s) not ticked");
-    fireEvent.click(screen.getByRole("checkbox", { name: /Mystery Plate/ }));
+    expect(slot.textContent).toContain("Tick this line to show you checked it");
+    fireEvent.click(beside.getByRole("checkbox", { name: /Mystery Plate/ })); // ticked here, no scrolling
     api.getKnowledgeBotVerification.mockResolvedValue(pack({ verified: true }));
     fireEvent.click(verify());
     await waitFor(() => expect(api.verifyKnowledgeBotJob).toHaveBeenCalledWith("j1", { fingerprint: "fp1", acknowledged: ["d1"] }));
