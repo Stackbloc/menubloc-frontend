@@ -46,3 +46,24 @@ describe("cluster restaurant links", () => {
     expect(readActiveRestaurant(1)?.id).toBe(2225);
   });
 });
+
+// 2026-12-28 (Andre): "not published status does not update - either sent to CK or published".
+describe("cluster menu status", () => {
+  it("says sent, stuck or waiting instead of only Not published", async () => {
+    const at = (id, name, extra) => ({ ...row, restaurant_id: id, name, ...extra });
+    api.getOwnerClusters.mockResolvedValue({ clusters: [{ id: 37, name: "Little Tokyo", visibility: "PUBLIC" }] });
+    api.getOwnerCluster.mockResolvedValue({ cluster: { id: 37, name: "Little Tokyo", visibility: "PUBLIC" }, summary: {}, restaurants: [
+      at(1, "A", { menu_status: "sent_to_ck" }),
+      at(2, "B", { menu_status: "send_failed", menu_job_id: "j2", menu_note: "CK cannot take it" }),
+      at(3, "C", { menu_status: "waiting_review", menu_job_id: "j3" }),
+      at(4, "D", { menu_status: "published", missing_menu: false }),
+    ] });
+    api.listAgentObjectives.mockResolvedValue({ objectives: [] });
+    render(<MemoryRouter initialEntries={["/owner/clusters/37"]}><Routes><Route path="/owner/clusters/:clusterId" element={<OwnerClusters />} /></Routes></MemoryRouter>);
+    expect(await screen.findByText("Sent to CK")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Send failed" }).getAttribute("href")).toBe("/owner/menubot?job=j2");
+    expect(screen.getByRole("link", { name: "Send failed" }).getAttribute("title")).toBe("CK cannot take it");
+    expect(screen.getByRole("link", { name: "Waiting for your review" }).getAttribute("href")).toBe("/owner/menubot?job=j3");
+    expect(screen.getByText("Published")).toBeTruthy();
+  });
+});

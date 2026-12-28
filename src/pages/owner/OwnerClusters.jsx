@@ -36,6 +36,16 @@ function stateWords(c) {
   return `${c.is_active ? "Active" : "Deactivated"} · ${c.consumer_visible ? "Visible to consumers" : "Not visible to consumers"}${privacy}`;
 }
 
+// Published, sent to CK, or where it is stuck. A server without menu_status keeps the old two words.
+function menuCell(r, bad) {
+  const job = r.menu_job_id ? `/owner/menubot?job=${encodeURIComponent(r.menu_job_id)}` : null;
+  if (r.menu_status === "sent_to_ck") return "Sent to CK";
+  if (r.menu_status === "send_failed" && job) return <Link to={job} title={r.menu_note || undefined} style={{ color: "#b91c1c", fontWeight: 700 }}>Send failed</Link>;
+  if (r.menu_status === "waiting_review" && job) return <Link to={job} style={linkStyle}>Waiting for your review</Link>;
+  if (r.menu_status === "ck_rejected") return bad("CK rejected");
+  return r.missing_menu ? bad("Not published") : "Published";
+}
+
 export default function OwnerClusters() {
   const { owner } = useOwner();
   const { clusterId } = useParams();
@@ -251,7 +261,7 @@ export default function OwnerClusters() {
                               <Link to={`/owner/restaurant-manager?restaurant=${encodeURIComponent(r.restaurant_id)}&section=menus`} style={linkStyle}>{r.name}</Link>{" "}
                               <span style={mutedStyle}>#{r.restaurant_id}</span>
                             </td>
-                            <td style={tdStyle}>{r.missing_menu ? bad("Not published") : "Published"}</td>
+                            <td style={tdStyle}>{menuCell(r, bad)}</td>
                             <td style={tdStyle}>{r.missing_hours ? bad("Missing") : "On file"}</td>
                             <td style={tdStyle}>{r.missing_address ? bad(`No ${r.address_gaps.join(", ")}`) : <span title={r.address}>On file</span>}</td>
                             <td style={tdStyle}>{r.consumer_visible ? "Visible" : <span style={mutedStyle}>{r.hidden_reason}</span>}</td>
