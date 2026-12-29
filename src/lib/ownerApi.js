@@ -1521,6 +1521,10 @@ export const listKnowledgeBotJobs = (params = {}) => {
   return get(`/api/owner/knowledge-bot/jobs${serialized ? `?${serialized}` : ""}`);
 };
 
+/** One row and one current draft per restaurant; with restaurantId, just that one. */
+export const getMenuWorkList = (restaurantId) =>
+  get(`/api/owner/knowledge-bot/menu-list${restaurantId ? `?restaurant_id=${encodeURIComponent(restaurantId)}` : ""}`);
+
 export const createKnowledgeBotJob = (body) => post("/api/owner/knowledge-bot/jobs", body);
 
 export const getKnowledgeBotJob = (jobId) =>

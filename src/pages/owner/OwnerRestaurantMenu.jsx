@@ -4,8 +4,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import OwnerLayout, { OWNER_COLORS } from "./OwnerLayout.jsx";
-import { useActiveRestaurant } from "./OwnerRestaurantContextHeader.jsx";
-import OwnerMenuRestaurantFinder from "./OwnerMenuRestaurantFinder.jsx";
+import OwnerMenuList from "./OwnerMenuList.jsx";
 import MenubotVerification from "./MenubotVerification.jsx";
 import MenuAddChoices from "./MenuAddChoices.jsx";
 import { MenuEditor } from "./OwnerKnowledgeBot.jsx";
@@ -19,6 +18,7 @@ import {
   getKnowledgeBotJob,
   getMenuConsoleRestaurant,
   getMenuConsoleRestaurantMenus,
+  getMenuWorkList,
   listKnowledgeBotJobs,
   saveKnowledgeBotMenuItems,
   updateKnowledgeBotJob,
@@ -36,25 +36,15 @@ const reason = (err) => err?.payload?.error || err?.message || "Something went w
 const itemsOf = (job) => job?.research_report?.menu_candidates || [];
 const isLive = (m) => m.status === "published" && m.item_count > 0 && m.is_public !== false && m.is_active !== false;
 
-/** What is waiting for this restaurant, from its Menubot jobs (newest first). */
-export function menuWaiting(jobs) {
-  const open = (jobs || []).filter((j) => j.status !== "cancelled");
-  const newest = open[0] || null;
-  const withMenu = open.find((j) => itemsOf(j).length || j.status === "applying" || j.apply_result?.held_for_ck);
-  if (!withMenu || withMenu.apply_result?.held_for_ck) return { job: null, sent: withMenu || null, emptyRead: !withMenu && Boolean(newest?.research_report?.quality) };
-  if (withMenu.status === "completed") return { job: null, sent: null, emptyRead: false };
-  return { job: withMenu, sent: null, emptyRead: false };
-}
-
 /** Jobs this screen does not handle: they keep their full Menubot page. */
 const needsMenubot = (job) =>
   Boolean(job?.preview_plan?.price_update || job?.research_report?.chain_store || job?.chain_id || (job?.target_type && job.target_type !== "restaurant"));
 
 export default function OwnerRestaurantMenu() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const active = useActiveRestaurant();
   const { owner } = useOwner();
-  const rid = Number(searchParams.get("restaurant")) || active?.id || null;
+  // Only the address names the restaurant: without one, this page is the list.
+  const rid = Number(searchParams.get("restaurant")) || null;
 
   const choose = (picked) => {
     const id = Number(picked?.restaurant_id || picked?.id);
@@ -64,8 +54,15 @@ export default function OwnerRestaurantMenu() {
   };
 
   return (
-    <OwnerLayout title="Restaurant menu">
-      {rid ? <Screen key={rid} rid={rid} /> : <OwnerMenuRestaurantFinder selectedRestaurant={null} onSelect={choose} onClear={() => {}} title="Which restaurant?" subtitle="Search by name, address, city or restaurant ID." />}
+    <OwnerLayout title={rid ? "Restaurant menu" : "Menu list"}>
+      {rid ? (
+        <>
+          <div style={{ marginBottom: 10 }}><Link to="/owner/restaurant-menu" style={muted}>← All menus</Link></div>
+          <Screen key={rid} rid={rid} />
+        </>
+      ) : (
+        <OwnerMenuList onSelect={choose} />
+      )}
     </OwnerLayout>
   );
 }
@@ -74,6 +71,7 @@ function Screen({ rid }) {
   const [restaurant, setRestaurant] = useState(null);
   const [menus, setMenus] = useState(null);
   const [jobs, setJobs] = useState([]);
+  const [entry, setEntry] = useState(null); // this restaurant's row on the menu list
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [files, setFiles] = useState([]);
@@ -81,11 +79,13 @@ function Screen({ rid }) {
   const [adding, setAdding] = useState(false);
 
   const load = useCallback(async () => {
-    const [profile, menuList, jobList] = await Promise.all([
+    const [profile, menuList, jobList, workList] = await Promise.all([
       getMenuConsoleRestaurant(rid),
       getMenuConsoleRestaurantMenus(rid),
-      listKnowledgeBotJobs({ restaurant_id: rid, limit: 20 }),
+      listKnowledgeBotJobs({ restaurant_id: rid, limit: 100 }),
+      getMenuWorkList(rid),
     ]);
+    setEntry(workList?.restaurants?.[0] || null);
     setRestaurant(profile?.restaurant || null);
     setMenus(menuList?.menus || []);
     setJobs(jobList?.jobs || []);
@@ -113,7 +113,11 @@ function Screen({ rid }) {
   const name = restaurant.restaurant_name || restaurant.name || `Restaurant ${rid}`;
   const live = menus.filter(isLive);
   const liveCount = live.reduce((n, m) => n + m.item_count, 0);
-  const { job, sent, emptyRead } = menuWaiting(jobs);
+  // The server picks the one current draft; this screen never chooses its own.
+  const draft = jobs.find((j) => String(j.id) === entry?.job_id) || null;
+  const job = ["ready", "needs_source", "send_failed", "sending"].includes(entry?.next) ? draft : null;
+  const sent = entry?.next === "with_ck";
+  const emptyRead = entry?.next === "no_menu" && Boolean(draft?.research_report?.quality);
 
   const ensureJob = async () => {
     if (job && !needsMenubot(job)) return job.id;

@@ -198,7 +198,7 @@ export default function OwnerLayout({ title, children, actions = null }) {
         // is /owner/restaurant-manager); Menus (2026-12-24: Add, Check new, Past) sits with them.
         items: [
           { to: "/owner/restaurant-management", label: "Restaurants", also: RESTAURANT_PAGES },
-          { to: "/owner/restaurant-menu", label: "Restaurant Menu" },
+          { to: "/owner/restaurant-menu", label: "Menu List" },
           { to: "/owner/menus", label: "Menus", also: MENU_PAGES },
           // MIMS v1 (plan 65, 2026-11-19): system-wide menu item catalog.
           { to: "/owner/menu-items", label: "Menu Items" },

@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const calls = [];
 let menus = [];
 let jobs = [];
+let list = [];
 let verdict = "PASS";
 let unresolved = [];
 const waiting = { id: "j1", status: "awaiting_confirmation", restaurant_id: 5, target_type: "restaurant", scope: {}, preview_plan: {},
@@ -15,6 +16,7 @@ const waiting = { id: "j1", status: "awaiting_confirmation", restaurant_id: 5, t
 vi.mock("../../../lib/ownerApi.js", () => ({
   getMenuConsoleRestaurant: vi.fn(async () => ({ restaurant: { id: 5, name: "Sample BBQ", city: "LA", state: "CA" } })),
   getMenuConsoleRestaurantMenus: vi.fn(async () => ({ menus })),
+  getMenuWorkList: vi.fn(async () => ({ restaurants: list })),
   listKnowledgeBotJobs: vi.fn(async () => ({ jobs })),
   getKnowledgeBotJob: vi.fn(async () => ({ job: waiting })),
   getKnowledgeBotVerification: vi.fn(async () => ({
@@ -37,10 +39,10 @@ vi.mock("../OwnerMenuRestaurantFinder.jsx", () => ({ default: () => <div>finder<
 vi.mock("../OwnerRestaurantContextHeader.jsx", () => ({ useActiveRestaurant: () => null }));
 vi.mock("../../../context/OwnerContext.jsx", () => ({ useOwner: () => ({ owner: null }) }));
 
-import OwnerRestaurantMenu, { menuWaiting } from "../OwnerRestaurantMenu.jsx";
+import OwnerRestaurantMenu from "../OwnerRestaurantMenu.jsx";
 
 const open = () => render(<MemoryRouter initialEntries={["/owner/restaurant-menu?restaurant=5"]}><OwnerRestaurantMenu /></MemoryRouter>);
-beforeEach(() => { calls.length = 0; menus = []; jobs = []; verdict = "PASS"; unresolved = []; });
+beforeEach(() => { calls.length = 0; menus = []; jobs = []; list = []; verdict = "PASS"; unresolved = []; });
 afterEach(cleanup);
 
 describe("Restaurant menu screen", () => {
@@ -64,6 +66,7 @@ describe("Restaurant menu screen", () => {
     URL.createObjectURL = () => "blob:x";
     URL.revokeObjectURL = () => {};
     jobs = [waiting];
+    list = [{ restaurant_id: 5, next: "ready", job_id: "j1" }];
     open();
     expect(await screen.findByText("A menu is waiting for you: 1 items")).toBeTruthy();
     const send = () => screen.getByRole("button", { name: "Send to CK" });
@@ -82,6 +85,7 @@ describe("Restaurant menu screen", () => {
     URL.revokeObjectURL = () => {};
     vi.spyOn(window, "open").mockImplementation(() => null);
     jobs = [waiting];
+    list = [{ restaurant_id: 5, next: "ready", job_id: "j1" }];
     unresolved = [{ id: "x", name: "Junk" }, { id: "y", name: "Scrambled combo", price: 19 }];
     open();
     fireEvent.click(await screen.findByRole("button", { name: "Open https://example.com/menu" }));
@@ -97,16 +101,26 @@ describe("Restaurant menu screen", () => {
 
   it("a badly read menu cannot be sent", async () => {
     jobs = [waiting];
+    list = [{ restaurant_id: 5, next: "ready", job_id: "j1" }];
     verdict = "FAIL";
     open();
     expect(await screen.findByText("This menu can't be sent: it was read too badly.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Send to CK" })).toBeNull();
   });
 
-  it("knows what is waiting and what was sent", () => {
-    expect(menuWaiting([{ status: "completed", apply_result: { held_for_ck: true } }]).sent).toBeTruthy();
-    expect(menuWaiting([{ status: "cancelled", research_report: waiting.research_report }]).job).toBeNull();
-    expect(menuWaiting([{ status: "awaiting_confirmation", research_report: { quality: {}, menu_candidates: [] } }]).emptyRead).toBe(true);
-    expect(menuWaiting([waiting]).job).toBe(waiting);
+  it("without a restaurant it is the menu list, one row each with the next step", async () => {
+    list = [
+      { restaurant_id: 5, name: "Sample BBQ", next: "ready", live: false, item_count: 3 },
+      { restaurant_id: 6, name: "Blurry Diner", next: "needs_source", live: false },
+      { restaurant_id: 7, name: "Done Cafe", next: null, live: true },
+    ];
+    render(<MemoryRouter initialEntries={["/owner/restaurant-menu"]}><OwnerRestaurantMenu /></MemoryRouter>);
+    const row = await screen.findByRole("link", { name: /Sample BBQ/ });
+    expect(row.getAttribute("href")).toBe("/owner/restaurant-menu?restaurant=5");
+    expect(screen.queryByText("Blurry Diner")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Needs a better source (1)" }));
+    expect(screen.getByRole("link", { name: /Blurry Diner/ }).textContent).toContain("Add photos or text");
+    fireEvent.change(screen.getByLabelText("Find in this list"), { target: { value: "done" } });
+    expect(screen.getByRole("link", { name: /Done Cafe/ }).textContent).toContain("View or edit");
   });
 });

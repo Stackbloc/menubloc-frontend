@@ -130,7 +130,7 @@ export function ownerScreen(pathname, search = "") {
     restaurantId = Number(params.get("restaurant"));
   } else if (row?.[0] === "/owner/restaurant-menu") {
     restaurantId = Number(params.get("restaurant")) || null;
-    follows = true;
+    if (!restaurantId) scope = "filter"; // the menu list
   } else if (row?.[0] === "/owner/deals") {
     restaurantId = Number(params.get("restaurant")) || null;
     follows = Boolean(restaurantId) || params.get("view") === "manage";
