@@ -38,7 +38,8 @@ function stateWords(c) {
 
 // Published, sent to CK, or where it is stuck. A server without menu_status keeps the old two words.
 function menuCell(r, bad) {
-  const job = r.menu_job_id ? `/owner/menubot?job=${encodeURIComponent(r.menu_job_id)}` : null;
+  // 2026-12-28 (Andre): menu links here open the one Restaurant Menu screen.
+  const job = r.menu_job_id ? `/owner/restaurant-menu?restaurant=${encodeURIComponent(r.restaurant_id)}` : null;
   if (r.menu_status === "sent_to_ck") return "Sent to CK";
   if (r.menu_status === "send_failed" && job) return <Link to={job} title={r.menu_note || undefined} style={{ color: "#b91c1c", fontWeight: 700 }}>Send failed</Link>;
   if (r.menu_status === "waiting_review" && job) return <Link to={job} style={linkStyle}>Waiting for your review</Link>;
@@ -268,9 +269,8 @@ export default function OwnerClusters() {
                             <td style={tdStyle}>
                               <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
                                 <Link to={`/owner/restaurant-manager?restaurant=${encodeURIComponent(r.restaurant_id)}&section=details`} style={linkStyle}>Manage</Link>
-                                {/* Menubot starts on the chosen restaurant (R-026): picking it here is that choice. */}
-                                <Link to={`/owner/restaurant-menu?restaurant=${encodeURIComponent(r.restaurant_id)}`} style={linkStyle}>Menu</Link>
-                                <Link to="/owner/menubot" style={linkStyle} onClick={() => setActiveRestaurant({ id: r.restaurant_id }, owner?.id)}>Get menu</Link>
+                                {/* The menu screen starts on the chosen restaurant (R-026): picking it here is that choice. */}
+                                <Link to={`/owner/restaurant-menu?restaurant=${encodeURIComponent(r.restaurant_id)}`} style={linkStyle} onClick={() => setActiveRestaurant({ id: r.restaurant_id }, owner?.id)}>Get menu</Link>
                                 <button type="button" style={linkStyle} disabled={busy} onClick={() => remove(r)}>Remove</button>
                               </div>
                             </td>

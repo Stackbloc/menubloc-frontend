@@ -29,7 +29,7 @@ describe("cluster restaurant links", () => {
       <MemoryRouter initialEntries={["/owner/clusters/37"]}>
         <Routes>
           <Route path="/owner/clusters/:clusterId" element={<OwnerClusters />} />
-          <Route path="/owner/menubot" element={<div>menubot page</div>} />
+          <Route path="/owner/restaurant-menu" element={<div>restaurant menu page</div>} />
         </Routes>
       </MemoryRouter>
     );
@@ -39,10 +39,10 @@ describe("cluster restaurant links", () => {
     expect((await screen.findByRole("link", { name: "Aloha Cafe" })).getAttribute("href")).toBe("/owner/restaurant-manager?restaurant=2225&section=menus");
   });
 
-  it("Get menu picks that restaurant and opens Menubot", async () => {
+  it("Get menu picks that restaurant and opens its Restaurant Menu screen", async () => {
     open();
     fireEvent.click(await screen.findByRole("link", { name: "Get menu" }));
-    expect(screen.getByText("menubot page")).toBeTruthy();
+    expect(screen.getByText("restaurant menu page")).toBeTruthy();
     expect(readActiveRestaurant(1)?.id).toBe(2225);
   });
 });
@@ -61,9 +61,9 @@ describe("cluster menu status", () => {
     api.listAgentObjectives.mockResolvedValue({ objectives: [] });
     render(<MemoryRouter initialEntries={["/owner/clusters/37"]}><Routes><Route path="/owner/clusters/:clusterId" element={<OwnerClusters />} /></Routes></MemoryRouter>);
     expect(await screen.findByText("Sent to CK")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Send failed" }).getAttribute("href")).toBe("/owner/menubot?job=j2");
+    expect(screen.getByRole("link", { name: "Send failed" }).getAttribute("href")).toBe("/owner/restaurant-menu?restaurant=2");
     expect(screen.getByRole("link", { name: "Send failed" }).getAttribute("title")).toBe("CK cannot take it");
-    expect(screen.getByRole("link", { name: "Waiting for your review" }).getAttribute("href")).toBe("/owner/menubot?job=j3");
+    expect(screen.getByRole("link", { name: "Waiting for your review" }).getAttribute("href")).toBe("/owner/restaurant-menu?restaurant=3");
     expect(screen.getByText("Published")).toBeTruthy();
   });
 });
