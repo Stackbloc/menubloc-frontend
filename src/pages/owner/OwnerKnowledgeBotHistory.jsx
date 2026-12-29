@@ -36,6 +36,7 @@ function JobRow({ job, selected, onSelect }) {
 
 export default function OwnerKnowledgeBotHistory() {
   const [searchParams] = useSearchParams();
+  const restaurantId = Number(searchParams.get("restaurant")) || null;
   const [jobs, setJobs] = useState([]);
   const [selected, setSelected] = useState(null);
   const [detail, setDetail] = useState(null);
@@ -43,10 +44,12 @@ export default function OwnerKnowledgeBotHistory() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    listKnowledgeBotJobs({ limit: 100 })
+    setDetail(null);
+    setSelected(null);
+    listKnowledgeBotJobs(restaurantId ? { limit: 100, restaurant_id: restaurantId } : { limit: 100 })
       .then((data) => setJobs(data.jobs || []))
       .catch(() => setError("Could not load Menubot history."));
-  }, []);
+  }, [restaurantId]);
 
   useEffect(() => {
     const jobId = searchParams.get("job");
@@ -102,9 +105,13 @@ export default function OwnerKnowledgeBotHistory() {
       ) : null}
 
       <PageCard style={{ padding: "20px 22px", marginBottom: 16 }}>
-        <SectionTitle title="Previous ingestion jobs" subtitle="Status, administrator, record counts, conflicts, and errors." />
+        <SectionTitle
+          title={restaurantId ? `Menu history for ${jobs[0]?.target_name || `restaurant #${restaurantId}`}` : "Previous ingestion jobs"}
+          subtitle={restaurantId ? "Each time a menu was read for this restaurant. Records counts what was added to Menuply." : "Status, administrator, record counts, conflicts, and errors."}
+          action={restaurantId ? <Link to="/owner/menubot/history" style={{ fontSize: 13, fontWeight: 700, color: OWNER_COLORS.accent }}>Show all restaurants</Link> : null}
+        />
         {!jobs.length ? (
-          <EmptyState>No Menubot jobs yet.</EmptyState>
+          <EmptyState>{restaurantId ? "No menu has been read for this restaurant yet." : "No Menubot jobs yet."}</EmptyState>
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse" }}>

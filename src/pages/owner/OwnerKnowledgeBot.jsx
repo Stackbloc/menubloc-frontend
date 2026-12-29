@@ -1,5 +1,6 @@
 import { useActiveRestaurant } from "./OwnerRestaurantContextHeader.jsx";
-import { asRestaurant, setRecordRestaurant, setUnsavedChanges } from "../../lib/ownerRestaurantContext.js";
+import { asRestaurant, clearActiveRestaurant, setActiveRestaurant, setRecordRestaurant, setUnsavedChanges } from "../../lib/ownerRestaurantContext.js";
+import { useOwner } from "../../context/OwnerContext.jsx";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import OwnerLayout, { OWNER_COLORS, PageCard } from "./OwnerLayout.jsx";
@@ -101,7 +102,7 @@ const secondaryButtonStyle = {
 
 const smallButtonStyle = { ...secondaryButtonStyle, padding: "4px 10px", fontSize: 12 };
 
-function StepNav({ current, jobId }) {
+function StepNav({ current, jobId, restaurantId }) {
   const currentIndex = STEPS.findIndex((s) => s.id === current);
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 20, alignItems: "center" }}>
@@ -127,10 +128,11 @@ function StepNav({ current, jobId }) {
       })}
       {jobId ? (
         <Link
-          to={`/owner/menubot/history?job=${jobId}`}
+          // 2026-12-28 (Andre): "expected to see the particular restaurant's menu history, not a history of menuply operations".
+          to={restaurantId ? `/owner/menubot/history?restaurant=${restaurantId}` : `/owner/menubot/history?job=${jobId}`}
           style={{ marginLeft: "auto", fontSize: 12, color: OWNER_COLORS.accent, fontWeight: 700 }}
         >
-          View in History →
+          {restaurantId ? "This restaurant’s history →" : "View in History →"}
         </Link>
       ) : null}
     </div>
@@ -234,7 +236,7 @@ function MenuPreview({ items }) {
 
 // Review step → Edit: fix names, prices, descriptions and sections, remove junk rows, add missing dishes.
 // Nothing is published until Publish; Save only replaces Menubot's parsed list.
-function MenuEditor({ items, saving, onSave, onCancel }) {
+export function MenuEditor({ items, saving, onSave, onCancel }) {
   const [rows, setRows] = useState(() => items.map((item, i) => ({ ...item, _key: `r${i}`, price: item.price == null ? "" : String(item.price) })));
   const [nextKey, setNextKey] = useState(items.length);
   const fieldStyle = { ...inputStyle, padding: "6px 8px", fontSize: 13 };
@@ -404,12 +406,16 @@ export default function OwnerKnowledgeBot() {
   const [editingMenu, setEditingMenu] = useState(false);
   // R-025: set by the verification panel; the server refuses an unverified publish either way.
   const [verification, setVerification] = useState({ required: false, verified: false });
+  const [verifySlot, setVerifySlot] = useState(null); // beside Send
+  const [failedRead, setFailedRead] = useState(null); // why this read cannot be sent
+  const [sendCheck, setSendCheck] = useState(null); // set once the sources are opened: Send records the check
   const [clusters, setClusters] = useState([]);
   const [lookup, setLookup] = useState(null);
   const [files, setFiles] = useState([]);
   // Copied from an ordering page Menubot can't fetch (Toast and other bot-checked sites).
   const [pastedMenuText, setPastedMenuText] = useState("");
   const [uploadProgress, setUploadProgress] = useState("");
+  const [uploadCount, setUploadCount] = useState(null); // { done, total } while files are being read
   const [form, setForm] = useState(EMPTY_FORM);
   // Until the admin ticks/unticks "Update prices", notes like "update prices" decide it.
   const [updateModeTouched, setUpdateModeTouched] = useState(false);
@@ -588,6 +594,7 @@ export default function OwnerKnowledgeBot() {
             try {
               await uploadKnowledgeBotEvidence(id, fd);
               saved.add(file);
+              setUploadCount({ done: saved.size, total });
               setUploadProgress(`Reading files… ${saved.size} of ${total} done. Each photo takes about half a minute.`);
             } catch (err) {
               failure = failure || err;
@@ -596,6 +603,7 @@ export default function OwnerKnowledgeBot() {
         };
         if (total) {
           setUploadProgress(`Reading files… 0 of ${total} done. Each photo takes about half a minute.`);
+          setUploadCount({ done: 0, total });
           await Promise.all(Array.from({ length: Math.min(PARALLEL_UPLOADS, total) }, worker));
           setFiles((prev) => prev.filter((f) => !saved.has(f)));
           if (failure) {
@@ -606,6 +614,7 @@ export default function OwnerKnowledgeBot() {
           }
         }
         if (pastedMenuText.trim()) {
+          setUploadCount(null);
           setUploadProgress("Reading the pasted menu text…");
           const fd = new FormData();
           fd.append("menu_text", pastedMenuText);
@@ -614,6 +623,7 @@ export default function OwnerKnowledgeBot() {
         }
       } finally {
         setUploadProgress("");
+        setUploadCount(null);
       }
       await findKnowledgeBotMenu(id);
       await refresh(id);
@@ -647,6 +657,7 @@ export default function OwnerKnowledgeBot() {
   async function handlePublish() {
     await run("publish", async () => {
       try {
+        if (sendCheck && !verification.verified) await sendCheck.confirm();
         // Save where the dishes go before Menubot starts (the server follows the job's scope).
         if (addChoicesActive) {
           const saved = await updateKnowledgeBotJob(jobId, {
@@ -725,7 +736,7 @@ export default function OwnerKnowledgeBot() {
       (effectiveAddMode === "replace" && addChoices.replace_confirmed !== true));
   // Publishing a chain's existing menu to a store extracts nothing, so there is nothing to verify.
   const needsVerification = Boolean(row) && !published && !applying && row.status !== "cancelled" && !(chainStore && !pricePlan) && Boolean(research.quality);
-  const awaitingVerification = needsVerification && verification.required && !verification.verified;
+  const awaitingVerification = needsVerification && verification.required && !verification.verified && !sendCheck;
   const publishBlocked =
     applying ||
     (pricePlan ? !priceChangeCount && !newDishCount : !items.length && !isFranchise) ||
@@ -773,6 +784,17 @@ export default function OwnerKnowledgeBot() {
       setLookup(null);
     }
   }, [active?.id, active?.full, jobId]);
+  // "Open in Menubot" on ScoutBot is a pick of that job's restaurant, so the header follows it
+  // (2026-12-28: Far Bar's job opened under the Fixins header). A place with no restaurant yet clears it.
+  const { owner } = useOwner();
+  const followedJobRef = useRef(null);
+  useEffect(() => {
+    if (!fromAgent || !row?.id || row.id !== resumeJobId || followedJobRef.current === row.id) return;
+    followedJobRef.current = row.id;
+    if (row.restaurant_id) setActiveRestaurant({ id: row.restaurant_id }, owner?.id);
+    else clearActiveRestaurant();
+  }, [fromAgent, row?.id, row?.restaurant_id, resumeJobId, owner?.id]);
+  const agentRunId = row?.scope?.agent?.objective_id;
   useEffect(() => {
     setRecordRestaurant(row?.restaurant_id);
     return () => setRecordRestaurant(null);
@@ -790,11 +812,11 @@ export default function OwnerKnowledgeBot() {
       <MenusTabs active="add" />
       <PageCard style={{ padding: "22px 24px" }}>
         {fromAgent ? (
-          <Link to="/owner/bots/agent" style={{ ...smallButtonStyle, display: "inline-block", textDecoration: "none", color: "inherit", marginBottom: 12 }}>
-            ← Back to Agent
+          <Link to={agentRunId ? `/owner/bots/agent?run=${agentRunId}` : "/owner/bots/agent"} style={{ ...smallButtonStyle, display: "inline-block", textDecoration: "none", color: "inherit", marginBottom: 12 }}>
+            ← Back to ScoutBot
           </Link>
         ) : null}
-        <StepNav current={step} jobId={jobId} />
+        <StepNav current={step} jobId={jobId} restaurantId={job?.job?.restaurant_id || null} />
 
         {error ? <Notice tone="error">{error}</Notice> : null}
 
@@ -988,7 +1010,16 @@ export default function OwnerKnowledgeBot() {
             ) : null}
 
             {busy === "find" ? (
-              <Notice>{uploadProgress || "Finding and reading the menu… websites and photos can take up to a minute."}</Notice>
+              <Notice>
+                {uploadProgress || "Finding and reading the menu… websites and photos can take up to a minute."}
+                {/* Files read are counted; the search itself has no measurable steps, so its bar only shows activity. */}
+                <progress
+                  data-testid="menubot-progress"
+                  aria-label="Menu reading progress"
+                  style={{ display: "block", width: "100%", marginTop: 8, accentColor: OWNER_COLORS.accent }}
+                  {...(uploadCount ? { value: uploadCount.done, max: uploadCount.total } : {})}
+                />
+              </Notice>
             ) : null}
 
             <div style={{ marginTop: 20, display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -1004,6 +1035,21 @@ export default function OwnerKnowledgeBot() {
 
         {step === "review" ? (
           <div>
+            {failedRead && !published && !editingMenu ? (
+              <div data-testid="menubot-cannot-send">
+                <Notice tone="error">
+                  <strong style={{ fontSize: 15 }}>This menu can’t be sent to CK: it was read too badly.</strong> ({failedRead})
+                  <ol style={{ margin: "8px 0", paddingLeft: 20 }}>
+                    <li>Take clear photos or screenshots of the menu, one page or one column in each.</li>
+                    <li>Press the button below, delete the old link, and add the photos (or paste the menu text).</li>
+                    <li>Press <strong>Find menu</strong>. When it reads cleanly, Send turns up here.</li>
+                  </ol>
+                  <button type="button" disabled={Boolean(busy)} onClick={() => setStep("sources")} style={primaryButtonStyle()}>
+                    Add a clearer menu
+                  </button>
+                </Notice>
+              </div>
+            ) : null}
             {published ? (
               (applyResult.errors || []).length ? (
                 <Notice tone="warn">
@@ -1154,7 +1200,10 @@ export default function OwnerKnowledgeBot() {
             {pricePlan ? (
               <PriceChanges plan={pricePlan} />
             ) : editingMenu ? (
-              <MenuEditor items={items} saving={busy === "save-menu"} onSave={handleSaveMenu} onCancel={() => setEditingMenu(false)} />
+              <>
+                {needsVerification ? <MenubotVerification jobId={jobId} canEdit={false} sourceOnly /> : null}
+                <MenuEditor items={items} saving={busy === "save-menu"} onSave={handleSaveMenu} onCancel={() => setEditingMenu(false)} />
+              </>
             ) : items.length ? (
               <MenuPreview items={items} />
             ) : chainStore ? null : (
@@ -1189,6 +1238,9 @@ export default function OwnerKnowledgeBot() {
                 revision={row.updated_at}
                 canEdit={canEditMenu}
                 onStatus={setVerification}
+                shortcutSlot={published ? null : verifySlot}
+                onFailed={setFailedRead}
+                onReady={setSendCheck}
                 onEdit={() => setEditingMenu(true)}
                 onAddSources={() => setStep("sources")}
                 onReadAgain={() => run("find", async () => {
@@ -1198,16 +1250,17 @@ export default function OwnerKnowledgeBot() {
                 onRejected={() => run("reject", async () => refresh(jobId))}
               />
             ) : null}
+            <div ref={setVerifySlot} />
             <div style={{ marginTop: 20, display: "flex", gap: 10, flexWrap: "wrap" }}>
               {published ? (
                 <button type="button" onClick={startOver} style={primaryButtonStyle()}>
                   Add another menu
                 </button>
-              ) : (
+              ) : failedRead ? null : (
                 <button
                   type="button"
                   disabled={Boolean(busy) || publishBlocked || editingMenu || awaitingVerification}
-                  title={editingMenu ? "Save or cancel your changes first" : awaitingVerification ? "Verify this menu against its sources first" : undefined}
+                  title={editingMenu ? "Save or cancel your changes first" : awaitingVerification ? "Open the source first (step 1 above)" : undefined}
                   onClick={handlePublish}
                   style={primaryButtonStyle({ busy: Boolean(busy), disabled: publishBlocked || editingMenu || awaitingVerification })}
                 >

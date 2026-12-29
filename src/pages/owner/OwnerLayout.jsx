@@ -75,8 +75,8 @@ const NAV_SECTIONS_STATIC = [
     items: [
       { to: "/owner", label: "Dashboard", end: true },
       { to: "/owner/analytics", label: "Analytics" },
-      { to: "/owner/platform-menus", label: "Menus" },
-      { to: "/owner/platform-menu-items", label: "Menu Items" },
+      { to: "/owner/clusters", label: "Clusters" },
+      { to: "/owner/platform-menu-items", label: "Menu Item Manager" },
       { to: "/owner/platform-deals", label: "Deals" },
       { to: "/owner/diners", label: "Diner accounts" },
       { to: "/owner/connects-live", label: "Connects Live" },
@@ -115,16 +115,33 @@ const NAV_SECTIONS_STATIC = [
 ];
 
 // Everyday pages stay in view; the rest of Platform sits under "More". No page is removed.
-const EVERYDAY = ["/owner", "/owner/analytics", "/owner/platform-menus", "/owner/platform-menu-items", "/owner/platform-deals", "/owner/diners", "/owner/reports", "/owner/feedback"];
+const EVERYDAY = ["/owner", "/owner/analytics", "/owner/clusters", "/owner/platform-menu-items", "/owner/platform-deals", "/owner/diners", "/owner/reports", "/owner/feedback"];
 const PLATFORM = {
   ...NAV_SECTIONS_STATIC[0],
   items: NAV_SECTIONS_STATIC[0].items.filter((item) => EVERYDAY.includes(item.to)),
   moreItems: NAV_SECTIONS_STATIC[0].items.filter((item) => !EVERYDAY.includes(item.to)),
 };
 
+// 2026-12-27 (Andre): Food Intelligence is platform-wide, so it folds inside Platform.
+const FOOD_INTELLIGENCE = [
+    { to: "/owner/food-intelligence", label: "Overview", end: true },
+    { to: "/owner/food-intelligence/food_ontology", label: "Food Ontology" },
+    { to: "/owner/food-intelligence/mks", label: "MKS" },
+    // Phase 2 (Andre 2026-11-07): mealtime codes on MKS food types; ranking preview only (Stage A).
+    { to: "/owner/food-intelligence/mealtime", label: "Mealtimes", end: true },
+    { to: "/owner/food-intelligence/mealtime/preview", label: "Mealtime preview" },
+    // Plan 48 Phase 2 (Andre 2026-11-16): filter rows + Check a dish (read-only).
+    { to: "/owner/food-intelligence/filters", label: "Filters" },
+    { to: "/owner/food-intelligence/drafts", label: "Draft revisions" },
+    { to: "/owner/food-intelligence/versions", label: "Published versions" },
+    { to: "/owner/food-intelligence/history", label: "Change history" },
+    { to: "/owner/food-intelligence/checks", label: "Checks & recovery" },
+];
+PLATFORM.folds = [{ label: "Food Intelligence", items: FOOD_INTELLIGENCE }];
+
 const RESTAURANT_PAGES = ["/owner/restaurant-manager"];
-// Add a menu (Menubot), checking and past menus are all "Menus".
-const MENU_PAGES = ["/owner/menubot", "/owner/held-menus", "/owner/menu-verification"];
+// Checking and past menus are all "Menus"; MenuBot itself is listed under Market Acquisition.
+const MENU_PAGES = ["/owner/held-menus", "/owner/menu-verification"];
 
 export default function OwnerLayout({ title, children, actions = null }) {
   const { t } = useLanguage();
@@ -176,12 +193,12 @@ export default function OwnerLayout({ title, children, actions = null }) {
       PLATFORM,
       {
         id: "restaurant-manager",
-        label: "Restaurant Manager",
+        label: "Restaurant Management",
         // 2026-12-27 (Andre): one door for a restaurant. Restaurants lists and opens them (the restaurant page
         // is /owner/restaurant-manager); Menus (2026-12-24: Add, Check new, Past) sits with them.
         items: [
           { to: "/owner/restaurant-management", label: "Restaurants", also: RESTAURANT_PAGES },
-          { to: "/owner/clusters", label: "Clusters" },
+          { to: "/owner/restaurant-menu", label: "Menu List" },
           { to: "/owner/menus", label: "Menus", also: MENU_PAGES },
           // MIMS v1 (plan 65, 2026-11-19): system-wide menu item catalog.
           { to: "/owner/menu-items", label: "Menu Items" },
@@ -190,21 +207,20 @@ export default function OwnerLayout({ title, children, actions = null }) {
       },
       {
         id: "bots",
-        label: "Bots",
-        // One link; every bot is listed on the Bots page.
-        single: { to: "/owner/bots", label: "Bots" },
+        label: "Market Acquisition",
+        // 2026-12-27 (Andre): the bots, listed here in his order.
         items: [
-          { to: "/owner/bots", label: "All bots", end: true },
+          { to: "/owner/bots/health-dept-bot", label: "Rest Acquisition" },
+          { to: "/owner/bots/agent", label: "ScoutBot" },
           { to: "/owner/menubot", label: "Menubot" },
+          { to: "/owner/bots/franchise-bot", label: "Franchise Bot" },
+          { to: "/owner/bots/hours-bot", label: "Hours Bot" },
+          { to: "/owner/bots/location-bot", label: "Location Bot" },
           { to: "/owner/photo-bot", label: "Photo Bot" },
           { to: "/owner/bots/nutribot", label: "Nutribot" },
-          { to: "/owner/bots/hours-bot", label: "Hours Bot" },
           { to: "/owner/bots/address-bot", label: "Address Bot" },
           { to: "/owner/bots/seo-bot", label: "SEO Bot" },
-          { to: "/owner/bots/franchise-bot", label: "Franchise Bot" },
-          { to: "/owner/bots/location-bot", label: "Location Bot" },
-          { to: "/owner/bots/health-dept-bot", label: "HealthDeptBot" },
-          { to: "/owner/bots/agent", label: "ScoutBot" },
+          { to: "/owner/bots/cluster-check", label: "Cluster Check" },
         ],
       },
       {
@@ -217,26 +233,6 @@ export default function OwnerLayout({ title, children, actions = null }) {
           { to: "/owner/agent-000", label: "Agent 000" },
           { to: "/owner/knowledge", label: "Knowledge Library" },
           { to: "/owner/training-lab", label: "Training Lab" },
-        ],
-      },
-      {
-        id: "food-intelligence",
-        collapsible: true,
-        label: "Food Intelligence",
-        // Phase 1 (Andre 2026-11-07): versioned Food Ontology (MKS v2 keys) + MKS food types.
-        items: [
-          { to: "/owner/food-intelligence", label: "Overview", end: true },
-          { to: "/owner/food-intelligence/food_ontology", label: "Food Ontology" },
-          { to: "/owner/food-intelligence/mks", label: "MKS" },
-          // Phase 2 (Andre 2026-11-07): mealtime codes on MKS food types; ranking preview only (Stage A).
-          { to: "/owner/food-intelligence/mealtime", label: "Mealtimes", end: true },
-          { to: "/owner/food-intelligence/mealtime/preview", label: "Mealtime preview" },
-          // Plan 48 Phase 2 (Andre 2026-11-16): filter rows + Check a dish (read-only).
-          { to: "/owner/food-intelligence/filters", label: "Filters" },
-          { to: "/owner/food-intelligence/drafts", label: "Draft revisions" },
-          { to: "/owner/food-intelligence/versions", label: "Published versions" },
-          { to: "/owner/food-intelligence/history", label: "Change history" },
-          { to: "/owner/food-intelligence/checks", label: "Checks & recovery" },
         ],
       },
       { ...NAV_SECTIONS_STATIC[1], collapsible: true },

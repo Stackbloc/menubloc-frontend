@@ -1079,6 +1079,8 @@ export const proposeAgentCluster = (body) => post("/api/owner/agent/propose", bo
 export const startAgentObjective = (proposal) => post("/api/owner/agent/objectives", proposal);
 export const listAgentObjectives = () => get("/api/owner/agent/objectives");
 export const getAgentObjective = (id) => get(`/api/owner/agent/objectives/${encodeURIComponent(id)}`);
+/** How complete each place of a run is (restaurant and menu), keyed by place id. */
+export const getAgentRunReview = (id) => get(`/api/owner/agent/objectives/${encodeURIComponent(id)}/review`);
 /** action: pause | resume | cancel */
 export const objectiveAgentAction = (id, action) => post(`/api/owner/agent/objectives/${encodeURIComponent(id)}/${action}`, {});
 export const prepareAgentPlace = (id) => post(`/api/owner/agent/places/${encodeURIComponent(id)}/prepare`, {});
@@ -1513,9 +1515,15 @@ export const listKnowledgeBotJobs = (params = {}) => {
   const qs = new URLSearchParams();
   if (params.limit != null) qs.set("limit", String(params.limit));
   if (params.offset != null) qs.set("offset", String(params.offset));
+  if (params.restaurant_id != null) qs.set("restaurant_id", String(params.restaurant_id));
+  if (params.status) qs.set("status", params.status);
   const serialized = qs.toString();
   return get(`/api/owner/knowledge-bot/jobs${serialized ? `?${serialized}` : ""}`);
 };
+
+/** One row and one current draft per restaurant; with restaurantId, just that one. */
+export const getMenuWorkList = (restaurantId) =>
+  get(`/api/owner/knowledge-bot/menu-list${restaurantId ? `?restaurant_id=${encodeURIComponent(restaurantId)}` : ""}`);
 
 export const createKnowledgeBotJob = (body) => post("/api/owner/knowledge-bot/jobs", body);
 

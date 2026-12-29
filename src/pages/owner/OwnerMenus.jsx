@@ -31,30 +31,29 @@ const linkStyle = { color: "#1f7a3d", fontWeight: 700 };
 const day = (v) => (v ? new Date(v).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
 const keyOf = (m) => `${m.src}:${m.id}`;
 
-export default function OwnerMenus({ platform = false }) {
+export default function OwnerMenus() {
   const active = useActiveRestaurant();
-  const base = platform ? "/owner/platform-menus" : "/owner/menus";
   const [params, setParams] = useSearchParams();
   const view = params.get("tab") === "log" ? "log" : "waiting";
   const editing = view === "log" ? params.get("edit") : null;
   const [message, setMessage] = useState("");
 
-  if (!platform && params.get("scope") === "all") {
-    return <Navigate to={`/owner/platform-menus${view === "log" ? "?tab=log" : ""}`} replace />;
+  // Only the picked restaurant is listed here; there is no all-restaurant menus page (2026-12-27, Andre).
+  if (params.get("scope") === "all") {
+    return <Navigate to={`/owner/menus${view === "log" ? "?tab=log" : ""}`} replace />;
   }
 
   return (
     <OwnerLayout title="Menus">
-      <MenusTabs active={view} platform={platform} />
+      <MenusTabs active={view} />
       {message ? <p role="status">{message}</p> : null}
-      {!platform && !active && !editing ? null : editing ? (
+      {!active && !editing ? null : editing ? (
         <EditMenu
-          base={base}
           key={editing}
           target={editing}
           onSent={(said) => { setMessage(said); setParams({}); }}
         />
-      ) : view === "log" ? <MenuLog platform={platform} base={base} /> : <Waiting platform={platform} onSaid={setMessage} />}
+      ) : view === "log" ? <MenuLog /> : <Waiting onSaid={setMessage} />}
     </OwnerLayout>
   );
 }
@@ -71,10 +70,10 @@ function useMenus(view) {
   return { menus, error, setError, load };
 }
 
-function Waiting({ platform, onSaid }) {
+function Waiting({ onSaid }) {
   const { menus, error, setError, load } = useMenus("waiting");
   const lines = useHeldLineUploads();
-  const { only } = useFilterRestaurant(platform);
+  const { only } = useFilterRestaurant();
   const mine = (id) => !only || Number(id) === Number(only.id);
   const shown = (menus || []).filter((m) => mine(m.restaurant?.id));
   const shownLines = (lines.uploads || []).filter((u) => mine(u.restaurant_id));
@@ -173,9 +172,9 @@ function Waiting({ platform, onSaid }) {
   );
 }
 
-function MenuLog({ platform, base }) {
+function MenuLog() {
   const { menus: all, error } = useMenus("log");
-  const { only } = useFilterRestaurant(platform);
+  const { only } = useFilterRestaurant();
   const menus = all && only ? all.filter((m) => Number(m.restaurant?.id) === Number(only.id)) : all;
   return (
     <>
@@ -202,7 +201,7 @@ function MenuLog({ platform, base }) {
                   <td style={cell}>{m.reason}</td>
                   <td style={cell}>
                     {m.can_edit
-                      ? <Link to={`${base}?tab=log&edit=${encodeURIComponent(keyOf(m))}`} style={linkStyle}>Edit</Link>
+                      ? <Link to={`/owner/menus?tab=log&edit=${encodeURIComponent(keyOf(m))}`} style={linkStyle}>Edit</Link>
                       : <span style={{ fontSize: 12, opacity: 0.7 }}>{m.edit_blocker || ""}</span>}
                   </td>
                 </tr>
@@ -215,7 +214,7 @@ function MenuLog({ platform, base }) {
   );
 }
 
-function EditMenu({ base, target, onSent }) {
+function EditMenu({ target, onSent }) {
   const at = target.indexOf(":");
   const src = target.slice(0, at);
   const id = target.slice(at + 1);
@@ -248,7 +247,7 @@ function EditMenu({ base, target, onSent }) {
 
   return (
     <>
-      <p><Link to={`${base}?tab=log`} style={linkStyle}>← Back to the log</Link></p>
+      <p><Link to="/owner/menus?tab=log" style={linkStyle}>← Back to the log</Link></p>
       {error ? <p role="alert" style={{ color: "#b42318" }}>{error}</p> : null}
       {menu ? (
         <PageCard style={{ padding: 18 }}>

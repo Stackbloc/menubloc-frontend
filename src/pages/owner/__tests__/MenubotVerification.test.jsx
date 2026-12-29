@@ -1,6 +1,6 @@
 // R-025: verification needs every source opened and every uncertain line ticked.
 import React from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MenubotVerification from "../MenubotVerification.jsx";
 import * as api from "../../../lib/ownerApi.js";
@@ -62,6 +62,14 @@ describe("MenubotVerification", () => {
     expect(verifyButton().disabled).toBe(true);
   });
 
+  it("while correcting lines, shows the sources only, with no verify or reject", async () => {
+    render(<MenubotVerification jobId="j1" canEdit={false} sourceOnly />);
+    fireEvent.click(await screen.findByRole("button", { name: /page-1\.jpg/ }));
+    await screen.findByText("Pad Thai $14.00");
+    expect(screen.queryByRole("button", { name: /verify|Correct lines|Reject/i })).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
   it("opening the editor does not verify", async () => {
     const p = props();
     render(<MenubotVerification {...p} />);
@@ -78,5 +86,31 @@ describe("MenubotVerification", () => {
     const { container } = render(<MenubotVerification {...p} />);
     await waitFor(() => expect(p.onStatus).toHaveBeenCalledWith({ required: false, verified: false }));
     expect(container.textContent).toBe("");
+  });
+});
+
+// 2026-12-28 (Andre): "why is it so difficult to send the menu to CK?" — the same steps, beside Send.
+describe("verify beside Send", () => {
+  it("has no verify button there: Send records the check once every source is opened and line ticked", async () => {
+    const slot = document.body.appendChild(document.createElement("div"));
+    const onReady = vi.fn();
+    render(<MenubotVerification {...props()} shortcutSlot={slot} onReady={onReady} />);
+    await screen.findByText("Pad Thai");
+    const beside = within(slot);
+    expect(screen.queryByRole("button", { name: /verify/i })).toBeNull();
+    const opened = vi.spyOn(window, "open").mockImplementation(() => null);
+    fireEvent.click(beside.getByRole("button", { name: "Open page-1.jpg" }));
+    await screen.findByText("Pad Thai $14.00");
+    expect(onReady).not.toHaveBeenCalled(); // the uncertain line is still not ticked
+    expect(slot.textContent).toContain("Tick this line to show you checked it");
+    fireEvent.click(beside.getByRole("checkbox", { name: /Mystery Plate/ })); // ticked here, no scrolling
+    api.getKnowledgeBotVerification.mockResolvedValue(pack({ verified: true }));
+    await waitFor(() => expect(onReady).toHaveBeenLastCalledWith({ confirm: expect.any(Function) }));
+    expect(api.verifyKnowledgeBotJob).not.toHaveBeenCalled(); // nothing is recorded until Send
+    await onReady.mock.calls.at(-1)[0].confirm();
+    await waitFor(() => expect(api.verifyKnowledgeBotJob).toHaveBeenCalledWith("j1", { fingerprint: "fp1", acknowledged: ["d1"] }));
+    await waitFor(() => expect(slot.textContent).toBe("")); // verified: nothing left to do beside Send
+    slot.remove();
+    opened.mockRestore();
   });
 });

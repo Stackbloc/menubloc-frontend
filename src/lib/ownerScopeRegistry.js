@@ -19,6 +19,7 @@ export const OWNER_ROUTE_SCOPES = [
   ["/owner/platform-menus", "global"],
   ["/owner/platform-menu-items", "global"],
   ["/owner/menu-cleanup", "page", 1],
+  ["/owner/restaurant-menu", "restaurant", 1],
   ["/owner/menubot", "record", 2],
   ["/owner/menubot/history", "filter", 2],
   ["/owner/menubot/cluster", "global", 2],
@@ -124,6 +125,12 @@ export function ownerScreen(pathname, search = "") {
       restaurantId = Number(params.get("restaurant")) || null;
       follows = params.get("create") !== "1";
     }
+  } else if (row?.[0] === "/owner/menubot/history" && Number(params.get("restaurant"))) {
+    scope = "restaurant";
+    restaurantId = Number(params.get("restaurant"));
+  } else if (row?.[0] === "/owner/restaurant-menu") {
+    restaurantId = Number(params.get("restaurant")) || null;
+    if (!restaurantId) scope = "filter"; // the menu list
   } else if (row?.[0] === "/owner/deals") {
     restaurantId = Number(params.get("restaurant")) || null;
     follows = Boolean(restaurantId) || params.get("view") === "manage";
@@ -136,10 +143,12 @@ export function ownerScreen(pathname, search = "") {
 
 // The sidebar's Platform group (2026-12-27, Andre): system-wide pages, which show no one restaurant.
 const PLATFORM_PAGES = [
-  "/owner/analytics", "/owner/platform-menus", "/owner/platform-menu-items", "/owner/platform-deals", "/owner/diners",
+  "/owner/analytics", "/owner/platform-menu-items", "/owner/platform-deals", "/owner/diners",
   "/owner/connects-live", "/owner/videos", "/owner/phms", "/owner/health", "/owner/errors", "/owner/feedback",
-  "/owner/reports", "/owner/public-circles", "/owner/deployments", "/owner/intelligence", "/owner/venues", "/owner/ads",
+  "/owner/clusters", "/owner/food-intelligence", "/owner/reports", "/owner/public-circles", "/owner/deployments", "/owner/intelligence", "/owner/venues", "/owner/ads",
 ];
+// Also no one restaurant: these two bots only deal with restaurants Menuply does not have yet (2026-12-27, Andre).
+PLATFORM_PAGES.push("/owner/bots/health-dept-bot", "/owner/bots/agent");
 export function isPlatformPage(pathname) {
   return pathname === "/owner" || PLATFORM_PAGES.some((base) => pathname === base || pathname.startsWith(`${base}/`));
 }

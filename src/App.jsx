@@ -211,6 +211,7 @@ import OwnerPhmsRouter from "./pages/owner/phms/OwnerPhmsRouter.jsx";
 import OwnerDeploymentOperations from "./pages/owner/OwnerDeploymentOperations.jsx";
 import OwnerHelpCenter from "./pages/owner/OwnerHelpCenter.jsx";
 import OwnerKnowledgeBot from "./pages/owner/OwnerKnowledgeBot.jsx";
+import OwnerRestaurantMenu from "./pages/owner/OwnerRestaurantMenu.jsx";
 import OwnerKnowledgeBotHistory from "./pages/owner/OwnerKnowledgeBotHistory.jsx";
 import OwnerPhotoBot from "./pages/owner/OwnerPhotoBot.jsx";
 import OwnerMenubotClusterRun from "./pages/owner/OwnerMenubotClusterRun.jsx";
@@ -1259,7 +1260,7 @@ function AppShell({ easyMenu, crmHost, venuesHost }) {
         <Route path="/owner/public-circles" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerPublicCircles /></OwnerRoute>} />
         <Route path="/owner/reports" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerContentReports /></OwnerRoute>} />
         <Route path="/owner/menus" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerMenus /></OwnerRoute>} />
-        <Route path="/owner/platform-menus" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerMenus platform /></OwnerRoute>} />
+        <Route path="/owner/platform-menus" element={crmHost ? <HostRouteRedirect to="/crm" /> : <Navigate to="/owner/menus" replace />} />
         <Route path="/owner/held-menus" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerHeldMenus /></OwnerRoute>} />
         <Route path="/owner/menu-verification" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerMenuVerification /></OwnerRoute>} />
         <Route path="/owner/menu-designs" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerMenuDesigns /></OwnerRoute>} />
@@ -1269,6 +1270,7 @@ function AppShell({ easyMenu, crmHost, venuesHost }) {
         <Route path="/owner/help" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerHelpCenter /></OwnerRoute>} />
         <Route path="/owner/menubot/history" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerKnowledgeBotHistory /></OwnerRoute>} />
         <Route path="/owner/menubot/cluster" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerMenubotClusterRun /></OwnerRoute>} />
+        <Route path="/owner/restaurant-menu" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerRestaurantMenu /></OwnerRoute>} />
         <Route path="/owner/menubot" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerKnowledgeBot /></OwnerRoute>} />
         <Route path="/owner/photo-bot" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerPhotoBot /></OwnerRoute>} />
         <Route path="/owner/bots" element={crmHost ? <HostRouteRedirect to="/crm" /> : <OwnerRoute><OwnerBots /></OwnerRoute>} />

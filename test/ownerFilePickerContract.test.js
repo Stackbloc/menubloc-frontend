@@ -139,6 +139,7 @@ const MENU_UPLOAD_SCREENS = {
   "src/pages/owner/OwnerMenuCreateWorkspace.jsx": /<SelectedFileList\b/,
   "src/pages/owner/OwnerMenuEditorPage.jsx": /<OwnerFilePicker\b/,
   "src/pages/owner/OwnerKnowledgeBot.jsx": /<OwnerFilePicker\b/, // Menubot
+  "src/pages/owner/OwnerRestaurantMenu.jsx": /<OwnerFilePicker\b/, // Restaurant menu screen (2026-12-28)
 };
 
 const MENU_UPLOAD_CALL =

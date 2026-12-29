@@ -45,7 +45,7 @@ const ON_DEMAND_BOTS = [
   },
   {
     key: "health_dept_bot",
-    name: "HealthDeptBot",
+    name: "Rest Acquisition",
     path: "/owner/bots/health-dept-bot",
     blurb: "Loads health inspection data.",
   },

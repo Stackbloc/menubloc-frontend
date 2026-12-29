@@ -1,6 +1,7 @@
 // R-025: verify an extraction against its original sources before it can be published.
 // Saving a list never verifies it; verification is the button here and the server enforces it.
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { OWNER_COLORS } from "./OwnerLayout.jsx";
 import {
   fetchKnowledgeBotSource,
@@ -24,7 +25,7 @@ const small = { fontSize: 12, color: OWNER_COLORS.muted };
 const money = (v) => (v == null || v === "" ? "no price" : `$${Number(v).toFixed(2)}`);
 const sourceLabel = (s, i) => s.file_name || s.url || `Source ${i + 1}`;
 
-export default function MenubotVerification({ jobId, revision, canEdit, onStatus, onEdit, onAddSources, onReadAgain, onRejected }) {
+export default function MenubotVerification({ jobId, revision, canEdit, onStatus, onEdit, onAddSources, onReadAgain, onRejected, sourceOnly = false, shortcutSlot = null, onReady, onFailed, compact = false }) {
   const [pack, setPack] = useState(null);
   const [message, setMessage] = useState("");
   const [unavailable, setUnavailable] = useState(false);
@@ -35,6 +36,7 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
   const [busy, setBusy] = useState(false);
   const [reread, setReread] = useState(false);
   const hrefRef = useRef(null);
+  const previewRef = useRef(null);
 
   const load = useCallback(async () => {
     try {
@@ -86,6 +88,31 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
       setPack((p) => ({ ...p, sources: p.sources.map((s) => (s.sha256 === source.sha256 ? { ...s, viewed: true } : s)) }));
     });
 
+  // 2026-12-28 (Andre): "simplify this so it is clear how to send". Beside Send there is no verify button: once every
+  // source is opened and every uncertain line ticked, Send itself records the check (onReady hands it the call).
+  const readyToSend = Boolean(
+    shortcutSlot && pack && !pack.verified && pack.quality.verdict !== "FAIL" && pack.sources.length > 0 &&
+      pack.sources.every((s) => s.viewed) && (compact || pack.unresolved.every((d) => checked[d.id]))
+  );
+  useEffect(() => {
+    if (!readyToSend) return undefined;
+    onReady?.({
+      confirm: async () => {
+        await verifyKnowledgeBotJob(jobId, { fingerprint: pack.fingerprint, acknowledged: compact ? pack.unresolved.map((d) => d.id) : Object.keys(checked).filter((k) => checked[k]) });
+        await load();
+      },
+    });
+    return () => onReady?.(null);
+  }, [readyToSend, pack, checked, compact, jobId, load, onReady]);
+
+  // 2026-12-28 (Andre, Korean Bbq House): "still not clear how to move this menu to CK". A failed read cannot be sent,
+  // so the page says that and what to do, instead of a greyed-out button under a list of tick boxes.
+  const failedRead = pack?.quality?.verdict === "FAIL";
+  useEffect(() => {
+    onFailed?.(failedRead ? pack.quality.reasons?.join(" · ") || "The read was too poor" : null);
+    return () => onFailed?.(null);
+  }, [failedRead, pack, onFailed]);
+
   if (unavailable) return null;
   if (!pack) return message ? <div style={{ ...box, fontSize: 13 }}>{message}</div> : <div style={small}>Loading verification…</div>;
 
@@ -95,11 +122,160 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
   const lines = onlyOpen && open ? pack.lines.filter((l) => l.source_ref?.sha256 === open.sha256) : pack.lines;
   const canVerify = !failed && !busy && pack.sources.length > 0 && unseen === 0 && unchecked === 0;
 
+  const verify = () =>
+    act(async () => {
+      await verifyKnowledgeBotJob(jobId, { fingerprint: pack.fingerprint, acknowledged: Object.keys(checked).filter((k) => checked[k]) });
+      await load();
+    });
+  const verifyStyle = { ...button, background: canVerify ? OWNER_COLORS.accent : "transparent", color: canVerify ? "#fff" : OWNER_COLORS.muted };
+  // Everything still needed to send, as one numbered list beside Send: the panel above is far up a long menu.
+  const uncertain = pack.unresolved.length;
+  const steps = [
+    {
+      done: unseen === 0,
+      title: pack.sources.length > 1 ? `Open all ${pack.sources.length} sources` : "Open the source",
+      body: (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {pack.sources.map((s, i) => (
+            <button
+              key={s.sha256}
+              type="button"
+              style={button}
+              disabled={busy}
+              onClick={async () => {
+                // A web page opens in its own tab, so you stay here by Send. Opened before the await, or it is blocked.
+                const live = /^https?:\/\//i.test(s.url || "");
+                if (live) window.open(s.url, "_blank", "noopener,noreferrer");
+                await openSource(s);
+                if (!live) previewRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+              }}
+            >
+              {s.viewed ? "✓ " : "Open "}
+              {sourceLabel(s, i)}
+            </button>
+          ))}
+        </div>
+      ),
+    },
+    uncertain && {
+      done: unchecked === 0,
+      title: uncertain === 1 ? "Tick this line to show you checked it" : `Tick these ${uncertain} lines to show you checked them`,
+      body: pack.unresolved.map((d) => (
+        <label key={d.id} style={{ display: "block", fontSize: 13 }}>
+          <input type="checkbox" checked={Boolean(checked[d.id])} onChange={(e) => setChecked((c) => ({ ...c, [d.id]: e.target.checked }))} />{" "}
+          {d.name || "(no name)"} · {money(d.price)} <span style={small}>{d.reason}</span>
+        </label>
+      )),
+    },
+    {
+      done: false,
+      title: "Press Send",
+      body: <div style={small}>Pressing Send confirms you checked this menu against {pack.sources.length > 1 ? "its sources" : "its source"}.</div>,
+    },
+  ].filter((step) => step && !(compact && step.title === "Press Send"));
+  // 2026-12-28 (Andre, Oomasa): "checking boxes for NO REASON?!" On the Restaurant menu screen there are none: the
+  // lines being left out are listed, and pressing Send is the OK for them.
+  if (compact && uncertain) {
+    const at = steps.findIndex((s) => s.title.startsWith("Tick"));
+    steps[at] = {
+      done: false,
+      title: uncertain === 1 ? "1 line will be left out" : `${uncertain} lines will be left out`,
+      body: (
+        <div style={{ fontSize: 13 }}>
+          <div style={small}>To keep one, fix its price or name under Modify items before you send.</div>
+          <details>
+            <summary>See {uncertain === 1 ? "the line" : "the lines"}</summary>
+            {pack.unresolved.map((d) => (
+              <div key={d.id}>{d.name || "(no name)"} · {money(d.price)}</div>
+            ))}
+          </details>
+        </div>
+      ),
+    };
+  }
+  const notes = compact ? steps.slice(1) : steps;
+  const shortcut =
+    shortcutSlot && !pack.verified && !failed
+      ? createPortal(
+          compact ? (
+            <div style={{ display: "grid", gap: 8 }} data-testid="menubot-verify-shortcut">
+              {unseen ? <strong style={{ fontSize: 14 }}>Open the menu source above, then send.</strong> : null}
+              {notes.map((step) => (
+                <div key={step.title} style={{ display: "grid", gap: 4 }}>
+                  <strong style={{ fontSize: 13 }}>{step.title}</strong>
+                  {step.body}
+                </div>
+              ))}
+              {message ? <div style={small}>{message}</div> : null}
+            </div>
+          ) : (
+          <div style={{ ...box, display: "grid", gap: 10, marginTop: 16 }} data-testid="menubot-verify-shortcut">
+            <strong style={{ fontSize: 14 }}>To send this menu</strong>
+            {steps.map((step, i) => (
+              <div key={step.title} style={{ display: "grid", gap: 6 }}>
+                <strong style={{ fontSize: 13 }}>
+                  {step.done ? "✓" : `${i + 1}.`} {step.title}
+                </strong>
+                {step.body}
+              </div>
+            ))}
+            {message ? <div style={small}>{message}</div> : null}
+          </div>
+          ),
+          shortcutSlot
+        )
+      : null;
+
+  const preview = (
+        <div ref={previewRef} style={{ ...box, minHeight: compact ? 0 : 200, maxHeight: 520, overflow: "auto" }}>
+          {!open ? <div style={small}>Click a source button above to see the original here.</div> : null}
+          {open && pack.sources.find((x) => x.sha256 === open.sha256)?.url ? (
+            <a href={pack.sources.find((x) => x.sha256 === open.sha256).url} target="_blank" rel="noreferrer" style={{ display: "block", fontSize: 13, marginBottom: 8 }}>
+              Open the live page in a new tab
+            </a>
+          ) : null}
+          {open && open.type.startsWith("image/") ? <img src={open.href} alt="Original menu source" style={{ maxWidth: "100%" }} /> : null}
+          {/* The site's security policy does not allow framed files, so a PDF opens in its own tab. */}
+          {open && open.type === "application/pdf" ? (
+            <a href={open.href} target="_blank" rel="noreferrer">
+              Open the PDF in a new tab
+            </a>
+          ) : null}
+          {open && open.text != null ? <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, margin: 0 }}>{open.text}</pre> : null}
+          {open && open.text == null && !open.type.startsWith("image/") && open.type !== "application/pdf" ? (
+            <a href={open.href} download>
+              Download the source
+            </a>
+          ) : null}
+        </div>
+  );
+  if (compact) {
+    return (
+      <div style={{ ...box, display: "grid", gap: 10, background: "#fff" }} data-testid="menubot-verification">
+        {shortcut}
+        <strong>Menu source</strong>
+        {steps[0].body}
+        <div>
+          <button type="button" style={button} disabled={busy} onClick={onAddSources}>
+            Paste or add a source
+          </button>
+        </div>
+        {open ? preview : null}
+        {message ? <div style={{ fontSize: 13 }}>{message}</div> : null}
+      </div>
+    );
+  }
+
   return (
     <div style={{ ...box, display: "grid", gap: 12 }} data-testid="menubot-verification">
+      {shortcut}
       <div>
-        <strong>{pack.verified ? "Verified" : failed ? "Failed quality check: cannot be published" : "Check this menu against its sources"}</strong>
-        {pack.quality.reasons?.length ? <div style={small}>{pack.quality.reasons.join(" · ")}</div> : null}
+        <strong>
+          {sourceOnly
+            ? "Original source: open it and correct the lines below against it"
+            : pack.verified ? "Verified" : failed ? "Failed quality check: cannot be published" : "Check this menu against its sources"}
+        </strong>
+        {!sourceOnly && pack.quality.reasons?.length ? <div style={small}>{pack.quality.reasons.join(" · ")}</div> : null}
       </div>
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -130,22 +306,8 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
       </div>
 
       <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
-        <div style={{ ...box, minHeight: 200, maxHeight: 520, overflow: "auto" }}>
-          {!open ? <div style={small}>Open a source to see the original.</div> : null}
-          {open && open.type.startsWith("image/") ? <img src={open.href} alt="Original menu source" style={{ maxWidth: "100%" }} /> : null}
-          {/* The site's security policy does not allow framed files, so a PDF opens in its own tab. */}
-          {open && open.type === "application/pdf" ? (
-            <a href={open.href} target="_blank" rel="noreferrer">
-              Open the PDF in a new tab
-            </a>
-          ) : null}
-          {open && open.text != null ? <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, margin: 0 }}>{open.text}</pre> : null}
-          {open && open.text == null && !open.type.startsWith("image/") && open.type !== "application/pdf" ? (
-            <a href={open.href} download>
-              Download the source
-            </a>
-          ) : null}
-        </div>
+        {preview}
+        {sourceOnly ? null : (
         <div style={{ ...box, maxHeight: 520, overflow: "auto", fontSize: 13 }}>
           <label style={{ ...small, display: "block", marginBottom: 6 }}>
             <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> Only lines from the open source
@@ -161,9 +323,13 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
           ))}
           {!lines.length ? <div style={small}>No lines.</div> : null}
         </div>
+        )}
       </div>
 
-      {pack.unresolved.length ? (
+      {sourceOnly ? null : (
+      <>
+
+      {pack.unresolved.length && !failed ? (
         <div>
           <strong style={{ fontSize: 13 }}>Missing or uncertain ({pack.unresolved.length}) — these are not published</strong>
           {pack.unresolved.map((d) => (
@@ -194,19 +360,11 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
       ) : null}
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-        <button
-          type="button"
-          style={{ ...button, background: canVerify ? OWNER_COLORS.accent : "transparent", color: canVerify ? "#fff" : OWNER_COLORS.muted }}
-          disabled={!canVerify || pack.verified}
-          onClick={() =>
-            act(async () => {
-              await verifyKnowledgeBotJob(jobId, { fingerprint: pack.fingerprint, acknowledged: Object.keys(checked).filter((k) => checked[k]) });
-              await load();
-            })
-          }
-        >
-          {pack.verified ? "Verified" : "I checked it against the sources — verify"}
-        </button>
+        {shortcutSlot && (failed || !pack.verified) ? null : (
+          <button type="button" style={verifyStyle} disabled={!canVerify || pack.verified} onClick={verify}>
+            {pack.verified ? "Verified" : "I checked it against the sources — verify"}
+          </button>
+        )}
         {canEdit && !pack.locked ? (
           <button type="button" style={button} disabled={busy} onClick={onEdit}>
             Correct lines
@@ -231,7 +389,7 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
           </button>
         ) : null}
       </div>
-      {!pack.verified && !failed ? (
+      {!shortcutSlot && !pack.verified && !failed ? (
         <div style={small}>
           {unseen ? `${unseen} source(s) not opened. ` : ""}
           {unchecked ? `${unchecked} uncertain line(s) not ticked. ` : ""}
@@ -263,6 +421,8 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
         </button>
       </div>
       {message ? <div style={{ fontSize: 13 }}>{message}</div> : null}
+      </>
+      )}
     </div>
   );
 }

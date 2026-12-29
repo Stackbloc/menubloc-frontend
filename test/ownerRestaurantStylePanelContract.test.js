@@ -11,10 +11,10 @@ import { describe, it } from "node:test";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 describe("owner restaurant manager nav + profile manager", () => {
-  it("left nav has Restaurant Manager with one search-first Restaurants entry (2026-10-20)", () => {
+  it("left nav has Restaurant Management with one search-first Restaurants entry (2026-10-20)", () => {
     const layout = readFileSync(join(root, "src/pages/owner/OwnerLayout.jsx"), "utf8");
     assert.match(layout, /id:\s*"restaurant-manager"/);
-    assert.match(layout, /label:\s*"Restaurant Manager"/);
+    assert.match(layout, /label:\s*"Restaurant Management"/);
     const section = layout.match(/id:\s*"restaurant-manager"[\s\S]*?id:\s*"bots"/)?.[0] || "";
     assert.match(section, /to:\s*"\/owner\/restaurant-management"/);
     assert.match(layout, /const RESTAURANT_PAGES = \["\/owner\/restaurant-manager"\]/);

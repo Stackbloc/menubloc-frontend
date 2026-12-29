@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import OwnerLayout, { EmptyState, OWNER_COLORS, PageCard, SectionTitle } from "./OwnerLayout.jsx";
 import {
   Pill,
@@ -16,6 +16,7 @@ import {
 import {
   createAgentPlaceProfile,
   getAgentObjective,
+  getAgentRunReview,
   getOwnerRestaurantCuisines,
   listAgentClusters,
   listAgentPublished,
@@ -73,6 +74,15 @@ const RUN_ROW_ACTIONS = [
 
 const smallButton = { ...secondaryButtonStyle, padding: "5px 12px", fontSize: 13 };
 
+// 2026-12-27 (Andre): a map or county run is about newly discovered restaurants, so places already on
+// Menuply aren't listed. A cluster run is about that cluster's own restaurants, so it lists them.
+function alreadyOnMenuply(p) {
+  if (p.status === "ready" || p.status === "duplicate") return true;
+  if (p.profile_created) return false;
+  if (p.status === "approved") return !p.menubot_job_id; // linked to an existing restaurant
+  return Boolean(p.matched_restaurant_id);
+}
+
 // Places still waiting or being read; duplicates and non-restaurants don't count toward the total.
 const PLACE_PENDING = new Set(["discovered", "researching"]);
 const PLACE_UNCOUNTED = new Set(["duplicate", "not_restaurant"]);
@@ -105,8 +115,54 @@ function RunSummary({ report }) {
   if (!report) return <span style={mutedStyle}>—</span>;
   return (
     <span style={mutedStyle}>
-      {report.unique_places ?? 0} places · {report.menus_drafted_for_review ?? 0} drafts · {report.needs_info ?? 0} need info
+      {report.unique_places ?? 0} places · {report.menus_published ?? 0} published · {report.menus_drafted_for_review ?? 0} drafts ·{" "}
+      {report.needs_info ?? 0} need info{report.profiles_created ? ` · ${report.profiles_created} profiles without a menu` : ""}
     </span>
+  );
+}
+
+// [key, label, test on a place's review]
+const REVIEW_FILTERS = [
+  ["", "Places", () => true],
+  ["menu", "No published menu", (r) => r.missing_menu],
+  ["hours", "No hours", (r) => r.missing_hours],
+  ["address", "Incomplete address", (r) => r.missing_address],
+  ["lines", "Menu lines held back", (r) => r.lines_to_check > 0],
+  ["new", "Not on Menuply yet", (r) => !r.on_menuply],
+  ["complete", "Complete", (r) => r.complete],
+];
+
+/** One place: what is missing from its restaurant and menu, and where to fix it. */
+function Completeness({ review, place }) {
+  if (!review) return <span style={mutedStyle}>—</span>;
+  const gaps = review.on_menuply
+    ? [
+        review.missing_menu && "No published menu",
+        review.missing_hours && "No hours",
+        review.missing_address && `No ${review.address_gaps.join(", ")}`,
+      ].filter(Boolean)
+    : ["Not on Menuply yet"];
+  const link = { fontSize: 12, fontWeight: 700, color: OWNER_COLORS.accent };
+  return (
+    <div style={{ display: "grid", gap: 4, justifyItems: "start", fontSize: 13 }}>
+      {review.complete ? <Pill tone="green">Complete</Pill> : gaps.map((g) => <span key={g} style={{ color: "#9f3a22" }}>{g}</span>)}
+      {review.lines_to_check ? (
+        <details>
+          <summary style={{ cursor: "pointer", color: "#9f3a22" }}>{review.lines_to_check} of {review.lines_read} menu lines held back</summary>
+          {review.examples.map((line, i) => (
+            <div key={i} style={{ ...mutedStyle, fontSize: 12 }}>
+              {line.name || "(no name)"}{line.price == null ? "" : ` · $${line.price}`}: {line.issues.join(", ")}
+            </div>
+          ))}
+          {review.lines_to_check > review.examples.length ? <div style={{ ...mutedStyle, fontSize: 12 }}>and {review.lines_to_check - review.examples.length} more</div> : null}
+        </details>
+      ) : review.lines_read ? <span style={mutedStyle}>{review.lines_read} menu lines read</span> : null}
+      {review.lines_without_price ? <span style={{ ...mutedStyle, fontSize: 12 }}>{review.lines_without_price} with no price (these can still publish)</span> : null}
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        {review.restaurant_id ? <Link to={`/owner/restaurant-manager?restaurant=${review.restaurant_id}&section=details`} style={link}>Manage restaurant</Link> : null}
+        {review.menubot_job_id && place.status !== "review" ? <Link to={`/owner/menubot?job=${review.menubot_job_id}&from=agent`} style={link}>Open menu</Link> : null}
+      </div>
+    </div>
   );
 }
 
@@ -129,7 +185,9 @@ function WhereStep({ onStarted }) {
   const [clusters, setClusters] = useState(null);
   const [cuisines, setCuisines] = useState([]);
   const [cuisine, setCuisine] = useState("");
-  const [clusterId, setClusterId] = useState("");
+  // The cluster dashboard links here with ?cluster=<id>.
+  const [searchParams] = useSearchParams();
+  const [clusterId, setClusterId] = useState(() => searchParams.get("cluster") || "");
   const [place, setPlace] = useState("");
   const [radius, setRadius] = useState(804);
   const [otherOpen, setOtherOpen] = useState(false);
@@ -697,6 +755,21 @@ function RunDetail({ objectiveId, onListChanged }) {
     setPollKey((k) => k + 1);
   }, []);
 
+  const [checks, setChecks] = useState(null);
+  const [filter, setFilter] = useState("");
+  // Read again only when a place changes, not on every poll.
+  const signature = (data?.places || []).map((p) => `${p.id}:${p.status}:${p.menubot_job_id || ""}:${p.matched_restaurant_id || ""}`).join("|");
+  useEffect(() => {
+    if (!signature) return undefined;
+    let alive = true;
+    getAgentRunReview(objectiveId)
+      .then((out) => { if (alive) setChecks(out.places || {}); })
+      .catch((err) => { if (alive) setError(err?.message || "Couldn't check completeness"); });
+    return () => {
+      alive = false;
+    };
+  }, [objectiveId, signature, pollKey]);
+
   async function publishAll() {
     const drafts = review.length;
     const profiles = places.filter((p) => p.can_create_profile).length;
@@ -740,9 +813,12 @@ function RunDetail({ objectiveId, onListChanged }) {
   if (!data) return error ? <div style={errorStyle}>{error}</div> : <div style={mutedStyle}>Loading…</div>;
   const o = data.objective;
   const live = o.status === "running" || o.status === "queued";
-  const places = data.places || [];
+  const places = (data.places || []).filter((p) => o.params?.cluster_id || !alreadyOnMenuply(p));
   const review = places.filter((p) => p.status === "review");
   const profileable = places.filter((p) => p.can_create_profile).length;
+  const counted = places.filter((p) => !PLACE_UNCOUNTED.has(p.status));
+  const matches = (key) => REVIEW_FILTERS.find(([k]) => k === key)[2];
+  const shown = filter && checks ? counted.filter((p) => checks[p.id] && matches(filter)(checks[p.id])) : places;
 
   return (
     <PageCard style={{ padding: 20 }}>
@@ -797,7 +873,29 @@ function RunDetail({ objectiveId, onListChanged }) {
           {review.length} draft{review.length === 1 ? "" : "s"} waiting for you. Send each to Menubot to check the preview, then Publish, or use Publish all.
         </div>
       ) : null}
-      {places.length ? (
+      {o.params?.cluster_id ? (
+        <div style={{ marginBottom: 10 }}>
+          <Link to={`/owner/clusters/${o.params.cluster_id}`}>Open the cluster dashboard</Link>
+        </div>
+      ) : null}
+      {checks && counted.length ? (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }} role="group" aria-label="Completeness">
+          {REVIEW_FILTERS.map(([key, label, test]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={filter === key}
+              onClick={() => setFilter(filter === key ? "" : key)}
+              style={{ minWidth: 110, padding: "8px 12px", borderRadius: 12, border: `1px solid ${filter === key ? OWNER_COLORS.accent : OWNER_COLORS.line}`, background: "#fff", textAlign: "left", cursor: "pointer" }}
+            >
+              <div style={{ fontSize: 20, fontWeight: 800, color: OWNER_COLORS.ink }}>{counted.filter((p) => checks[p.id] && test(checks[p.id])).length}</div>
+              <div style={mutedStyle}>{label}</div>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {places.length && !shown.length ? <div style={mutedStyle}>No places match.</div> : null}
+      {shown.length ? (
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
@@ -805,11 +903,12 @@ function RunDetail({ objectiveId, onListChanged }) {
                 <th style={thStyle}>Place</th>
                 <th style={thStyle}>Status</th>
                 <th style={thStyle}>What happened</th>
+                <th style={thStyle}>Completeness</th>
                 <th style={thStyle}></th>
               </tr>
             </thead>
             <tbody>
-              {places.map((p) => (
+              {shown.map((p) => (
                 <tr key={p.id}>
                   <td style={tdStyle}>
                     <div style={{ fontWeight: 700 }}>{p.name}</div>
@@ -824,13 +923,14 @@ function RunDetail({ objectiveId, onListChanged }) {
                     {p.notes || ""}
                     {p.menu_check && !p.menu_check.ok ? <div style={{ color: "#b42318", marginTop: 4 }}>Not a menu? {menuCheckWhy(p.menu_check)}</div> : null}
                   </td>
+                  <td style={tdStyle}><Completeness review={checks?.[p.id]} place={p} /></td>
                   <td style={tdStyle}><PlaceActions place={p} onChanged={changed} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      ) : (
+      ) : places.length ? null : (
         <div style={mutedStyle}>{live ? "Looking for places…" : "No places found."}</div>
       )}
     </PageCard>
@@ -1011,7 +1111,17 @@ function PublishedMenus({ refreshKey, onChanged }) {
 
 export default function OwnerAgent() {
   const [runs, setRuns] = useState(null);
-  const [selected, setSelected] = useState(null);
+  // The open run is in the address, so Back from Menubot returns to it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selected = Number(searchParams.get("run")) || null;
+  const setSelected = useCallback(
+    (id) => setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set("run", String(id));
+      return next;
+    }, { replace: true }),
+    [setSearchParams]
+  );
   const [error, setError] = useState("");
 
   const loadRuns = useCallback(async () => {

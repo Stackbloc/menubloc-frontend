@@ -5,11 +5,14 @@ import {
   addOwnerClusterRestaurant,
   getOwnerCluster,
   getOwnerClusters,
+  listAgentObjectives,
   removeOwnerClusterRestaurant,
   searchOwnerClusterRestaurants,
   setOwnerClusterState,
 } from "../../lib/ownerApi.js";
 import { orderClusterTree } from "./ownerClusterTree.js";
+import { setActiveRestaurant } from "../../lib/ownerRestaurantContext.js";
+import { useOwner } from "../../context/OwnerContext.jsx";
 
 /**
  * Owner → Clusters: every cluster, and for one cluster how ready its restaurants are.
@@ -33,7 +36,19 @@ function stateWords(c) {
   return `${c.is_active ? "Active" : "Deactivated"} · ${c.consumer_visible ? "Visible to consumers" : "Not visible to consumers"}${privacy}`;
 }
 
+// Published, sent to CK, or where it is stuck. A server without menu_status keeps the old two words.
+function menuCell(r, bad) {
+  // 2026-12-28 (Andre): menu links here open the one Restaurant Menu screen.
+  const job = r.menu_job_id ? `/owner/restaurant-menu?restaurant=${encodeURIComponent(r.restaurant_id)}` : null;
+  if (r.menu_status === "sent_to_ck") return "Sent to CK";
+  if (r.menu_status === "send_failed" && job) return <Link to={job} title={r.menu_note || undefined} style={{ color: "#b91c1c", fontWeight: 700 }}>Send failed</Link>;
+  if (r.menu_status === "waiting_review" && job) return <Link to={job} style={linkStyle}>Waiting for your review</Link>;
+  if (r.menu_status === "ck_rejected") return bad("CK rejected");
+  return r.missing_menu ? bad("Not published") : "Published";
+}
+
 export default function OwnerClusters() {
+  const { owner } = useOwner();
   const { clusterId } = useParams();
   const [clusters, setClusters] = useState(null);
   const [view, setView] = useState(null);
@@ -43,6 +58,13 @@ export default function OwnerClusters() {
   const [found, setFound] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [runs, setRuns] = useState([]);
+
+  // Newest first; a failure only hides the "last run" link.
+  useEffect(() => {
+    if (!clusterId) return;
+    listAgentObjectives().then((r) => setRuns(r.objectives || [])).catch(() => setRuns([]));
+  }, [clusterId]);
 
   const loadList = useCallback(
     () => getOwnerClusters().then((r) => setClusters(r.clusters)).catch((e) => setError(e?.message || "Could not load clusters")),
@@ -121,6 +143,7 @@ export default function OwnerClusters() {
   const parent = cluster?.parent_cluster_id ? (clusters || []).find((c) => c.id === cluster.parent_cluster_id) : null;
   const branches = cluster ? (clusters || []).filter((c) => c.parent_cluster_id === cluster.id) : [];
   const rows = (view?.restaurants || []).filter((r) => !filter || r[filter]);
+  const lastRun = cluster ? runs.find((r) => r.params?.cluster_id === cluster.id) : null;
 
   const buttons = (c) => (
     <>
@@ -186,6 +209,10 @@ export default function OwnerClusters() {
                     Branches: {branches.map((b) => <Link key={b.id} to={`/owner/clusters/${b.id}`} style={{ ...linkStyle, marginRight: 10 }}>{b.name}</Link>)}
                   </div>
                 ) : null}
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 14, marginTop: 8 }}>
+                  <Link to={`/owner/bots/agent?cluster=${cluster.id}`} style={linkStyle}>Find menus with ScoutBot</Link>
+                  {lastRun ? <Link to={`/owner/bots/agent?run=${lastRun.id}`} style={linkStyle}>Review the last ScoutBot run</Link> : null}
+                </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 12 }}>
                   {COUNTS.map(([key, label, flag]) => (
                     <button key={key} type="button" aria-pressed={filter === flag} onClick={() => setFilter(filter === flag ? "" : flag)} style={{ ...tileStyle, borderColor: filter === flag ? OWNER_COLORS.accent : OWNER_COLORS.line }}>
@@ -231,14 +258,19 @@ export default function OwnerClusters() {
                       <tbody>
                         {rows.map((r) => (
                           <tr key={r.restaurant_id}>
-                            <td style={tdStyle}>{r.name} <span style={mutedStyle}>#{r.restaurant_id}</span></td>
-                            <td style={tdStyle}>{r.missing_menu ? bad("Not published") : "Published"}</td>
+                            <td style={tdStyle}>
+                              <Link to={`/owner/restaurant-manager?restaurant=${encodeURIComponent(r.restaurant_id)}&section=menus`} style={linkStyle}>{r.name}</Link>{" "}
+                              <span style={mutedStyle}>#{r.restaurant_id}</span>
+                            </td>
+                            <td style={tdStyle}>{menuCell(r, bad)}</td>
                             <td style={tdStyle}>{r.missing_hours ? bad("Missing") : "On file"}</td>
                             <td style={tdStyle}>{r.missing_address ? bad(`No ${r.address_gaps.join(", ")}`) : <span title={r.address}>On file</span>}</td>
                             <td style={tdStyle}>{r.consumer_visible ? "Visible" : <span style={mutedStyle}>{r.hidden_reason}</span>}</td>
                             <td style={tdStyle}>
                               <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
                                 <Link to={`/owner/restaurant-manager?restaurant=${encodeURIComponent(r.restaurant_id)}&section=details`} style={linkStyle}>Manage</Link>
+                                {/* The menu screen starts on the chosen restaurant (R-026): picking it here is that choice. */}
+                                <Link to={`/owner/restaurant-menu?restaurant=${encodeURIComponent(r.restaurant_id)}`} style={linkStyle} onClick={() => setActiveRestaurant({ id: r.restaurant_id }, owner?.id)}>Get menu</Link>
                                 <button type="button" style={linkStyle} disabled={busy} onClick={() => remove(r)}>Remove</button>
                               </div>
                             </td>
