@@ -125,6 +125,9 @@ export function ownerScreen(pathname, search = "") {
       restaurantId = Number(params.get("restaurant")) || null;
       follows = params.get("create") !== "1";
     }
+  } else if (row?.[0] === "/owner/menubot/history" && Number(params.get("restaurant"))) {
+    scope = "restaurant";
+    restaurantId = Number(params.get("restaurant"));
   } else if (row?.[0] === "/owner/restaurant-menu") {
     restaurantId = Number(params.get("restaurant")) || null;
     follows = true;

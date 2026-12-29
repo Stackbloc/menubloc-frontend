@@ -102,7 +102,7 @@ const secondaryButtonStyle = {
 
 const smallButtonStyle = { ...secondaryButtonStyle, padding: "4px 10px", fontSize: 12 };
 
-function StepNav({ current, jobId }) {
+function StepNav({ current, jobId, restaurantId }) {
   const currentIndex = STEPS.findIndex((s) => s.id === current);
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 20, alignItems: "center" }}>
@@ -128,10 +128,11 @@ function StepNav({ current, jobId }) {
       })}
       {jobId ? (
         <Link
-          to={`/owner/menubot/history?job=${jobId}`}
+          // 2026-12-28 (Andre): "expected to see the particular restaurant's menu history, not a history of menuply operations".
+          to={restaurantId ? `/owner/menubot/history?restaurant=${restaurantId}` : `/owner/menubot/history?job=${jobId}`}
           style={{ marginLeft: "auto", fontSize: 12, color: OWNER_COLORS.accent, fontWeight: 700 }}
         >
-          View in History →
+          {restaurantId ? "This restaurant’s history →" : "View in History →"}
         </Link>
       ) : null}
     </div>
@@ -815,7 +816,7 @@ export default function OwnerKnowledgeBot() {
             ← Back to ScoutBot
           </Link>
         ) : null}
-        <StepNav current={step} jobId={jobId} />
+        <StepNav current={step} jobId={jobId} restaurantId={job?.job?.restaurant_id || null} />
 
         {error ? <Notice tone="error">{error}</Notice> : null}
 
