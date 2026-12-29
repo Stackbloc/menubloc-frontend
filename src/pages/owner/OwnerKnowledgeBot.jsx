@@ -235,7 +235,7 @@ function MenuPreview({ items }) {
 
 // Review step → Edit: fix names, prices, descriptions and sections, remove junk rows, add missing dishes.
 // Nothing is published until Publish; Save only replaces Menubot's parsed list.
-function MenuEditor({ items, saving, onSave, onCancel }) {
+export function MenuEditor({ items, saving, onSave, onCancel }) {
   const [rows, setRows] = useState(() => items.map((item, i) => ({ ...item, _key: `r${i}`, price: item.price == null ? "" : String(item.price) })));
   const [nextKey, setNextKey] = useState(items.length);
   const fieldStyle = { ...inputStyle, padding: "6px 8px", fontSize: 13 };

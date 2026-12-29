@@ -269,6 +269,7 @@ export default function OwnerClusters() {
                               <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
                                 <Link to={`/owner/restaurant-manager?restaurant=${encodeURIComponent(r.restaurant_id)}&section=details`} style={linkStyle}>Manage</Link>
                                 {/* Menubot starts on the chosen restaurant (R-026): picking it here is that choice. */}
+                                <Link to={`/owner/restaurant-menu?restaurant=${encodeURIComponent(r.restaurant_id)}`} style={linkStyle}>Menu</Link>
                                 <Link to="/owner/menubot" style={linkStyle} onClick={() => setActiveRestaurant({ id: r.restaurant_id }, owner?.id)}>Get menu</Link>
                                 <button type="button" style={linkStyle} disabled={busy} onClick={() => remove(r)}>Remove</button>
                               </div>

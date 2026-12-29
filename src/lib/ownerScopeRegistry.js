@@ -19,6 +19,7 @@ export const OWNER_ROUTE_SCOPES = [
   ["/owner/platform-menus", "global"],
   ["/owner/platform-menu-items", "global"],
   ["/owner/menu-cleanup", "page", 1],
+  ["/owner/restaurant-menu", "restaurant", 1],
   ["/owner/menubot", "record", 2],
   ["/owner/menubot/history", "filter", 2],
   ["/owner/menubot/cluster", "global", 2],
@@ -124,6 +125,9 @@ export function ownerScreen(pathname, search = "") {
       restaurantId = Number(params.get("restaurant")) || null;
       follows = params.get("create") !== "1";
     }
+  } else if (row?.[0] === "/owner/restaurant-menu") {
+    restaurantId = Number(params.get("restaurant")) || null;
+    follows = true;
   } else if (row?.[0] === "/owner/deals") {
     restaurantId = Number(params.get("restaurant")) || null;
     follows = Boolean(restaurantId) || params.get("view") === "manage";

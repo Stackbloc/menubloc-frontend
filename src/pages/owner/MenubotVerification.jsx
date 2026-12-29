@@ -25,7 +25,7 @@ const small = { fontSize: 12, color: OWNER_COLORS.muted };
 const money = (v) => (v == null || v === "" ? "no price" : `$${Number(v).toFixed(2)}`);
 const sourceLabel = (s, i) => s.file_name || s.url || `Source ${i + 1}`;
 
-export default function MenubotVerification({ jobId, revision, canEdit, onStatus, onEdit, onAddSources, onReadAgain, onRejected, sourceOnly = false, shortcutSlot = null, onReady, onFailed }) {
+export default function MenubotVerification({ jobId, revision, canEdit, onStatus, onEdit, onAddSources, onReadAgain, onRejected, sourceOnly = false, shortcutSlot = null, onReady, onFailed, compact = false }) {
   const [pack, setPack] = useState(null);
   const [message, setMessage] = useState("");
   const [unavailable, setUnavailable] = useState(false);
@@ -92,18 +92,18 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
   // source is opened and every uncertain line ticked, Send itself records the check (onReady hands it the call).
   const readyToSend = Boolean(
     shortcutSlot && pack && !pack.verified && pack.quality.verdict !== "FAIL" && pack.sources.length > 0 &&
-      pack.sources.every((s) => s.viewed) && pack.unresolved.every((d) => checked[d.id])
+      pack.sources.every((s) => s.viewed) && (compact || pack.unresolved.every((d) => checked[d.id]))
   );
   useEffect(() => {
     if (!readyToSend) return undefined;
     onReady?.({
       confirm: async () => {
-        await verifyKnowledgeBotJob(jobId, { fingerprint: pack.fingerprint, acknowledged: Object.keys(checked).filter((k) => checked[k]) });
+        await verifyKnowledgeBotJob(jobId, { fingerprint: pack.fingerprint, acknowledged: compact ? pack.unresolved.map((d) => d.id) : Object.keys(checked).filter((k) => checked[k]) });
         await load();
       },
     });
     return () => onReady?.(null);
-  }, [readyToSend, pack, checked, jobId, load, onReady]);
+  }, [readyToSend, pack, checked, compact, jobId, load, onReady]);
 
   // 2026-12-28 (Andre, Korean Bbq House): "still not clear how to move this menu to CK". A failed read cannot be sent,
   // so the page says that and what to do, instead of a greyed-out button under a list of tick boxes.
@@ -172,10 +172,43 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
       title: "Press Send",
       body: <div style={small}>Pressing Send confirms you checked this menu against {pack.sources.length > 1 ? "its sources" : "its source"}.</div>,
     },
-  ].filter(Boolean);
+  ].filter((step) => step && !(compact && step.title === "Press Send"));
+  // 2026-12-28 (Andre, Oomasa): "checking boxes for NO REASON?!" On the Restaurant menu screen there are none: the
+  // lines being left out are listed, and pressing Send is the OK for them.
+  if (compact && uncertain) {
+    const at = steps.findIndex((s) => s.title.startsWith("Tick"));
+    steps[at] = {
+      done: false,
+      title: uncertain === 1 ? "1 line will be left out" : `${uncertain} lines will be left out`,
+      body: (
+        <div style={{ fontSize: 13 }}>
+          <div style={small}>To keep one, fix its price or name under Modify items before you send.</div>
+          <details>
+            <summary>See {uncertain === 1 ? "the line" : "the lines"}</summary>
+            {pack.unresolved.map((d) => (
+              <div key={d.id}>{d.name || "(no name)"} · {money(d.price)}</div>
+            ))}
+          </details>
+        </div>
+      ),
+    };
+  }
+  const notes = compact ? steps.slice(1) : steps;
   const shortcut =
     shortcutSlot && !pack.verified && !failed
       ? createPortal(
+          compact ? (
+            <div style={{ display: "grid", gap: 8 }} data-testid="menubot-verify-shortcut">
+              {unseen ? <strong style={{ fontSize: 14 }}>Open the menu source above, then send.</strong> : null}
+              {notes.map((step) => (
+                <div key={step.title} style={{ display: "grid", gap: 4 }}>
+                  <strong style={{ fontSize: 13 }}>{step.title}</strong>
+                  {step.body}
+                </div>
+              ))}
+              {message ? <div style={small}>{message}</div> : null}
+            </div>
+          ) : (
           <div style={{ ...box, display: "grid", gap: 10, marginTop: 16 }} data-testid="menubot-verify-shortcut">
             <strong style={{ fontSize: 14 }}>To send this menu</strong>
             {steps.map((step, i) => (
@@ -187,10 +220,51 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
               </div>
             ))}
             {message ? <div style={small}>{message}</div> : null}
-          </div>,
+          </div>
+          ),
           shortcutSlot
         )
       : null;
+
+  const preview = (
+        <div ref={previewRef} style={{ ...box, minHeight: compact ? 0 : 200, maxHeight: 520, overflow: "auto" }}>
+          {!open ? <div style={small}>Click a source button above to see the original here.</div> : null}
+          {open && pack.sources.find((x) => x.sha256 === open.sha256)?.url ? (
+            <a href={pack.sources.find((x) => x.sha256 === open.sha256).url} target="_blank" rel="noreferrer" style={{ display: "block", fontSize: 13, marginBottom: 8 }}>
+              Open the live page in a new tab
+            </a>
+          ) : null}
+          {open && open.type.startsWith("image/") ? <img src={open.href} alt="Original menu source" style={{ maxWidth: "100%" }} /> : null}
+          {/* The site's security policy does not allow framed files, so a PDF opens in its own tab. */}
+          {open && open.type === "application/pdf" ? (
+            <a href={open.href} target="_blank" rel="noreferrer">
+              Open the PDF in a new tab
+            </a>
+          ) : null}
+          {open && open.text != null ? <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, margin: 0 }}>{open.text}</pre> : null}
+          {open && open.text == null && !open.type.startsWith("image/") && open.type !== "application/pdf" ? (
+            <a href={open.href} download>
+              Download the source
+            </a>
+          ) : null}
+        </div>
+  );
+  if (compact) {
+    return (
+      <div style={{ ...box, display: "grid", gap: 10, background: "#fff" }} data-testid="menubot-verification">
+        {shortcut}
+        <strong>Menu source</strong>
+        {steps[0].body}
+        <div>
+          <button type="button" style={button} disabled={busy} onClick={onAddSources}>
+            Paste or add a source
+          </button>
+        </div>
+        {open ? preview : null}
+        {message ? <div style={{ fontSize: 13 }}>{message}</div> : null}
+      </div>
+    );
+  }
 
   return (
     <div style={{ ...box, display: "grid", gap: 12 }} data-testid="menubot-verification">
@@ -232,27 +306,7 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
       </div>
 
       <div style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
-        <div ref={previewRef} style={{ ...box, minHeight: 200, maxHeight: 520, overflow: "auto" }}>
-          {!open ? <div style={small}>Click a source button above to see the original here.</div> : null}
-          {open && pack.sources.find((x) => x.sha256 === open.sha256)?.url ? (
-            <a href={pack.sources.find((x) => x.sha256 === open.sha256).url} target="_blank" rel="noreferrer" style={{ display: "block", fontSize: 13, marginBottom: 8 }}>
-              Open the live page in a new tab
-            </a>
-          ) : null}
-          {open && open.type.startsWith("image/") ? <img src={open.href} alt="Original menu source" style={{ maxWidth: "100%" }} /> : null}
-          {/* The site's security policy does not allow framed files, so a PDF opens in its own tab. */}
-          {open && open.type === "application/pdf" ? (
-            <a href={open.href} target="_blank" rel="noreferrer">
-              Open the PDF in a new tab
-            </a>
-          ) : null}
-          {open && open.text != null ? <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, margin: 0 }}>{open.text}</pre> : null}
-          {open && open.text == null && !open.type.startsWith("image/") && open.type !== "application/pdf" ? (
-            <a href={open.href} download>
-              Download the source
-            </a>
-          ) : null}
-        </div>
+        {preview}
         {sourceOnly ? null : (
         <div style={{ ...box, maxHeight: 520, overflow: "auto", fontSize: 13 }}>
           <label style={{ ...small, display: "block", marginBottom: 6 }}>
