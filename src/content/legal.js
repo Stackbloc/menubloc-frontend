@@ -33,7 +33,8 @@ export const TERMS_DOCUMENT = {
       "heading": "Eligibility",
       "paragraphs": [
         "You must be at least 18 years old to create an account or use Menuply. Menuply helps people arrange to meet in person, and it is not for minors.",
-        "By using Menuply, you confirm that you are 18 or older and that the date of birth you give us is true."
+        "By using Menuply, you confirm that you are 18 or older and that the date of birth you give us is true.",
+        "An account whose date of birth shows the holder is under 18 cannot sign in. To have that account and its data deleted, contact inquiries@menuply.com."
       ]
     },
     {
@@ -671,7 +672,7 @@ export const PRIVACY_DOCUMENT = {
       "heading": "Children",
       "paragraphs": [
         "Menuply is for adults. You must be 18 or older to create an account or use the consumer service, and we do not knowingly collect personal information from anyone under 18 through it.",
-        "We ask for your date of birth when you create an account. If we learn that a person under 18 has an account, we may restrict or remove it.",
+        "We ask for your date of birth when you create an account. An account whose date of birth shows the holder is under 18 cannot sign in, and if we otherwise learn that a person under 18 has an account, we may restrict or remove it. To have such an account and its data deleted, contact inquiries@menuply.com.",
         "Users should not use Menuply to publish personal information about children in violation of applicable law.",
         "Our Child Safety Standards, including how to report a concern, are at menuply.com/child-safety."
       ]
