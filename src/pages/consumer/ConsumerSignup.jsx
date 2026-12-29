@@ -5,6 +5,7 @@ import CheckEmailNotice from "../../components/consumer/CheckEmailNotice.jsx";
 import { needsEmailVerification } from "../../lib/emailVerification.js";
 import { useConsumer } from "../../context/ConsumerContext.jsx";
 import { useLanguage } from "../../context/LanguageContext.jsx";
+import DateOfBirthField from "../../components/consumer/DateOfBirthField.jsx";
 import { buildLegalConsentPayload } from "../../lib/legalConsent.js";
 import { resolveConsumerAuthNext, withConsumerAuthNext } from "../../lib/consumerAuthNext.js";
 import { isDinerQrConnectPath } from "../../lib/dinerQrShare.js";
@@ -34,6 +35,7 @@ export default function ConsumerSignup() {
   const [screenName, setScreenName] = useState("");
   const [password, setPassword] = useState("");
   const [legalConsent, setLegalConsent] = useState(false);
+  const [dateOfBirth, setDateOfBirth] = useState("");
   const [formError, setFormError] = useState("");
   const [socialError, setSocialError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -63,6 +65,7 @@ export default function ConsumerSignup() {
     if (!lastName.trim()) { setFormError("Last name is required."); return; }
     if (!password) { setFormError(t("auth.passwordRequired", "Password is required.")); return; }
     if (password.length < 8) { setFormError("Password must be at least 8 characters."); return; }
+    if (!dateOfBirth) { setFormError("Enter your date of birth."); return; }
     if (!legalConsent) {
       setFormError("You must agree to the Terms of Use and Privacy Policy and consent to electronic communications.");
       return;
@@ -79,6 +82,7 @@ export default function ConsumerSignup() {
         ...(trimmedScreenName ? { display_name: trimmedScreenName.slice(0, 40) } : {}),
         password,
         confirm_password: password,
+        date_of_birth: dateOfBirth,
         ...buildLegalConsentPayload(),
         ...buildDinerSignupAttribution({
           fromQrConnect: isDinerQrConnectPath(redirectTo),
@@ -112,7 +116,11 @@ export default function ConsumerSignup() {
         setSocialError("You must agree to the Terms of Use and Privacy Policy and consent to electronic communications.");
         return;
       }
-      await loginWithGoogle(credential, buildLegalConsentPayload());
+      if (!dateOfBirth) {
+        setSocialError("Enter your date of birth.");
+        return;
+      }
+      await loginWithGoogle(credential, { ...buildLegalConsentPayload(), date_of_birth: dateOfBirth });
       navigate(redirectTo, { replace: true });
     } catch (error) {
       if (error?.payload?.code === "phone_verification_required" || error?.payload?.requires_phone_verification) {
@@ -200,6 +208,8 @@ export default function ConsumerSignup() {
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Min. 8 characters"
           />
+
+          <DateOfBirthField id="signup-dob" value={dateOfBirth} onChange={setDateOfBirth} styles={styles} />
 
           <label style={styles.checkboxRow}>
             <input

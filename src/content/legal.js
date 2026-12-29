@@ -4,8 +4,8 @@ export const LEGAL_VERSIONS = {
   // R-031 (2026-12-16): bumped from v2026_09_20. Text changed 2026-11-08 and 2026-11-12
   // (Dining Crews -> Circles rename) without the id moving; new acceptances now record
   // the id matching what is actually shown. See docs/handoffs for the full record.
-  consumerTerms: "terms_of_use_v2026_11_12",
-  privacyPolicy: "privacy_policy_v2026_08_27",
+  consumerTerms: "terms_of_use_v2026_12_29",
+  privacyPolicy: "privacy_policy_v2026_12_29",
   merchantTerms: "merchant_terms_v2026_09_20",
   subscriptionTerms: "subscription_terms_v2026_04_09",
   orderTerms: "order_terms_v2026_04_09",
@@ -19,7 +19,7 @@ export const LEGAL_CONTACT = {
 export const TERMS_DOCUMENT = {
   "title": "Menuply Terms of Use",
   "description": "Public website, app, consumer ordering, content, and social features for Menuply, operated by Stackbloc Corporation, a California corporation, doing business as Menuply (\"Menuply\").",
-  "effectiveDate": "November 8, 2026",
+  "effectiveDate": "December 29, 2026",
   "sections": [
     {
       "heading": "Overview",
@@ -27,6 +27,13 @@ export const TERMS_DOCUMENT = {
         "These Terms of Use govern your access to and use of the Menuply websites, mobile experiences, ordering tools, content features, social features, and related services operated by Stackbloc Corporation, a California corporation, doing business as Menuply (\"Menuply,\" \"we,\" \"us,\" or \"our\").",
         "Menuply helps consumers discover restaurants, browse menus, view and create food-related content, interact with other diners and restaurants, place digital orders, and participate in related food, restaurant, and event experiences.",
         "By accessing or using Menuply, you agree to these Terms of Use. If you do not agree, do not use the platform."
+      ]
+    },
+    {
+      "heading": "Eligibility",
+      "paragraphs": [
+        "You must be at least 18 years old to create an account or use Menuply. Menuply helps people arrange to meet in person, and it is not for minors.",
+        "By using Menuply, you confirm that you are 18 or older and that the date of birth you give us is true."
       ]
     },
     {
@@ -339,11 +346,12 @@ export const TERMS_DOCUMENT = {
 export const CHILD_SAFETY_DOCUMENT = {
   title: "Menuply Child Safety Standards",
   description: "Menuply's standards against child sexual abuse and exploitation, for the Menuply app and website operated by Stackbloc Corporation.",
-  effectiveDate: "December 25, 2026",
+  effectiveDate: "December 29, 2026",
   sections: [
     {
       heading: "Zero tolerance",
       paragraphs: [
+        "Menuply is for adults 18 and older. These standards apply in full all the same: the age requirement does not remove our duty to prevent, act on and report harm to children.",
         "Menuply prohibits child sexual abuse and exploitation (CSAE), including child sexual abuse material (CSAM). This applies to every photograph, video, comment, post, Circle, event, profile and message on the Menuply app and website.",
         "Do not post, share, request or link to:",
       ],
@@ -375,12 +383,12 @@ export const CHILD_SAFETY_DOCUMENT = {
 export const PRIVACY_DOCUMENT = {
   "title": "Menuply Privacy Policy",
   "description": "How Stackbloc Corporation collects, uses, shares, and retains personal information when you use Menuply.",
-  "effectiveDate": "August 27, 2026",
+  "effectiveDate": "December 29, 2026",
   "sections": [
     {
       "heading": "Information We Collect",
       "paragraphs": [
-        "We may collect information you provide directly, including your name, display name, email address, phone number, account credentials, profile information, delivery or pickup details, support communications, restaurant information submitted through business onboarding flows, and other information you choose to provide."
+        "We may collect information you provide directly, including your name, display name, email address, phone number, date of birth, account credentials, profile information, delivery or pickup details, support communications, restaurant information submitted through business onboarding flows, and other information you choose to provide."
       ]
     },
     {
@@ -662,7 +670,8 @@ export const PRIVACY_DOCUMENT = {
     {
       "heading": "Children",
       "paragraphs": [
-        "Menuply is not directed to children under 13, and we do not knowingly collect personal information from children under 13 through the consumer service.",
+        "Menuply is for adults. You must be 18 or older to create an account or use the consumer service, and we do not knowingly collect personal information from anyone under 18 through it.",
+        "We ask for your date of birth when you create an account. If we learn that a person under 18 has an account, we may restrict or remove it.",
         "Users should not use Menuply to publish personal information about children in violation of applicable law.",
         "Our Child Safety Standards, including how to report a concern, are at menuply.com/child-safety."
       ]

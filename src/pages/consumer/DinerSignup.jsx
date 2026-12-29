@@ -6,6 +6,7 @@ import CheckEmailNotice from "../../components/consumer/CheckEmailNotice.jsx";
 import { needsEmailVerification } from "../../lib/emailVerification.js";
 import SiteFooter from "../../components/SiteFooter.jsx";
 import { useConsumer } from "../../context/ConsumerContext.jsx";
+import DateOfBirthField from "../../components/consumer/DateOfBirthField.jsx";
 import { buildLegalConsentPayload } from "../../lib/legalConsent.js";
 import { buildDinerSignupAttribution } from "../../lib/dinerSignupAttribution.js";
 import { FormError, PasswordField, SignupScreenNameField } from "../../components/consumer/ConsumerAuthShared.jsx";
@@ -154,6 +155,7 @@ export default function DinerSignup() {
   const [screenName, setScreenName] = useState("");
   const [password, setPassword] = useState("");
   const [legalConsent, setLegalConsent] = useState(false);
+  const [dateOfBirth, setDateOfBirth] = useState("");
   const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
   const [smsOpen, setSmsOpen] = useState(false);
@@ -171,6 +173,7 @@ export default function DinerSignup() {
     if (!lastName.trim()) { setFormError("Last name is required."); return; }
     if (!password) { setFormError("Password is required."); return; }
     if (password.length < 8) { setFormError("Password must be at least 8 characters."); return; }
+    if (!dateOfBirth) { setFormError("Enter your date of birth."); return; }
     if (!legalConsent) {
       setFormError("You must agree to the Terms of Use and Privacy Policy and consent to electronic communications.");
       return;
@@ -186,6 +189,7 @@ export default function DinerSignup() {
         ...(trimmedScreenName ? { display_name: trimmedScreenName.slice(0, 40) } : {}),
         password,
         confirm_password: password,
+        date_of_birth: dateOfBirth,
         ...buildLegalConsentPayload(),
         ...buildDinerSignupAttribution({ signupPage: "diner" }),
       });
@@ -361,6 +365,8 @@ export default function DinerSignup() {
               placeholder="Min. 8 characters"
               variant="light"
             />
+
+            <DateOfBirthField id="diner-signup-dob" value={dateOfBirth} onChange={setDateOfBirth} styles={styles} />
 
             <label style={{ ...styles.checkboxRow, marginBottom: 14 }}>
               <input
