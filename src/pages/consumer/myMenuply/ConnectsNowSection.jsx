@@ -3,7 +3,7 @@
  * Same section as the app's Profile: only rows with a button; empty groups hidden.
  *   Pending connect requests — Accept / Decline right here; always shown, with a line when there are
  *     none, so diners know where requests land (Andre 2026-10-30)
- *   Needs your answer — "Ask to Join" on my plans → Respond → Accept / Decline (Phase B)
+ *   Needs your answer — "Ask to Join" on my plans → Respond → Accept / Dismiss (Phase B)
  *   Who's Available (was Right now, Andre 2026-10-31) — Connects in colored groups Lunch · Dinner ·
  *     Hungry · Coffee · Join Me (same as the app); live Join Me → Join; live vibe → Invite (Invite to Eat)
  *   Social Plans (was Coming up, Andre 2026-11-01) — Connects' plans I can see, Wish List / Fav
@@ -70,7 +70,8 @@ function planWhen(p) {
   return `${day} · ${new Date(2000, 0, 1, h, m).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
 }
 
-// 2026-11-30 (Andre): a join ask suggests neither answer: "Respond", then Accept / Decline.
+// 2026-11-30 (Andre): a join ask suggests neither answer: "Respond", then the choices.
+// 2026-12-30 (Andre): Accept / Dismiss. Dismiss is private: the asker is told nothing.
 function AskAnswer({ onAnswer }) {
   const [responding, setResponding] = useState(false);
   const plain = { background: "transparent", border: "none", cursor: "pointer", padding: "6px 8px", fontSize: 13, flexShrink: 0 };
@@ -84,7 +85,7 @@ function AskAnswer({ onAnswer }) {
   return (
     <>
       <button type="button" style={{ ...plain, color: "#64748b" }} onClick={() => onAnswer(false)}>
-        Decline
+        Dismiss
       </button>
       <button type="button" style={{ ...plain, color: s.GREEN, fontWeight: 800 }} onClick={() => onAnswer(true)}>
         Accept

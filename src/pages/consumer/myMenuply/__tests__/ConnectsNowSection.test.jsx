@@ -5,12 +5,12 @@
  */
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 const who = (id, name) => ({ id, name, avatar_url: null });
 vi.mock("../../../../lib/consumerApi.js", () => ({
-  getConnectsNow: async () => ({
+  getConnectsNow: vi.fn(async () => ({
     ok: true,
     connection_count: 2,
     needs_answer: [],
@@ -38,7 +38,7 @@ vi.mock("../../../../lib/consumerApi.js", () => ({
       },
     ],
     unavailable: [],
-  }),
+  })),
   acceptConnection: vi.fn(),
   declineConnection: vi.fn(),
   answerSocialPlanJoinRequest: vi.fn(),
@@ -70,5 +70,24 @@ describe("ConnectsNowSection", () => {
 
     fireEvent.click(screen.getByTestId("connects-plan-eating_plan:5-open"));
     expect(screen.queryByTestId("connects-plan-eating_plan:5-people")).toBeNull();
+  });
+
+  // Andre 2026-12-30: an ask has Accept and Dismiss. No Decline.
+  it("answers an ask with Accept or Dismiss, and Dismiss takes it off the list", async () => {
+    const api = await import("../../../../lib/consumerApi.js");
+    const ask = { key: "join_request:9", type: "join_request", request_id: 9, plan_title: "Friday lunch", message: null, peer: { id: 61, name: "Maya T." } };
+    api.getConnectsNow.mockResolvedValueOnce({ needs_answer: [ask], right_now: [], coming_up: [], unavailable: [] });
+    api.answerSocialPlanJoinRequest.mockResolvedValueOnce({ ok: true, status: "dismissed" });
+    render(
+      <MemoryRouter>
+        <ConnectsNowSection onPage />
+      </MemoryRouter>
+    );
+    fireEvent.click(await screen.findByText("Respond"));
+    expect(screen.getByText("Accept")).toBeTruthy();
+    expect(screen.queryByText("Decline")).toBeNull();
+    fireEvent.click(screen.getByText("Dismiss"));
+    await waitFor(() => expect(screen.queryByTestId("connects-row-join_request:9")).toBeNull());
+    expect(api.answerSocialPlanJoinRequest).toHaveBeenCalledWith(9, false);
   });
 });
