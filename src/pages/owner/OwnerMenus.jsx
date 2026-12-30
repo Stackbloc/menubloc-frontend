@@ -19,7 +19,7 @@ import { formatApiErrorForDisplay } from "../../lib/apiErrorDisplay.js";
 const STATUS = {
   waiting_verification: "Check against the original",
   held: "Held: needs your decision",
-  checking: "CK is checking (about 10 minutes)",
+  checking: "CK is checking. It updates here by itself (usually within 10 minutes).",
   added: "Added",
   rejected: "Rejected",
   error: "Could not publish",
@@ -47,7 +47,7 @@ export default function OwnerMenus() {
     <OwnerLayout title="Menus">
       <MenusTabs active={view} />
       {message ? <p role="status">{message}</p> : null}
-      {!active && !editing ? null : editing ? (
+      {!active && !editing ? <p style={{ fontSize: 14 }}>Pick a restaurant above to see its menus.</p> : editing ? (
         <EditMenu
           key={editing}
           target={editing}
@@ -81,6 +81,12 @@ function Waiting({ onSaid }) {
   const [open, setOpen] = useState(null); // { key, status, detail }
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const checking = shown.some((m) => m.status === "checking");
+  useEffect(() => {
+    if (!checking) return undefined;
+    const timer = setInterval(load, 20000);
+    return () => clearInterval(timer);
+  }, [checking, load]);
 
   async function show(m) {
     setError(""); onSaid(""); setChecked(false); setOpen(null);

@@ -89,6 +89,22 @@ describe("MenubotVerification", () => {
   });
 });
 
+// 2026-12-30 (Andre): "the source should be a link to the actual source (clickable)".
+describe("web page source", () => {
+  it("is a link to the page itself, and clicking it counts as opening the source", async () => {
+    const url = "https://example.com/menu/";
+    api.getKnowledgeBotVerification.mockResolvedValue(pack({ sources: [{ sha256: "c".repeat(64), url, mime_type: "text/plain", viewed: false }], unresolved: [] }));
+    render(<MenubotVerification {...props()} />);
+    const link = await screen.findByRole("link", { name: url });
+    expect(link.getAttribute("href")).toBe(url);
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(verifyButton().disabled).toBe(true);
+    fireEvent.click(link);
+    await screen.findByText("Pad Thai $14.00");
+    expect(verifyButton().disabled).toBe(false);
+  });
+});
+
 // 2026-12-28 (Andre): "why is it so difficult to send the menu to CK?" — the same steps, beside Send.
 describe("verify beside Send", () => {
   it("has no verify button there: Send records the check once every source is opened and line ticked", async () => {

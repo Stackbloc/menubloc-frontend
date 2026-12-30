@@ -7,6 +7,7 @@ import OwnerLayout, { OWNER_COLORS } from "./OwnerLayout.jsx";
 import OwnerMenuList from "./OwnerMenuList.jsx";
 import MenubotVerification from "./MenubotVerification.jsx";
 import MenuAddChoices from "./MenuAddChoices.jsx";
+import MenuSendResult from "./MenuSendResult.jsx";
 import { MenuEditor } from "./OwnerKnowledgeBot.jsx";
 import OwnerFilePicker from "../../components/files/OwnerFilePicker.jsx";
 import { asRestaurant, setActiveRestaurant } from "../../lib/ownerRestaurantContext.js";
@@ -77,6 +78,7 @@ function Screen({ rid }) {
   const [files, setFiles] = useState([]);
   const [text, setText] = useState("");
   const [adding, setAdding] = useState(false);
+  const [outcome, setOutcome] = useState(null); // what happened to the menu just sent
 
   const load = useCallback(async () => {
     const [profile, menuList, jobList, workList] = await Promise.all([
@@ -94,6 +96,14 @@ function Screen({ rid }) {
   useEffect(() => {
     load().catch((err) => setError(reason(err)));
   }, [load]);
+
+  // While a send is under way or CK still has it, look again by itself.
+  const waiting = entry?.next === "sending" || (entry?.next === "with_ck" && entry?.ck?.status !== "held" && !entry?.ck?.needs_check);
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const timer = setInterval(() => load().catch(() => {}), 20000);
+    return () => clearInterval(timer);
+  }, [waiting, load]);
 
   const run = async (label, work) => {
     setBusy(label);
@@ -118,6 +128,8 @@ function Screen({ rid }) {
   const job = ["ready", "needs_source", "send_failed", "sending"].includes(entry?.next) ? draft : null;
   const sent = entry?.next === "with_ck";
   const emptyRead = entry?.next === "no_menu" && Boolean(draft?.research_report?.quality);
+  const ck = entry?.ck || null;
+  const rejected = ck?.status === "rejected" && !job && !sent;
 
   const ensureJob = async () => {
     if (job && !needsMenubot(job)) return job.id;
@@ -200,14 +212,40 @@ function Screen({ rid }) {
       {error ? <div style={{ ...card, borderColor: "#fecaca", color: "#b91c1c" }} role="alert">{error}</div> : null}
       {emptyRead ? <div style={card}>The last read found no menu items. Try photos or paste the menu text.</div> : null}
 
-      {sent && !adding ? (
-        <div style={card}>
-          <strong>Sent to CK{live.length ? "" : ". Not live yet"}.</strong>
-          <div style={row}><Link to="/owner/menus" style={button}>Check new menus</Link></div>
+      {outcome ? <MenuSendResult result={outcome} /> : null}
+
+      {!outcome && ck?.placement_error ? <div style={{ ...card, borderColor: "#fecaca", color: "#b91c1c" }}>{ck.placement_error}</div> : null}
+
+      {!outcome && rejected ? (
+        <div style={{ ...card, borderColor: "#fecaca", color: "#b91c1c" }} data-testid="menu-rejected">
+          <strong>The last menu you sent was rejected. Nothing from it was published.</strong>
+          {ck.reason ? <div>{ck.reason}</div> : null}
         </div>
       ) : null}
 
-      {job && !adding ? <Pending job={job} busy={busy} run={run} rid={rid} onAddSource={() => setAdding(true)} /> : null}
+      {sent && !adding && !outcome ? (
+        <div style={card}>
+          {ck?.status === "held" ? (
+            <>
+              <strong>Not published yet: it needs your decision.</strong>
+              {ck.reason ? <div>{ck.reason}</div> : null}
+              <div style={row}><Link to="/owner/menus" style={primary(false)}>Decide it</Link></div>
+            </>
+          ) : ck?.needs_check ? (
+            <>
+              <strong>Not published yet: check it against the original.</strong>
+              <div style={row}><Link to="/owner/menus" style={primary(false)}>Check and publish</Link></div>
+            </>
+          ) : (
+            <>
+              <strong>CK is checking it{live.length ? "" : ". Not live yet"}.</strong>
+              <div style={muted}>It publishes by itself, usually within 10 minutes. This page updates.</div>
+            </>
+          )}
+        </div>
+      ) : null}
+
+      {job && !adding ? <Pending job={job} busy={busy} run={run} rid={rid} onAddSource={() => setAdding(true)} onOutcome={setOutcome} /> : null}
 
       {adding || (!live.length && !job && !sent) ? getMenu : null}
       {adding ? <div style={row}><button type="button" style={button} onClick={() => setAdding(false)}>Cancel</button></div> : null}
@@ -215,7 +253,7 @@ function Screen({ rid }) {
   );
 }
 
-function Pending({ job, busy, run, rid, onAddSource }) {
+function Pending({ job, busy, run, rid, onAddSource, onOutcome }) {
   const items = itemsOf(job);
   const [revision, setRevision] = useState(0);
   const [slot, setSlot] = useState(null);
@@ -249,7 +287,7 @@ function Pending({ job, busy, run, rid, onAddSource }) {
   const send = () => {
     if (sending.current) return;
     sending.current = true;
-    run("Sending to CK…", async () => {
+    run("Publishing…", async () => {
       try {
         if (sendCheck && !status.verified) await sendCheck.confirm();
         if (choicesActive) {
@@ -257,7 +295,9 @@ function Pending({ job, busy, run, rid, onAddSource }) {
             scope: { ...(job.scope || {}), add_mode: mode, tab_name: String(choices.tab_name || "").trim(), existing_tab_name: String(choices.existing_tab_name || "").trim(), replace_confirmed: mode === "replace" && choices.replace_confirmed === true },
           });
         }
-        await asRestaurant(rid, () => applyKnowledgeBotJob(job.id, { confirm_large: confirmLarge }));
+        const sentNow = await asRestaurant(rid, () => applyKnowledgeBotJob(job.id, { confirm_large: confirmLarge }));
+        const result = sentNow?.apply_result || (await getKnowledgeBotJob(job.id))?.job?.apply_result;
+        if (result && Object.keys(result).length) onOutcome(result);
       } finally {
         sending.current = false;
       }
@@ -315,7 +355,7 @@ function Pending({ job, busy, run, rid, onAddSource }) {
         {failedRead ? null : (
           <div style={row}>
             <button type="button" style={{ ...primary(blocked), fontSize: 16, padding: "12px 20px" }} disabled={blocked} onClick={send}>
-              {applying ? "Sending…" : "Send to CK"}
+              {applying ? "Publishing…" : "Publish"}
             </button>
           </div>
         )}

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 
 /** The three parts of the Owner "Menus" screen (2026-12-24, Andre: "simplify as much as possible"). */
 const TABS = [
-  { id: "add", label: "Add a menu", to: "/owner/menubot", hint: "Pick the restaurant, then give a link, photos, a PDF or the text. Then check it under Check new menus." },
+  { id: "add", label: "Add a menu", to: "/owner/restaurant-menu", hint: "Pick the restaurant, get or add its menu, then press Publish." },
   { id: "waiting", label: "Check new menus", to: "/owner/menus", hint: "Menus that need you. Nothing here is live yet." },
   { id: "log", label: "Past menus", to: "/owner/menus?tab=log", hint: "Menus added and rejected. A rejected menu can be edited and sent again." },
 ];

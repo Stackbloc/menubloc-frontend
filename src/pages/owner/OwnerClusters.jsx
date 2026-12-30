@@ -40,10 +40,11 @@ function stateWords(c) {
 function menuCell(r, bad) {
   // 2026-12-28 (Andre): menu links here open the one Restaurant Menu screen.
   const job = r.menu_job_id ? `/owner/restaurant-menu?restaurant=${encodeURIComponent(r.restaurant_id)}` : null;
-  if (r.menu_status === "sent_to_ck") return "Sent to CK";
+  const screen = `/owner/restaurant-menu?restaurant=${encodeURIComponent(r.restaurant_id)}`;
+  if (r.menu_status === "sent_to_ck") return <Link to={screen} style={linkStyle}>Sent to CK</Link>;
   if (r.menu_status === "send_failed" && job) return <Link to={job} title={r.menu_note || undefined} style={{ color: "#b91c1c", fontWeight: 700 }}>Send failed</Link>;
   if (r.menu_status === "waiting_review" && job) return <Link to={job} style={linkStyle}>Waiting for your review</Link>;
-  if (r.menu_status === "ck_rejected") return bad("CK rejected");
+  if (r.menu_status === "ck_rejected") return <Link to={screen} style={{ color: WARN }}>CK rejected</Link>;
   return r.missing_menu ? bad("Not published") : "Published";
 }
 

@@ -29,9 +29,10 @@ export function awaitingVerification(overview) {
 /** CK's answer to one verification (processHeldMenus result: status decided | skipped | error, ck_status accepted | rejected | held). */
 export function outcomeText(result) {
   const r = result?.results?.[0];
+  const why = r?.reasons?.[0]?.message ? ` ${r.reasons[0].message}` : "";
   if (r?.ck_status === "accepted") return "Verified and published.";
-  if (r?.ck_status === "held") return "Verified, but CK is holding this menu for review. Nothing was published.";
-  if (r?.ck_status === "rejected") return "CK rejected this menu. Nothing was published.";
+  if (r?.ck_status === "held") return `Verified, but CK is holding this menu for review. Nothing was published.${why}`;
+  if (r?.ck_status === "rejected") return `CK rejected this menu. Nothing was published.${why}`;
   if (r?.reason === "awaiting_verification") return "Not published: it still needs verification.";
   return `Not published. ${r?.reason ? String(r.reason).replace(/_/g, " ") : "CK did not accept it."}`;
 }

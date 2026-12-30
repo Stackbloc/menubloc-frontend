@@ -18,6 +18,7 @@ import {
   uploadKnowledgeBotEvidence,
 } from "../../lib/ownerApi.js";
 import MenuAddChoices from "./MenuAddChoices.jsx";
+import MenuSendResult from "./MenuSendResult.jsx";
 import MenuRestorePanel from "./MenuRestorePanel.jsx";
 import MenubotVerification from "./MenubotVerification.jsx";
 import BrandOrLocationChoice from "../../components/BrandOrLocationChoice.jsx";
@@ -1058,11 +1059,9 @@ export default function OwnerKnowledgeBot() {
                     {applyResult.errors.map((e, i) => <li key={i}>{e.error}</li>)}
                   </ul>
                 </Notice>
-              ) : applyResult.held_for_ck ? (
-                // 2026-12-26: a menu sent to CK is not live yet, so never say it is.
-                <Notice>
-                  <strong>Sent to CK.</strong> Sending does not publish it: these menu items go live only if CK approves them. Check new menus.
-                </Notice>
+              ) : applyResult.held_for_ck || applyResult.nothing_new || applyResult.ck_status ? (
+                // What CK did with it, in the same words as the restaurant menu screen (2026-12-30).
+                <MenuSendResult result={applyResult} />
               ) : (
                 <Notice tone="ok">
                   {(() => {
@@ -1286,7 +1285,7 @@ export default function OwnerKnowledgeBot() {
                                 : `Send ${items.length} items to CK`
                           : items.length
                             ? `Send ${items.length} items to CK`
-                            : "Send to CK"}
+                            : "Publish"}
                 </button>
               )}
               {canEditMenu && !editingMenu ? (

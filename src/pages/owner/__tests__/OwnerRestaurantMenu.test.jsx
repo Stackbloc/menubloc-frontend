@@ -69,7 +69,7 @@ describe("Restaurant menu screen", () => {
     list = [{ restaurant_id: 5, next: "ready", job_id: "j1" }];
     open();
     expect(await screen.findByText("A menu is waiting for you: 1 items")).toBeTruthy();
-    const send = () => screen.getByRole("button", { name: "Send to CK" });
+    const send = () => screen.getByRole("button", { name: "Publish" });
     const view = await screen.findByRole("button", { name: "Open https://example.com/menu" });
     await waitFor(() => expect(send().disabled).toBe(true));
     vi.spyOn(window, "open").mockImplementation(() => null);
@@ -89,7 +89,7 @@ describe("Restaurant menu screen", () => {
     unresolved = [{ id: "x", name: "Junk" }, { id: "y", name: "Scrambled combo", price: 19 }];
     open();
     fireEvent.click(await screen.findByRole("button", { name: "Open https://example.com/menu" }));
-    const send = () => screen.getByRole("button", { name: "Send to CK" });
+    const send = () => screen.getByRole("button", { name: "Publish" });
     await waitFor(() => expect(send().disabled).toBe(false));
     expect(screen.getByText("2 lines will be left out")).toBeTruthy();
     expect(screen.queryByRole("checkbox")).toBeNull();
@@ -105,7 +105,7 @@ describe("Restaurant menu screen", () => {
     verdict = "FAIL";
     open();
     expect(await screen.findByText("This menu can't be sent: it was read too badly.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Send to CK" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Publish" })).toBeNull();
   });
 
   it("without a restaurant it is the menu list, one row each with the next step", async () => {
@@ -122,5 +122,32 @@ describe("Restaurant menu screen", () => {
     expect(screen.getByRole("link", { name: /Blurry Diner/ }).textContent).toContain("Add photos or text");
     fireEvent.change(screen.getByLabelText("Find in this list"), { target: { value: "done" } });
     expect(screen.getByRole("link", { name: /Done Cafe/ }).textContent).toContain("View or edit");
+  });
+
+  it("after Publish it says what happened, with prices that were not changed", async () => {
+    URL.createObjectURL = () => "blob:x";
+    URL.revokeObjectURL = () => {};
+    vi.spyOn(window, "open").mockImplementation(() => null);
+    const { applyKnowledgeBotJob } = await import("../../../lib/ownerApi.js");
+    applyKnowledgeBotJob.mockImplementationOnce(async () => ({ apply_result: {
+      ck_status: "accepted", price_differences: [{ name: "Bibimbap", on_menu: 18, in_sources: 19.99 }],
+    } }));
+    jobs = [waiting];
+    list = [{ restaurant_id: 5, next: "ready", job_id: "j1" }];
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Open https://example.com/menu" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Publish" }).disabled).toBe(false));
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    expect(await screen.findByText("Published. The menu is live.")).toBeTruthy();
+    expect(screen.getByTestId("menu-send-result").textContent).toContain("Bibimbap: $18.00 on the menu, $19.99 in what you sent");
+  });
+
+  it("a rejected menu says so here, with CK's reason, even when a menu is already live", async () => {
+    menus = [{ status: "published", item_count: 12 }];
+    list = [{ restaurant_id: 5, next: null, live: true, ck: { status: "rejected", reason: "No dishes found." } }];
+    open();
+    const card = await screen.findByTestId("menu-rejected");
+    expect(card.textContent).toContain("Nothing from it was published.");
+    expect(card.textContent).toContain("No dishes found.");
   });
 });

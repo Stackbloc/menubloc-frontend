@@ -21,6 +21,7 @@ const button = {
   fontSize: 13,
   cursor: "pointer",
 };
+const sourceLink = { ...button, color: OWNER_COLORS.accent, textDecoration: "underline", overflowWrap: "anywhere" };
 const small = { fontSize: 12, color: OWNER_COLORS.muted };
 const money = (v) => (v == null || v === "" ? "no price" : `$${Number(v).toFixed(2)}`);
 const sourceLabel = (s, i) => s.file_name || s.url || `Source ${i + 1}`;
@@ -281,10 +282,19 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         {pack.sources.map((s, i) => (
           <span key={s.sha256} style={{ display: "inline-flex", gap: 4 }}>
-            <button type="button" style={button} disabled={busy} onClick={() => openSource(s)}>
-              {s.viewed ? "✓ " : ""}
-              {sourceLabel(s, i)}
-            </button>
+            {/* 2026-12-30 (Andre): "the source should be a link to the actual source (clickable)". The click also
+                shows our saved copy below, which is what records the source as opened. */}
+            {/^https?:\/\//i.test(s.url || "") ? (
+              <a href={s.url} target="_blank" rel="noopener noreferrer" style={sourceLink} onClick={() => openSource(s)}>
+                {s.viewed ? "✓ " : ""}
+                {sourceLabel(s, i)}
+              </a>
+            ) : (
+              <button type="button" style={button} disabled={busy} onClick={() => openSource(s)}>
+                {s.viewed ? "✓ " : ""}
+                {sourceLabel(s, i)}
+              </button>
+            )}
             {s.evidence_id && !s.url && s.mime_type !== "text/plain" ? (
               <button
                 type="button"

@@ -8,7 +8,8 @@ import { getMenuWorkList } from "../../lib/ownerApi.js";
 
 const GROUPS = [
   { id: "ready", label: "Ready to review", action: "Review and send", match: (r) => r.next === "ready" || r.next === "send_failed" || r.next === "sending" },
-  { id: "source", label: "Needs a better source", action: "Add photos or text", match: (r) => r.next === "needs_source" || r.next === "ck_rejected" },
+  { id: "source", label: "Needs a better source", action: "Add photos or text", match: (r) => r.next === "needs_source" },
+  { id: "rejected", label: "Rejected by CK", action: "See why", match: (r) => r.next === "ck_rejected" },
   { id: "none", label: "No menu", action: "Find it", match: (r) => r.next === "no_menu" },
   { id: "ck", label: "With CK", action: "Look", match: (r) => r.next === "with_ck" },
   { id: "live", label: "Live", action: "View or edit", match: (r) => r.live && !r.next },
