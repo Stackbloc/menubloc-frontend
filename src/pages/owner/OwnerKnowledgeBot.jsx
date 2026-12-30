@@ -1218,6 +1218,8 @@ export default function OwnerKnowledgeBot() {
                 value={addChoices}
                 onChange={patchAddChoices}
                 onInfo={setPlacementInfo}
+                jobId={row.id}
+                revision={row.updated_at}
                 disabled={Boolean(busy) || applying}
               />
             ) : null}

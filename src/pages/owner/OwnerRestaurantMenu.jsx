@@ -283,6 +283,8 @@ function Pending({ job, busy, run, rid, onAddSource, onOutcome, panelSlot }) {
   const [confirmLarge, setConfirmLarge] = useState(false);
   const [choices, setChoices] = useState({ add_mode: job.scope?.add_mode || "", tab_name: job.scope?.tab_name || "", existing_tab_name: job.scope?.existing_tab_name || "", replace_confirmed: job.scope?.replace_confirmed === true });
   const [placement, setPlacement] = useState(null);
+  const [additions, setAdditions] = useState(null);
+  const [showAll, setShowAll] = useState(false);
   const patchChoices = useCallback((patch) => setChoices((c) => ({ ...c, ...patch })), []);
   const sending = useRef(false);
 
@@ -296,6 +298,9 @@ function Pending({ job, busy, run, rid, onAddSource, onOutcome, panelSlot }) {
   }
 
   const applying = job.status === "applying";
+  // When some dishes are already live, the list is the new ones; "Show all" brings back everything read.
+  const onlyNew = Boolean(placement?.has_menu) && additions?.already_on_menu > 0 && choices.add_mode !== "replace";
+  const listed = onlyNew && !showAll ? additions.new_items : items;
   const mode = choices.add_mode || placement?.default_mode || "add";
   const choicesActive = Boolean(placement?.has_menu);
   const choicesBlocked = choicesActive && ((mode === "tab" && !String(choices.tab_name || "").trim()) || (mode === "replace" && choices.replace_confirmed !== true));
@@ -333,7 +338,7 @@ function Pending({ job, busy, run, rid, onAddSource, onOutcome, panelSlot }) {
   return (
     <div style={{ display: "grid", gap: 14 }}>
       <div style={card}>
-        <strong style={{ fontSize: 16 }}>A menu is waiting for you: {items.length} items</strong>
+        <strong style={{ fontSize: 16 }}>A menu is waiting for you: {onlyNew ? `${additions.new_items.length} new, ${additions.already_on_menu} already live` : `${items.length} items`}</strong>
         {job.error_message ? <div style={{ fontSize: 13, color: "#b91c1c" }}>{job.error_message}</div> : null}
         {failedRead ? (
           <div role="alert" style={{ color: "#b91c1c", fontSize: 14 }}>
@@ -350,9 +355,9 @@ function Pending({ job, busy, run, rid, onAddSource, onOutcome, panelSlot }) {
         <MenuEditor items={items} saving={Boolean(busy)} onSave={save} onCancel={() => setEditing(false)} />
       ) : (
         <div style={card}>
-          <strong>Menu items</strong>
+          <strong>{onlyNew && !showAll ? "New menu items" : "Menu items"}</strong>
           <div style={{ maxHeight: 420, overflow: "auto" }}>
-            {items.map((item, i) => (
+            {listed.map((item, i) => (
               <div key={`${item.name}-${i}`} style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 14, padding: "3px 0" }}>
                 <span>{item.name}{item.section ? <span style={muted}> · {item.section}</span> : null}</span>
                 <span>{item.price == null || item.price === "" ? "no price" : `$${Number(item.price).toFixed(2)}`}</span>
@@ -361,12 +366,13 @@ function Pending({ job, busy, run, rid, onAddSource, onOutcome, panelSlot }) {
           </div>
           <div style={row}>
             <button type="button" style={button} disabled={Boolean(busy) || applying} onClick={() => setEditing(true)}>Modify items</button>
+            {onlyNew ? <button type="button" style={button} onClick={() => setShowAll((v) => !v)}>{showAll ? "Show only new" : `Show all ${items.length} read`}</button> : null}
           </div>
         </div>
       )}
 
       <div style={card}>
-        <MenuAddChoices restaurantId={rid} dishCount={items.length} value={choices} onChange={patchChoices} onInfo={setPlacement} disabled={Boolean(busy)} />
+        <MenuAddChoices restaurantId={rid} dishCount={items.length} value={choices} onChange={patchChoices} onInfo={setPlacement} disabled={Boolean(busy)} jobId={job.id} revision={`${revision}:${job.updated_at || ""}`} onAdditions={setAdditions} hideList={onlyNew && !showAll} />
         <div ref={setSlot} />
         {needsLarge ? (
           <label style={{ fontSize: 13 }}><input type="checkbox" checked={confirmLarge} onChange={(e) => setConfirmLarge(e.target.checked)} /> This is a large change. I want to send it.</label>

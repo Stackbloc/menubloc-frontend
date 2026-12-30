@@ -8,6 +8,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 
 const api = vi.hoisted(() => ({
   getMenuPlacement: vi.fn(),
+  getMenuAdditions: vi.fn(),
   listMenuRestorePoints: vi.fn(),
   previewMenuRestore: vi.fn(),
   restoreMenuPoint: vi.fn(),
@@ -69,6 +70,22 @@ describe("MenuAddChoices", () => {
     // going back to add clears the confirmation
     fireEvent.click(screen.getByLabelText(/Add to “Vistango menu”/));
     expect(last.replace_confirmed).toBe(false);
+  });
+
+  it("says how many are already live, lists the new ones and asks only about those", async () => {
+    api.getMenuAdditions.mockResolvedValue({ read: 66, already_on_menu: 63, price_differences: [], new_items: [{ name: "Amino Jersey", price: 60 }, { name: "Espresso Candle", price: 15 }, { name: "Matcha Candle", price: 15 }] });
+    render(<MenuAddChoices restaurantId={79613} jobId="j1" dishCount={66} value={{}} onChange={() => {}} />);
+    expect(await screen.findByText("63 of the 66 dishes read are already live. 3 are new:")).toBeTruthy();
+    expect(screen.getByText("Where should the 3 new items go?")).toBeTruthy();
+    expect(screen.getByText("Matcha Candle")).toBeTruthy();
+    expect(screen.getByText(/The 3 new items join this menu/)).toBeTruthy();
+  });
+
+  it("offers nothing to add when every dish is already live", async () => {
+    api.getMenuAdditions.mockResolvedValue({ read: 63, already_on_menu: 63, price_differences: [], new_items: [] });
+    render(<MenuAddChoices restaurantId={79613} jobId="j1" dishCount={63} value={{}} onChange={() => {}} />);
+    expect(await screen.findByText("There is nothing to add.")).toBeTruthy();
+    expect(screen.queryByText(/Add as a new tab/)).toBeNull();
   });
 
   it("shows nothing for a restaurant with no menu yet", async () => {

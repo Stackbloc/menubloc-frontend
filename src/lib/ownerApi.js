@@ -1582,6 +1582,8 @@ export const retryKnowledgeBotFailed = (jobId) =>
 
 // 2026-12-07 (Vistango): where added dishes go, and menu restore points. Restaurant ids are public restaurant ids.
 const kbRestaurant = (id) => `/api/owner/knowledge-bot/restaurants/${encodeURIComponent(String(id))}`;
+/** Which of a waiting menu's dishes are already on the menu, and which are new. */
+export const getMenuAdditions = (jobId) => get(`/api/owner/knowledge-bot/jobs/${encodeURIComponent(jobId)}/menu-additions`);
 export const getMenuPlacement = (restaurantId) => get(`${kbRestaurant(restaurantId)}/menu-placement`);
 export const listMenuRestorePoints = (restaurantId) => get(`${kbRestaurant(restaurantId)}/restore-points`);
 export const saveMenuRestorePoint = (restaurantId, label) => post(`${kbRestaurant(restaurantId)}/restore-points`, { label });
