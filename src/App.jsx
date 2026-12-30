@@ -756,8 +756,8 @@ function ScrollToTop() {
 
 function AnalyticsTracker() {
   const location = useLocation();
-  const { operator } = useOperator();
-  const { owner } = useOwner();
+  const { operator, loading: operatorLoading } = useOperator();
+  const { owner, loading: ownerLoading } = useOwner();
 
   useEffect(() => {
     initPostHog();
@@ -765,8 +765,12 @@ function AnalyticsTracker() {
 
   useEffect(() => {
     // Sync staff flag for search + page-visit helpers (owner/operator sessions).
-    setAnalyticsStaffSession(Boolean(owner?.id || operator?.id));
-  }, [owner?.id, operator?.id]);
+    // Not until sign-in is known: clearing it on page load changed the search URL and ran
+    // every staff search twice.
+    const isStaff = Boolean(owner?.id || operator?.id);
+    if (!isStaff && (ownerLoading || operatorLoading)) return;
+    setAnalyticsStaffSession(isStaff);
+  }, [owner?.id, operator?.id, ownerLoading, operatorLoading]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

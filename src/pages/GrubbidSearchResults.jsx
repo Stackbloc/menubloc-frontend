@@ -2504,11 +2504,13 @@ export default function GrubbidSearchResults({
 
   useEffect(() => {
     let alive = true;
+    // A search replaced by a newer one is cancelled, so it never goes on to its fallback.
+    const superseded = new AbortController();
 
     const startedAt = new Date().toISOString();
 
     async function fetchSearch(url) {
-      const res = await fetch(url, { credentials: "include" });
+      const res = await fetch(url, { credentials: "include", signal: superseded.signal });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json?.ok || hasDegradedEmptyResponse(json)) {
         throw new Error(json?.error || `HTTP ${res.status}`);
@@ -2873,6 +2875,7 @@ export default function GrubbidSearchResults({
     run();
     return () => {
       alive = false;
+      superseded.abort();
     };
   }, [
     primaryUrl,
