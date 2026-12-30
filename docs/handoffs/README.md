@@ -1,5 +1,6 @@
 # Handoff Files Index
 
+- [2026-12-30 Live menu count](2026-12-30_live-menu-count_handoff.md): built, not released.
 - [2026-12-30 Menu source panel](2026-12-30_menu-source-panel_handoff.md): source beside the dishes; built, not committed or released.
 - [2026-12-10_cluster-banner-ad-size_handoff.md](./2026-12-10_cluster-banner-ad-size_handoff.md) — Cluster page banner ads: wide footer banner, duplicate small ad removed. **Released** (8e018cd5)
 - [2026-10-01_campus-cluster-live-phase1_handoff.md](./2026-10-01_campus-cluster-live-phase1_handoff.md) — Campus cluster live Phase 1 (Line/Food glance + Update). **CPD in progress**

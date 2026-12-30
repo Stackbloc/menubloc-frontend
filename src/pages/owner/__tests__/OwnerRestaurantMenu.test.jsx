@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const calls = [];
 let menus = [];
+let shown = { menuIds: [], count: 12 };
 let jobs = [];
 let list = [];
 let verdict = "PASS";
@@ -16,6 +17,7 @@ const waiting = { id: "j1", status: "awaiting_confirmation", restaurant_id: 5, t
 vi.mock("../../../lib/ownerApi.js", () => ({
   getMenuConsoleRestaurant: vi.fn(async () => ({ restaurant: { id: 5, name: "Sample BBQ", city: "LA", state: "CA" } })),
   getMenuConsoleRestaurantMenus: vi.fn(async () => ({ menus })),
+  getPublicMenuShown: vi.fn(async () => shown),
   getMenuWorkList: vi.fn(async () => ({ restaurants: list })),
   listKnowledgeBotJobs: vi.fn(async () => ({ jobs })),
   getKnowledgeBotJob: vi.fn(async () => ({ job: waiting })),
@@ -42,7 +44,7 @@ vi.mock("../../../context/OwnerContext.jsx", () => ({ useOwner: () => ({ owner: 
 import OwnerRestaurantMenu from "../OwnerRestaurantMenu.jsx";
 
 const open = () => render(<MemoryRouter initialEntries={["/owner/restaurant-menu?restaurant=5"]}><OwnerRestaurantMenu /></MemoryRouter>);
-beforeEach(() => { calls.length = 0; menus = []; jobs = []; list = []; verdict = "PASS"; unresolved = []; });
+beforeEach(() => { calls.length = 0; shown = { menuIds: [], count: 12 }; menus = []; jobs = []; list = []; verdict = "PASS"; unresolved = []; });
 afterEach(cleanup);
 
 describe("Restaurant menu screen", () => {
@@ -52,6 +54,26 @@ describe("Restaurant menu screen", () => {
     expect(await screen.findByText("On Menuply: yes, 12 items")).toBeTruthy();
     expect(screen.getByRole("link", { name: "View menu ↗" }).getAttribute("href")).toBe("/public/restaurants/5/menu");
     expect(screen.queryByRole("button", { name: "Capture it from online" })).toBeNull();
+  });
+
+  it("counts only what diners see; the rest is named as not published", async () => {
+    menus = [
+      { id: 1, name: "Main Menu", status: "published", item_count: 8 },
+      { id: 2, name: "Breakfast", status: "published", item_count: 1 },
+      { id: 3, name: "Drinks", status: "published", item_count: 3 },
+    ];
+    shown = { menuIds: [1], count: 8 };
+    open();
+    expect(await screen.findByText("On Menuply: yes, 8 items")).toBeTruthy();
+    expect(screen.getByTestId("menu-not-published").textContent).toBe("4 hidden items, not published (Breakfast 1, Drinks 3). Nothing was deleted.");
+  });
+
+  it("gives no number when the live menu can't be read", async () => {
+    menus = [{ id: 1, status: "published", item_count: 12 }];
+    shown = null;
+    open();
+    expect(await screen.findByText("On Menuply: yes")).toBeTruthy();
+    expect(screen.queryByTestId("menu-not-published")).toBeNull();
   });
 
   it("no menu: says no, and captures it from online", async () => {

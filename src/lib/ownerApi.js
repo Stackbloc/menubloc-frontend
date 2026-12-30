@@ -1705,3 +1705,16 @@ export const applyAgent000Proposals = (ids) => post("/api/owner/agent-000/propos
 export const getAgent000ReviewPacket = (kind, id) => get(`/api/owner/agent-000/review-packet/${kind}/${encodeURIComponent(id)}`);
 export const recordAgent000Review = (kind, id, body) => post(`/api/owner/agent-000/review-packet/${kind}/${encodeURIComponent(id)}/review`, body);
 export const getAgent000History = (limit = 100) => get(`/api/owner/agent-000/history${qs({ limit })}`);
+
+/** What diners actually see: the menus the public page offers and the dishes on them. */
+export async function getPublicMenuShown(restaurantId) {
+  const read = async (path) => {
+    const res = await fetch(`${OWNER_API_BASE}/public/restaurants/${restaurantId}${path}`, { cache: "no-store" });
+    if (!res.ok) throw new Error(`Live menu not read (${res.status}).`);
+    return res.json();
+  };
+  const menuIds = ((await read("/menus")).menus || []).map((menu) => Number(menu.id));
+  const pages = await Promise.all(menuIds.map((id) => read(`/menu?menu=${id}`)));
+  const count = pages.reduce((n, page) => n + (page.sections || []).reduce((m, s) => m + (s.items || []).length, 0), 0);
+  return { menuIds, count };
+}

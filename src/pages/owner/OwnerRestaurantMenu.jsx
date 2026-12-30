@@ -22,6 +22,7 @@ import {
   getMenuConsoleRestaurant,
   getMenuConsoleRestaurantMenus,
   getMenuWorkList,
+  getPublicMenuShown,
   listKnowledgeBotJobs,
   saveKnowledgeBotMenuItems,
   updateKnowledgeBotJob,
@@ -73,6 +74,7 @@ export default function OwnerRestaurantMenu() {
 function Screen({ rid }) {
   const [restaurant, setRestaurant] = useState(null);
   const [menus, setMenus] = useState(null);
+  const [shown, setShown] = useState(null); // what diners see; null when it couldn't be read
   const [jobs, setJobs] = useState([]);
   const [entry, setEntry] = useState(null); // this restaurant's row on the menu list
   const [busy, setBusy] = useState("");
@@ -91,6 +93,7 @@ function Screen({ rid }) {
       listKnowledgeBotJobs({ restaurant_id: rid, limit: 100 }),
       getMenuWorkList(rid),
     ]);
+    setShown((menuList?.menus || []).some(isLive) ? await getPublicMenuShown(rid).catch(() => null) : null);
     setEntry(workList?.restaurants?.[0] || null);
     setRestaurant(profile?.restaurant || null);
     setMenus(menuList?.menus || []);
@@ -126,7 +129,9 @@ function Screen({ rid }) {
 
   const name = restaurant.restaurant_name || restaurant.name || `Restaurant ${rid}`;
   const live = menus.filter(isLive);
-  const liveCount = live.reduce((n, m) => n + m.item_count, 0);
+  // Published is not the same as shown: the live count is the public page's own.
+  const notShown = shown ? live.reduce((n, m) => n + m.item_count, 0) - shown.count : 0;
+  const notShownMenus = shown ? live.filter((m) => !shown.menuIds.includes(Number(m.id))).map((m) => `${m.display_name || m.name} ${m.item_count}`) : [];
   // The server picks the one current draft; this screen never chooses its own.
   const draft = jobs.find((j) => String(j.id) === entry?.job_id) || null;
   const job = ["ready", "needs_source", "send_failed", "sending"].includes(entry?.next) ? draft : null;
@@ -206,8 +211,13 @@ function Screen({ rid }) {
         <h2 style={{ margin: 0, fontSize: 20 }}>{name}</h2>
         <div style={muted}>{[restaurant.address_line1, restaurant.city, restaurant.state].filter(Boolean).join(", ")} · #{rid}</div>
         <div style={{ fontSize: 16, fontWeight: 800 }} data-testid="menu-on-menuply">
-          {live.length ? `On Menuply: yes, ${liveCount} items` : restaurant.chain_id ? "This is a chain store: its menu comes from the chain. Open the page to see it." : "On Menuply: no"}
+          {live.length ? (shown ? `On Menuply: yes, ${shown.count} items` : "On Menuply: yes") : restaurant.chain_id ? "This is a chain store: its menu comes from the chain. Open the page to see it." : "On Menuply: no"}
         </div>
+        {live.length && notShown > 0 ? (
+          <div style={muted} data-testid="menu-not-published">
+            {notShown} hidden {notShown === 1 ? "item" : "items"}, not published{notShownMenus.length ? ` (${notShownMenus.join(", ")})` : ""}. Nothing was deleted.
+          </div>
+        ) : null}
         <div style={row}>
           {live.length || restaurant.chain_id ? <a href={`/public/restaurants/${rid}/menu`} target="_blank" rel="noopener noreferrer" style={button}>View menu ↗</a> : null}
           {live.length ? <Link to={`/owner/restaurant-manager?restaurant=${rid}&section=menus`} style={button}>Edit live menu</Link> : null}
