@@ -151,3 +151,37 @@ describe("Restaurant menu screen", () => {
     expect(card.textContent).toContain("No dishes found.");
   });
 });
+
+describe("Menu source beside the dishes (Andre 2026-12-30)", () => {
+  const wideScreen = () => {
+    URL.createObjectURL = () => "blob:x";
+    URL.revokeObjectURL = () => {};
+    window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
+    jobs = [waiting];
+    list = [{ restaurant_id: 5, next: "ready", job_id: "j1" }];
+  };
+  afterEach(() => { delete window.matchMedia; });
+
+  it("wide window: the source shows by itself on the right, with the web page buttons", async () => {
+    wideScreen();
+    const popup = vi.spyOn(window, "open").mockImplementation(() => null);
+    popup.mockClear();
+    open();
+    expect(await screen.findByTestId("menu-source-panel")).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole("tab", { name: /example\.com/ }).textContent).toContain("✓"));
+    expect(popup).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Open web page beside" }));
+    expect(popup.mock.calls[0][0]).toBe("https://example.com/menu");
+    expect(popup.mock.calls[0][2]).toContain("noopener");
+    popup.mockRestore();
+  });
+
+  it("narrow window: no panel, and nothing is marked opened by itself", async () => {
+    wideScreen();
+    delete window.matchMedia;
+    open();
+    await screen.findByTestId("menubot-verification");
+    expect(screen.queryByTestId("menu-source-panel")).toBeNull();
+    expect(screen.queryByText("Bibimbap", { selector: "pre" })).toBeNull();
+  });
+});

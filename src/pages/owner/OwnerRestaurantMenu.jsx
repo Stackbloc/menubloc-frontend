@@ -8,6 +8,8 @@ import OwnerMenuList from "./OwnerMenuList.jsx";
 import MenubotVerification from "./MenubotVerification.jsx";
 import MenuAddChoices from "./MenuAddChoices.jsx";
 import MenuSendResult from "./MenuSendResult.jsx";
+import { SourceColumn } from "./MenuSourcePanel.jsx";
+import useWideScreen from "./useWideScreen.js";
 import { MenuEditor } from "./OwnerKnowledgeBot.jsx";
 import OwnerFilePicker from "../../components/files/OwnerFilePicker.jsx";
 import { asRestaurant, setActiveRestaurant } from "../../lib/ownerRestaurantContext.js";
@@ -79,6 +81,8 @@ function Screen({ rid }) {
   const [text, setText] = useState("");
   const [adding, setAdding] = useState(false);
   const [outcome, setOutcome] = useState(null); // what happened to the menu just sent
+  const wide = useWideScreen();
+  const [panelSlot, setPanelSlot] = useState(null);
 
   const load = useCallback(async () => {
     const [profile, menuList, jobList, workList] = await Promise.all([
@@ -193,8 +197,11 @@ function Screen({ rid }) {
     </div>
   );
 
+  const beside = wide && Boolean(job) && !adding && !needsMenubot(job) && itemsOf(job).length > 0;
+
   return (
-    <div style={{ display: "grid", gap: 14, maxWidth: 820 }}>
+    <div style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
+    <div style={{ display: "grid", gap: 14, maxWidth: 820, minWidth: 0, flex: beside ? "1.2 1 0" : "0 1 820px" }}>
       <div style={card}>
         <h2 style={{ margin: 0, fontSize: 20 }}>{name}</h2>
         <div style={muted}>{[restaurant.address_line1, restaurant.city, restaurant.state].filter(Boolean).join(", ")} · #{rid}</div>
@@ -245,15 +252,17 @@ function Screen({ rid }) {
         </div>
       ) : null}
 
-      {job && !adding ? <Pending job={job} busy={busy} run={run} rid={rid} onAddSource={() => setAdding(true)} onOutcome={setOutcome} /> : null}
+      {job && !adding ? <Pending job={job} busy={busy} run={run} rid={rid} onAddSource={() => setAdding(true)} onOutcome={setOutcome} panelSlot={panelSlot} /> : null}
 
       {adding || (!live.length && !job && !sent) ? getMenu : null}
       {adding ? <div style={row}><button type="button" style={button} onClick={() => setAdding(false)}>Cancel</button></div> : null}
     </div>
+    {beside ? <SourceColumn slotRef={setPanelSlot} /> : null}
+    </div>
   );
 }
 
-function Pending({ job, busy, run, rid, onAddSource, onOutcome }) {
+function Pending({ job, busy, run, rid, onAddSource, onOutcome, panelSlot }) {
   const items = itemsOf(job);
   const [revision, setRevision] = useState(0);
   const [slot, setSlot] = useState(null);
@@ -325,7 +334,7 @@ function Pending({ job, busy, run, rid, onAddSource, onOutcome }) {
         ) : null}
       </div>
 
-      <MenubotVerification compact jobId={job.id} revision={revision} canEdit={false} onStatus={setStatus} onReady={setSendCheck} onFailed={setFailedRead} shortcutSlot={slot} onAddSources={onAddSource} />
+      <MenubotVerification compact jobId={job.id} revision={revision} canEdit={false} onStatus={setStatus} onReady={setSendCheck} onFailed={setFailedRead} shortcutSlot={slot} onAddSources={onAddSource} panelSlot={panelSlot} />
 
       {editing ? (
         <MenuEditor items={items} saving={Boolean(busy)} onSave={save} onCancel={() => setEditing(false)} />

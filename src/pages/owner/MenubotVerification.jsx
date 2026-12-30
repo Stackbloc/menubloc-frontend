@@ -10,6 +10,7 @@ import {
   reprocessKnowledgeBotSource,
   verifyKnowledgeBotJob,
 } from "../../lib/ownerApi.js";
+import MenuSourcePanel from "./MenuSourcePanel.jsx";
 
 const box = { border: `1px solid ${OWNER_COLORS.line}`, borderRadius: 12, padding: "12px 16px" };
 const button = {
@@ -26,7 +27,7 @@ const small = { fontSize: 12, color: OWNER_COLORS.muted };
 const money = (v) => (v == null || v === "" ? "no price" : `$${Number(v).toFixed(2)}`);
 const sourceLabel = (s, i) => s.file_name || s.url || `Source ${i + 1}`;
 
-export default function MenubotVerification({ jobId, revision, canEdit, onStatus, onEdit, onAddSources, onReadAgain, onRejected, sourceOnly = false, shortcutSlot = null, onReady, onFailed, compact = false }) {
+export default function MenubotVerification({ jobId, revision, canEdit, onStatus, onEdit, onAddSources, onReadAgain, onRejected, sourceOnly = false, shortcutSlot = null, onReady, onFailed, compact = false, panelSlot = null }) {
   const [pack, setPack] = useState(null);
   const [message, setMessage] = useState("");
   const [unavailable, setUnavailable] = useState(false);
@@ -114,6 +115,23 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
     return () => onFailed?.(null);
   }, [failedRead, pack, onFailed]);
 
+  // The panel is on screen, so showing the first source there counts as opening it. Other sources need their tab
+  // pressed. A hidden browser tab waits until it is looked at.
+  const autoShown = useRef(null);
+  const first = pack?.sources?.[0];
+  useEffect(() => {
+    if (!panelSlot || !first || open) return undefined;
+    const show = () => {
+      if (document.visibilityState === "hidden" || autoShown.current === panelSlot) return;
+      autoShown.current = panelSlot;
+      openSource(first);
+    };
+    show();
+    document.addEventListener("visibilitychange", show);
+    return () => document.removeEventListener("visibilitychange", show);
+    // openSource is rebuilt on every render; the slot and the first source decide when to look.
+  }, [panelSlot, first?.sha256, open]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (unavailable) return null;
   if (!pack) return message ? <div style={{ ...box, fontSize: 13 }}>{message}</div> : <div style={small}>Loading verification…</div>;
 
@@ -200,7 +218,7 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
       ? createPortal(
           compact ? (
             <div style={{ display: "grid", gap: 8 }} data-testid="menubot-verify-shortcut">
-              {unseen ? <strong style={{ fontSize: 14 }}>Open the menu source above, then send.</strong> : null}
+              {unseen ? <strong style={{ fontSize: 14 }}>{panelSlot ? "Open each source on the right, then publish." : "Open the menu source above, then publish."}</strong> : null}
               {notes.map((step) => (
                 <div key={step.title} style={{ display: "grid", gap: 4 }}>
                   <strong style={{ fontSize: 13 }}>{step.title}</strong>
@@ -254,14 +272,20 @@ export default function MenubotVerification({ jobId, revision, canEdit, onStatus
     return (
       <div style={{ ...box, display: "grid", gap: 10, background: "#fff" }} data-testid="menubot-verification">
         {shortcut}
-        <strong>Menu source</strong>
-        {steps[0].body}
+        {panelSlot ? (
+          createPortal(<MenuSourcePanel sources={pack.sources} label={sourceLabel} open={open} busy={busy} message={message} onPick={openSource} />, panelSlot)
+        ) : (
+          <>
+            <strong>Menu source</strong>
+            {steps[0].body}
+          </>
+        )}
         <div>
           <button type="button" style={button} disabled={busy} onClick={onAddSources}>
             Paste or add a source
           </button>
         </div>
-        {open ? preview : null}
+        {open && !panelSlot ? preview : null}
         {message ? <div style={{ fontSize: 13 }}>{message}</div> : null}
       </div>
     );
