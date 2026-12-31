@@ -40,8 +40,15 @@ test("Menubot API helpers target existing backend routes", () => {
   assert.match(api, /\/api\/owner\/knowledge-bot\/lookup\/clusters/);
 });
 
+// Updated 2026-12-31 (Andre: "Update it"): since 2026-12-30 the held message lives in MenuSendResult.
 test("a menu only sent to CK is never announced as live", () => {
-  const src = read("src/pages/owner/OwnerKnowledgeBot.jsx");
-  const held = src.indexOf("applyResult.held_for_ck ? (");
-  assert.ok(held > -1 && held < src.indexOf("<strong>Published.</strong> The menu is live."));
+  const page = read("src/pages/owner/OwnerKnowledgeBot.jsx");
+  const held = page.indexOf("applyResult.held_for_ck || applyResult.nothing_new || applyResult.ck_status ? (");
+  const sent = page.indexOf("<MenuSendResult result={applyResult} />", held);
+  const live = page.indexOf("<strong>Published.</strong> The menu is live.");
+  assert.ok(held > -1 && sent > held && live > sent);
+
+  const said = read("src/pages/owner/MenuSendResult.jsx");
+  const waiting = said.indexOf('if (result.held_for_ck) return { tone: "wait", title: "Sent. CK is checking it."');
+  assert.ok(waiting > -1 && waiting < said.indexOf('title: "Published. The menu is live."'));
 });
