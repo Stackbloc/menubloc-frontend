@@ -106,11 +106,7 @@ test("buildMonthInFoodModel empty month hides cuisine and mood", () => {
   assert.equal(model.mood, null);
   assert.deepEqual(model.cuisineSlices, []);
   assert.equal(model.showEmptyHint, true);
-  assert.equal(model.stats.length, 6);
-  assert.ok(model.stats.some((s) => s.id === "meals" && s.value === 0));
-  assert.ok(model.stats.some((s) => s.id === "dishes" && s.value === 0));
-  assert.ok(model.stats.some((s) => s.id === "home" && s.value === 0));
-  assert.ok(!model.stats.some((s) => s.id === "spend"));
+  assert.deepEqual(model.stats, []);
 });
 
 test("buildMonthInFoodModel counts multi-item meal as one Meals Logged occasion", () => {
@@ -214,15 +210,10 @@ test("buildMonthInFoodModel counts @home meals and Take Me Out status", () => {
   assert.equal(model.homeMealsCount, 1);
   assert.equal(model.homeMeals.length, 1);
   assert.equal(model.homeMeals[0].food_name, "Pasta");
-  assert.ok(model.stats.some((s) => s.id === "home" && s.value === 1));
   assert.equal(model.visited.length, 1);
-  assert.equal(model.takeMeOutOpen, true);
-  assert.equal(model.plansJoinDefault, false);
-  assert.equal(model.eventsJoinDefault, false);
-  assert.equal(model.crewsJoinDefault, false);
   assert.ok(model.miniStats.some((s) => s.id === "snack_other" && s.value === 1));
   assert.equal(model.moments[0].url, "https://example.com/home.jpg");
-  assert.equal(model.stats.length, 6);
+  assert.ok(model.stats.some((s) => s.id === "restaurants" && s.value === 1));
   assert.ok(!model.stats.some((s) => s.id === "spend"));
 });
 
@@ -234,7 +225,6 @@ test("Month in Food surfaces @home; old Take Me Out and Join Crew lines are gone
   assert.doesNotMatch(page, /MonthInFoodHighlights/);
   assert.doesNotMatch(sections, /Top Highlights/);
   assert.match(page, /MonthInFoodHomeMeals/);
-  assert.match(page, /MonthInFoodCravingsPlans/);
   assert.doesNotMatch(page, /month-in-food-columns/);
   assert.match(sections, /month-in-food-restaurant-spend/);
   assert.match(sections, /Restaurants I visited/);
@@ -295,7 +285,6 @@ test("buildMonthInFoodModel hides cuisine chart with single cuisine", () => {
   assert.equal(model.cuisineSlices.length, 0);
   assert.ok(model.mood);
   assert.equal(model.mood.drinkOfChoice, "Iced Latte");
-  assert.equal(model.stats.length, 6);
   assert.ok(!model.stats.some((s) => s.id === "favorites"));
   assert.ok(model.moments.length >= 1);
 });
@@ -317,20 +306,17 @@ test("hidden diary yields no meal stats for peer", () => {
   assert.equal(model.diaryVisible, false);
   assert.equal(model.totalMeals, 0);
   assert.deepEqual(model.stats, []);
-  assert.equal(model.wants.length, 1);
 });
 
-test("profile vocabulary: Wish List + Social Calendar", () => {
+test("Wish List and Social Calendar are gone from the report (Andre 2026-12-31)", () => {
   const sections = read("src/pages/consumer/monthInFood/MonthInFoodSections.jsx");
-  assert.match(sections, /Wish List/);
-  assert.doesNotMatch(sections, /What I Want To Eat/);
-  assert.match(sections, /Social Calendar/);
-  assert.match(sections, /Connects can join/);
-  assert.doesNotMatch(sections, /Connections & Events/);
-  assert.doesNotMatch(sections, /Events I&apos;m Excited For/);
+  assert.doesNotMatch(sections, /Wish List|Social Calendar|Connects can join/);
+  assert.match(sections, /People I ate with/);
+  assert.match(sections, /Plans we made/);
+  assert.match(sections, /Not counted as meals/);
 });
 
-test("buildMonthInFoodModel uses month diary for Moments and Wanna Go intents", () => {
+test("buildMonthInFoodModel uses the month diary for Moments, not profile pins", () => {
   const model = buildMonthInFoodModel({
     ym: "2025-05",
     month_label: "May 2025",
@@ -376,13 +362,8 @@ test("buildMonthInFoodModel uses month diary for Moments and Wanna Go intents", 
   assert.equal(model.moments[0].url, "https://example.com/diary.jpg");
   assert.ok(!model.moments.some((m) => m.url === "https://example.com/pin.jpg"));
   assert.equal(model.visited[0].monogram, "F");
-  assert.ok(model.mood?.restaurantSpend === "$12.50");
+  assert.equal(model.visited[0].image, "https://example.com/billboard.jpg");
   assert.ok(!model.stats.some((s) => s.id === "spend"));
-  assert.equal(model.stats.length, 6);
-  assert.equal(model.wants[0].kind, "dining_intent");
-  assert.equal(model.wants[0].badge, "Wanna Go!");
-  assert.equal(model.wants[1].kind, "want");
-  assert.equal(model.plans[0].joinable, true);
   assert.equal(model.heroCollage.length, 0);
 });
 
@@ -395,7 +376,6 @@ test("Month in Food redesign: even stats, spend on mood, no giant hero", () => {
   assert.match(styles, /Public Sans/);
   assert.match(sections, /month-in-food-hero-collage/);
   assert.match(sections, /Restaurant spend/);
-  assert.match(page, /MonthInFoodCravingsPlans/);
   assert.doesNotMatch(sections, /heroImg/);
 });
 
@@ -415,4 +395,54 @@ test("Month in Food refreshes when profile mutates (no stale cache)", () => {
   assert.match(profile, /notifyMonthInFoodStale\("event-delete"\)/);
   assert.match(profile, /notifyMonthInFoodStale\("diary-delete"\)/);
   assert.match(profile, /notifyMonthInFoodStale\("want-delete"\)/);
+});
+
+const socialPayload = {
+  ym: "2026-12",
+  month_label: "December 2026",
+  diary_visible: true,
+  is_self: true,
+  meals_count: 0,
+  total_meals_count: 1,
+  social: {
+    shared_meals: [
+      {
+        key: "meal-1",
+        date: "2026-12-05",
+        restaurant_id: 10,
+        restaurant_name: "Fixins",
+        companions: [{ id: 2, name: "Sam" }, { id: null, name: "A diner" }],
+        dishes: [],
+        entry_ids: [],
+      },
+    ],
+    companions: [{ id: 2, name: "Sam", meals: 1, new_connect: true }, { id: null, name: "A diner", meals: 1 }],
+    new_connects: [{ id: 2, name: "Sam", connected_on: "2026-12-05" }],
+    past_plans: [{ key: "invite:3", date: "2026-12-08", place_name: "Cafe", companions: [{ name: "Lee" }] }],
+  },
+};
+
+test("people come first, and past plans are not counted as meals", () => {
+  const model = buildMonthInFoodModel(socialPayload);
+  assert.deepEqual(
+    model.stats.map((s) => [s.label, s.value]),
+    [["Shared meals", 1], ["Dining companions", 2], ["New Connects", 1], ["Total meals", 1], ["Restaurants visited", 1]]
+  );
+  assert.equal(model.experiences[0].withLabel, "Sam and A diner");
+  assert.equal(model.pastPlans.length, 1);
+  assert.equal(model.mood, null);
+  assert.equal(model.showEmptyHint, false);
+  const page = read("src/pages/consumer/monthInFood/MonthInFoodPage.jsx");
+  assert.ok(page.indexOf("<MonthInFoodPeople") < page.indexOf("<MonthInFoodStatsBar"));
+});
+
+test("someone else's report never shows companions, plans or new Connects", () => {
+  const model = buildMonthInFoodModel({ ...socialPayload, is_self: false });
+  assert.deepEqual([model.companions, model.newConnects, model.experiences, model.pastPlans], [[], [], [], []]);
+});
+
+test("public page and picture show counts, never companions", () => {
+  const publicPage = read("src/pages/consumer/monthInFood/MonthInFoodPublicPage.jsx");
+  const picture = read("src/lib/monthInFoodShareImage.js");
+  for (const src of [publicPage, picture]) assert.doesNotMatch(src, /companions\b\.|\.social\b|avatar/);
 });

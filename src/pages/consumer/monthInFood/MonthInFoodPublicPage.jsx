@@ -1,12 +1,12 @@
 /**
  * A shared Month in Food, for anyone with the link: no sign-in (Andre 2026-10-30). Route: /m/:token.
- * The numbers, restaurants and top dishes; never the calendar, Wish List or notes.
+ * The numbers, restaurants and top dishes. People appear as counts only: never names or faces.
  */
 
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getPublicMonthInFood } from "../../../lib/consumerApi.js";
-import { shareMonthInFoodImage } from "../../../lib/monthInFoodShareImage.js";
+import { publicStats, shareMonthInFoodImage } from "../../../lib/monthInFoodShareImage.js";
 
 const C = { cream: "#F7F2E7", paper: "#FFFDF8", forest: "#16302A", amber: "#DE9E33", ink: "#231F19", soft: "#5B5548", line: "#DDD3BE" };
 const SERIF = "Fraunces, Georgia, 'Times New Roman', serif";
@@ -58,10 +58,9 @@ export default function MonthInFoodPublicPage() {
               {report.subject.display_name}&apos;s month in <em style={{ color: C.amber }}>food</em>.
             </h1>
             <div style={styles.stats}>
-              <Stat value={report.stats.meals} label="Meals" />
-              <Stat value={report.stats.dishes} label="Dishes" />
-              <Stat value={report.stats.restaurants} label="Restaurants" />
-              <Stat value={report.stats.home_meals} label="@home meals" />
+              {publicStats(report.stats).map(([value, label]) => (
+                <Stat key={label} value={value} label={label} />
+              ))}
             </div>
             {report.top_dishes.length ? (
               <section style={styles.section}>

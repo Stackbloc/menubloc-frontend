@@ -38,6 +38,7 @@ import { SETUP_MARKS_EVENT, markSetup, readSetupMarks } from "../../../lib/profi
 import { FEED_SHELL_PROFILE_LOGIN_PATH, FEED_SHELL_PROFILE_SIGNUP_PATH } from "../../../lib/feedShellLinks.js";
 import { MY_MENUPLY_MONTH_IN_FOOD_PATH, MY_MENUPLY_PROFILE_PATH } from "../../../lib/myMenuplyRoutes.js";
 import { DISCOVER_LEVELS as LEVELS, discoverLevelOf, MINOR_CONNECTS_ONLY_NOTE, MINOR_LOCKED_LEVELS } from "../../../lib/discoverLevels.js";
+import { monthHasActivity } from "../../../lib/monthInFoodNudge.js";
 
 // App tokens (menuply-mobile src/theme/tokens.ts).
 const C = {
@@ -610,7 +611,7 @@ export function AppMyActivity() {
     let alive = true;
     // No link to an empty month (Andre 2026-10-30).
     getMonthInFood()
-      .then((r) => alive && setMonthHas(Number(r?.items_count || 0) + Number(r?.food_activity_count || 0) > 0))
+      .then((r) => alive && setMonthHas(monthHasActivity(r)))
       .catch(() => undefined);
     listConsumerProfileMedia({ feed: true, wall: true })
       .then((m) => alive && setClips(listOf(m, "items").length))

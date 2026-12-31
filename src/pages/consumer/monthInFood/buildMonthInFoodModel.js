@@ -1,7 +1,7 @@
 /**
  * Shape Month in Food API payload into a view model. Never invent stats.
- * Keeps vocabulary + rails in sync with My Menuply profile
- * (Wanna Eat / Take Me Out, Join Me plans, unified meal Where @home vs restaurant).
+ * People first, then food, then places (Andre 2026-12-31). The server sends companions, shared
+ * meals, past plans and new Connects to the diner only.
  */
 
 import { restaurantPathFromRow } from "../../../lib/canonicalUrl.js";
@@ -136,6 +136,30 @@ export function formatShortMonthDay(raw) {
   return `${months[monthIdx]} ${day}`;
 }
 
+const PERSON_COLORS = ["#16302A", "#4B6F55", "#DE9E33", "#B6472F", "#5B5548", "#2F4A3E"];
+
+function shapePerson(p, idx) {
+  const name = p.name || "A diner";
+  return {
+    key: p.id != null ? `u-${p.id}` : `a-${idx}`,
+    name,
+    avatar: mediaUrl(p.avatar_url),
+    initial: name.trim().charAt(0).toUpperCase() || "?",
+    color: PERSON_COLORS[idx % PERSON_COLORS.length],
+    meals: Number(p.meals) || 0,
+    newConnect: p.new_connect === true,
+  };
+}
+
+/** "Sam", "Sam and Lee", "Sam, Lee and 2 others". */
+export function namesLabel(people = []) {
+  const names = people.map((p) => p.name || "A diner");
+  if (names.length <= 1) return names[0] || "";
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  if (names.length === 3) return `${names[0]}, ${names[1]} and ${names[2]}`;
+  return `${names[0]}, ${names[1]} and ${names.length - 2} others`;
+}
+
 /**
  * @param {object} payload - API response from getMonthInFood
  */
@@ -144,23 +168,14 @@ export function buildMonthInFoodModel(payload = {}) {
   const diary = diaryVisible ? payload.diary || [] : [];
   const mealsFromApi = diaryVisible && Array.isArray(payload.meals) ? payload.meals : null;
   const mealOccasions = mealsFromApi || groupDiaryMealsForModel(diary);
-  const wants = payload.wants || [];
-  const diningIntents = payload.dining_intents || [];
-  // Only this month's plans belong in this month's report.
-  const inMonth = (date) => !payload.ym || String(date || "").startsWith(payload.ym);
-  const plans = (payload.plans || []).filter((p) => inMonth(p.plan_date));
-  const events = (payload.events || []).filter((e) => inMonth(e.event_date));
   const profileMedia = payload.profile_media || [];
   const isSelf = payload.is_self === true;
   const ym = payload.ym || "";
   const monthLabel = payload.month_label || ym;
-  const takeMeOutOpen =
-    payload.take_me_out_open === true ||
-    (payload.invite_me_out_audience != null &&
-      String(payload.invite_me_out_audience || "none").toLowerCase() !== "none");
-  const plansJoinDefault = false;
-  const eventsJoinDefault = false;
-  const crewsJoinDefault = Boolean(payload.diner_social_defaults?.crews_join_me?.open);
+  const social = isSelf ? payload.social || {} : {};
+  const sharedMeals = social.shared_meals || [];
+  // Entries already shown with a shared meal aren't repeated in the photo grid.
+  const sharedEntryIds = new Set(sharedMeals.flatMap((m) => m.entry_ids || []));
 
   const mealsLogged = Number.isFinite(Number(payload.meals_count))
     ? Number(payload.meals_count)
@@ -173,6 +188,7 @@ export function buildMonthInFoodModel(payload = {}) {
   const foodNames = [];
   const drinkNames = [];
   const cuisineCounts = new Map();
+  let mealsWithCuisine = 0;
   let coffeeCups = 0;
   let snackOtherCount = 0;
 
@@ -181,6 +197,7 @@ export function buildMonthInFoodModel(payload = {}) {
     const home = meal.is_home === true || items.some((row) => isHomeMeal(row));
     const period = String(meal.meal_period || items[0]?.meal_period || "").toLowerCase();
     if (period === "snack" || period === "other") snackOtherCount += 1;
+    if (items.some((row) => String(row.cuisine || "").trim())) mealsWithCuisine += 1;
 
     if (home) {
       const names = items
@@ -237,9 +254,10 @@ export function buildMonthInFoodModel(payload = {}) {
         cuisineCounts.set(cuisine, (cuisineCounts.get(cuisine) || 0) + 1);
       }
       const img = mediaUrl(row.photo_url || row.item_photo_url);
-      if (img || row.video_url) {
+      const clip = row.video_url ? mediaUrl(row.video_url) : null;
+      if (img || clip) {
         mediaMealCount += 1;
-        if (img) {
+        if (!sharedEntryIds.has(row.id)) {
           const place =
             row.restaurant_name ||
             (isHomeMeal(row) ? "@home" : null) ||
@@ -248,6 +266,7 @@ export function buildMonthInFoodModel(payload = {}) {
           momentUrls.push({
             key: `d-${row.id}`,
             url: img,
+            video: img ? null : clip,
             label: name,
             place,
             date: formatShortMonthDay(row.eaten_on || meal.eaten_on),
@@ -257,6 +276,22 @@ export function buildMonthInFoodModel(payload = {}) {
           });
         }
       }
+    }
+  }
+
+  // A shared meal nobody logged is still a restaurant visited.
+  for (const meal of sharedMeals) {
+    const id = Number(meal.restaurant_id);
+    if (!id) continue;
+    restaurantIds.add(id);
+    if (!restaurantMap.has(id)) {
+      restaurantMap.set(id, {
+        restaurant_id: id,
+        name: meal.restaurant_name || "Restaurant",
+        place: [meal.restaurant_city, meal.restaurant_state].filter(Boolean).join(", "),
+        image: mediaUrl(meal.restaurant_logo_url),
+        slug: meal.restaurant_slug || null,
+      });
     }
   }
 
@@ -281,17 +316,42 @@ export function buildMonthInFoodModel(payload = {}) {
 
   const restaurantSpendLabel = formatRestaurantSpend(payload.restaurant_spend_dollars);
 
-  // Spec: exactly 6 stats (3×2). Restaurant $ lives on Food Mood, not here.
-  const stats = [];
-  if (diaryVisible) {
-    const dishesCount = restaurantDishesCount + homemadeDishesCount;
-    stats.push({ id: "dishes", label: "Dishes", value: dishesCount });
-    stats.push({ id: "restaurants", label: "Restaurants", value: restaurantIds.size });
-    stats.push({ id: "home", label: "@home meals", value: homeMealsCount });
-    stats.push({ id: "media", label: "Photos & clips", value: mediaMealCount });
-    stats.push({ id: "moments", label: "Moments shared", value: momentsShared });
-    stats.push({ id: "meals", label: "Total meals", value: mealsLogged });
-  }
+  const totalMeals =
+    payload.total_meals_count != null ? Number(payload.total_meals_count) : mealsLogged;
+  const companions = (social.companions || []).map((p, idx) => shapePerson(p, idx));
+  const newConnects = (social.new_connects || []).map((p, idx) => ({
+    ...shapePerson(p, idx),
+    date: formatShortMonthDay(p.connected_on),
+  }));
+  const experiences = sharedMeals.map((m) => ({
+    key: m.key,
+    restaurant: m.restaurant_name || "A shared meal",
+    href: m.restaurant_id ? restaurantHref(m) : null,
+    date: formatShortMonthDay(m.date),
+    people: (m.companions || []).map((p, idx) => shapePerson(p, idx)),
+    withLabel: namesLabel(m.companions),
+    dishes: m.dishes || [],
+    photo: mediaUrl(m.photo_url),
+    video: m.photo_url ? null : mediaUrl(m.video_url),
+  }));
+  const pastPlans = (social.past_plans || []).map((p) => ({
+    key: p.key,
+    place: p.place_name || "Plans together",
+    date: formatShortMonthDay(p.date),
+    withLabel: namesLabel(p.companions),
+  }));
+
+  // A number the month has nothing for is left out rather than shown as zero.
+  const stats = [
+    ["shared", "Shared meals", sharedMeals.length],
+    ["companions", "Dining companions", companions.length],
+    ["connects", "New Connects", newConnects.length],
+    ["meals", "Total meals", diaryVisible ? totalMeals : 0],
+    ["restaurants", "Restaurants visited", diaryVisible ? restaurantIds.size : 0],
+    ["new_restaurants", "New restaurants", diaryVisible ? newRestaurants : 0],
+  ]
+    .filter(([, , value]) => value > 0)
+    .map(([id, label, value]) => ({ id, label, value }));
 
   const visited = [...restaurantMap.values()].slice(0, 12).map((r, idx) => ({
     ...r,
@@ -300,30 +360,18 @@ export function buildMonthInFoodModel(payload = {}) {
   }));
   const momentsVisible = momentUrls.slice(0, 8);
   const momentsOverflow = Math.max(0, momentUrls.length - momentsVisible.length);
-  const heroCollage = momentUrls.length >= 2 ? momentUrls.slice(0, 2) : [];
+  const photos = [...experiences.map((e) => ({ url: e.photo })), ...momentUrls].filter((m) => m.url);
+  const heroCollage = photos.length >= 2 ? photos.slice(0, 2) : [];
 
+  // A mood needs enough meals with a known cuisine to mean something.
   let mood = null;
-  if (mealsLogged >= 3 || restaurantSpendLabel) {
+  if (mealsWithCuisine >= 3) {
     const distinctCuisines = cuisineCounts.size;
-    const moodLabel =
-      mealsLogged >= 3
-        ? distinctCuisines >= 3
-          ? "Adventurous"
-          : distinctCuisines >= 2
-            ? "Curious"
-            : "Comfort"
-        : null;
     mood = {
-      label: moodLabel,
-      mostLogged:
-        mealsLogged >= 3
-          ? modeCount(foodNames.filter((n) => !DRINK_RE.test(n))) || modeCount(foodNames)
-          : null,
-      drinkOfChoice: mealsLogged >= 3 ? modeCount(drinkNames) : null,
-      goToSpot:
-        mealsLogged >= 3
-          ? modeCount([...restaurantMap.values()].map((r) => r.place || r.name))
-          : null,
+      label: distinctCuisines >= 3 ? "Adventurous" : distinctCuisines >= 2 ? "Curious" : "Comfort",
+      mostLogged: modeCount(foodNames.filter((n) => !DRINK_RE.test(n))) || modeCount(foodNames),
+      drinkOfChoice: modeCount(drinkNames),
+      goToSpot: modeCount([...restaurantMap.values()].map((r) => r.place || r.name)),
       restaurantSpend: restaurantSpendLabel,
     };
   }
@@ -349,32 +397,6 @@ export function buildMonthInFoodModel(payload = {}) {
     miniStats.push({ id: "snack_other", label: "Snacks & Other", value: snackOtherCount });
   }
 
-  const intentCards = diningIntents.slice(0, 8).map((w) => ({
-    key: `di-${w.id}`,
-    kind: "dining_intent",
-    food_name: w.food_name || w.restaurant_name || "Wish List",
-    restaurant_name: [w.city, w.state].filter(Boolean).join(", ") || null,
-    photo_url: mediaUrl(w.photo_url),
-    badge: w.badge || "Wish List",
-    href: restaurantHref(w),
-  }));
-  const wantBudget = Math.max(0, 8 - intentCards.length);
-  const wantCards = wants.slice(0, wantBudget).map((w) => ({
-    key: `w-${w.id}`,
-    kind: "want",
-    food_name: w.food_name,
-    restaurant_name: w.restaurant_name,
-    photo_url: mediaUrl(w.photo_url),
-    badge: null,
-    href: w.menu_item_id ? `/menu-items/${w.menu_item_id}` : null,
-  }));
-  const cravingCards = [...intentCards, ...wantCards];
-
-  const planCards = plans.slice(0, 3).map((p) => ({
-    ...p,
-    joinable: p.joinable === true,
-  }));
-
   return {
     ym,
     monthLabel,
@@ -383,9 +405,13 @@ export function buildMonthInFoodModel(payload = {}) {
     isSelf,
     diaryVisible,
     subject: payload.subject || null,
-    tagline: "Great food. Good people. Unforgettable moments.",
+    tagline: "Great food. Good people. Better together.",
     heroCollage,
     mealsLogged,
+    companions,
+    newConnects,
+    experiences,
+    pastPlans,
     stats,
     visited,
     homeMeals: homeMeals.slice(0, 8),
@@ -393,22 +419,15 @@ export function buildMonthInFoodModel(payload = {}) {
     momentsOverflow,
     mood,
     cuisineSlices,
-    totalMeals: mealsLogged,
+    totalMeals,
     homemadeDishesCount,
     homeMealsCount,
     restaurantDishesCount: Number.isFinite(restaurantDishesCount) ? restaurantDishesCount : null,
     restaurantSpendLabel,
     likesInMonth,
     miniStats,
-    wants: cravingCards,
-    plans: planCards,
-    events: events.slice(0, 3),
-    takeMeOutOpen: Boolean(takeMeOutOpen),
-    plansJoinDefault,
-    eventsJoinDefault,
-    crewsJoinDefault,
     showEmptyHint:
-      diaryVisible && mealsLogged === 0 && wants.length === 0 && diningIntents.length === 0,
+      diaryVisible && totalMeals === 0 && newConnects.length === 0 && pastPlans.length === 0,
   };
 }
 

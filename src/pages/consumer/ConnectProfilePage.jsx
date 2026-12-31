@@ -47,6 +47,7 @@ import WallProfileTile from "../../components/clusterWall/WallProfileTile.jsx";
 import OnTheWayActions from "../../components/social/OnTheWayActions.jsx";
 import { parseOnTheWay } from "../../lib/onTheWay.js";
 import OtwText from "../../components/social/OtwText.jsx";
+import { monthHasActivity } from "../../lib/monthInFoodNudge.js";
 
 // App tokens (menuply-mobile src/theme/tokens.ts).
 const C = {
@@ -428,7 +429,7 @@ export function ConnectScreenBody({ peer, name, eating, wishes, clips: clipsIn =
     if (!monthReportOn || (!self && !peerId)) return undefined;
     let alive = true;
     (self ? getMonthInFood() : getPeerMonthInFood(peerId))
-      .then((r) => alive && setMonthHas(Number(r?.items_count || 0) + Number(r?.food_activity_count || 0) > 0))
+      .then((r) => alive && setMonthHas(monthHasActivity(r)))
       .catch(() => undefined);
     return () => {
       alive = false;

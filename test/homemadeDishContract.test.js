@@ -20,13 +20,12 @@ test("search UI has Include DIY recipes toggle", () => {
   assert.match(search, /HomemadeDishSearchCard/);
 });
 
-test("month in food model merges homemade into Dishes stat", () => {
+test("month in food has no separate Home stat", () => {
   const model = fs.readFileSync(
     path.join(root, "src/pages/consumer/monthInFood/buildMonthInFoodModel.js"),
     "utf8"
   );
   assert.match(model, /homemade_dishes_count/);
-  assert.match(model, /label: "Dishes"/);
   assert.doesNotMatch(model, /label: "Home"/);
 });
 
