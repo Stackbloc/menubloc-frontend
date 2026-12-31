@@ -11,3 +11,13 @@ export function nudgeMonth(now = new Date()) {
     name: last.toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }),
   };
 }
+
+/** True when a month has something to show: a meal, a post, a shared meal or a new Connect. */
+export function monthHasActivity(r) {
+  return (
+    ["items_count", "food_activity_count", "shared_meals_count", "new_connects_count"].reduce(
+      (n, key) => n + Number(r?.[key] || 0),
+      0
+    ) > 0
+  );
+}

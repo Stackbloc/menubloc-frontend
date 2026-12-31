@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getMonthInFood } from "../../../lib/consumerApi.js";
-import { nudgeMonth } from "../../../lib/monthInFoodNudge.js";
+import { monthHasActivity, nudgeMonth } from "../../../lib/monthInFoodNudge.js";
 import { MY_MENUPLY_MONTH_IN_FOOD_PATH } from "../../../lib/myMenuplyRoutes.js";
 
 const closedKey = (ym) => `menuply:month-nudge-closed:${ym}`;
@@ -24,7 +24,7 @@ export default function MonthReportNudge() {
     }
     let alive = true;
     getMonthInFood(month.ym)
-      .then((r) => alive && setReady((r?.items_count || 0) + (r?.food_activity_count || 0) > 0))
+      .then((r) => alive && setReady(monthHasActivity(r)))
       .catch(() => undefined);
     return () => {
       alive = false;

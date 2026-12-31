@@ -17,6 +17,19 @@ function fitted(ctx, text, maxWidth) {
   return `${t.trimEnd()}…`;
 }
 
+/** The counts anyone with the link may see; ones the month has nothing for are left out. */
+export function publicStats(stats = {}) {
+  return [
+    [stats.shared_meals, "Shared meals"],
+    [stats.dining_companions, "Dining companions"],
+    [stats.new_connects, "New Connects"],
+    [stats.meals, "Total meals"],
+    [stats.restaurants, "Restaurants"],
+    [stats.new_restaurants, "New restaurants"],
+    [stats.home_meals, "@home meals"],
+  ].filter(([value]) => Number(value) > 0);
+}
+
 export function drawMonthInFoodImage(canvas, report) {
   canvas.width = 1080;
   canvas.height = 1350;
@@ -41,27 +54,28 @@ export function drawMonthInFoodImage(canvas, report) {
   ctx.font = `italic 600 84px ${SERIF}`;
   ctx.fillText("food", margin + monthIn, 355);
 
-  const stats = [
-    [report.stats.meals, "Meals"],
-    [report.stats.restaurants, "Restaurants"],
-    [report.stats.dishes, "Dishes"],
-  ];
+  // Two rows of three at most.
+  const stats = publicStats(report.stats).slice(0, 6);
   stats.forEach(([value, label], i) => {
-    const x = margin + (i * width) / 3;
+    const x = margin + ((i % 3) * width) / 3;
+    const y = 490 + Math.floor(i / 3) * 150;
     ctx.fillStyle = FOREST;
-    ctx.font = `600 96px ${SERIF}`;
-    ctx.fillText(String(value), x, 520);
+    ctx.font = `600 84px ${SERIF}`;
+    ctx.fillText(String(value), x, y);
     ctx.fillStyle = SOFT;
-    ctx.font = `500 32px ${SANS}`;
-    ctx.fillText(label, x, 570);
+    ctx.font = `500 28px ${SANS}`;
+    ctx.fillText(label, x, y + 45);
   });
 
   const list = report.top_dishes.length ? report.top_dishes : report.restaurants.map((r) => r.name);
-  ctx.fillStyle = FOREST;
-  ctx.font = `600 44px ${SERIF}`;
-  ctx.fillText(report.top_dishes.length ? "Top dishes" : "Restaurants", margin, 690);
-  ctx.font = `500 38px ${SANS}`;
-  list.slice(0, 5).forEach((name, i) => ctx.fillText(fitted(ctx, name, width), margin, 760 + i * 62));
+  const listTop = stats.length > 3 ? 790 : stats.length ? 660 : 500;
+  if (list.length) {
+    ctx.fillStyle = FOREST;
+    ctx.font = `600 44px ${SERIF}`;
+    ctx.fillText(report.top_dishes.length ? "Top dishes" : "Restaurants", margin, listTop);
+    ctx.font = `500 38px ${SANS}`;
+    list.slice(0, 5).forEach((name, i) => ctx.fillText(fitted(ctx, name, width), margin, listTop + 68 + i * 58));
+  }
 
   ctx.fillStyle = FOREST;
   ctx.fillRect(0, canvas.height - 200, canvas.width, 200);

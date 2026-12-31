@@ -15,11 +15,12 @@ import { shareMonthInFoodImage } from "../../../lib/monthInFoodShareImage.js";
 import { subscribeMonthInFoodStale } from "../../../lib/monthInFoodFreshness.js";
 import { buildMonthInFoodModel, shiftYm } from "./buildMonthInFoodModel.js";
 import {
-  MonthInFoodCravingsPlans,
   MonthInFoodHero,
   MonthInFoodHomeMeals,
   MonthInFoodMood,
   MonthInFoodMoments,
+  MonthInFoodPastPlans,
+  MonthInFoodPeople,
   MonthInFoodStatsBar,
   MonthInFoodVisited,
 } from "./MonthInFoodSections.jsx";
@@ -179,6 +180,7 @@ export default function MonthInFoodPage() {
               onNext={() => setYm(shiftYm(ym, 1))}
               shareData={shareData}
             />
+            <MonthInFoodPeople companions={model.companions} newConnects={model.newConnects} />
             <MonthInFoodStatsBar stats={model.stats} />
 
             {!model.diaryVisible && isPeer ? (
@@ -186,15 +188,14 @@ export default function MonthInFoodPage() {
             ) : null}
 
             <MonthInFoodVisited visited={model.visited} />
+            <MonthInFoodMoments
+              experiences={model.experiences}
+              moments={model.moments}
+              overflow={model.momentsOverflow}
+            />
+            <MonthInFoodPastPlans plans={model.pastPlans} />
             <MonthInFoodHomeMeals homeMeals={model.homeMeals} />
             <MonthInFoodMood mood={model.mood} />
-            <MonthInFoodMoments moments={model.moments} overflow={model.momentsOverflow} />
-            <MonthInFoodCravingsPlans
-              wants={model.wants}
-              isSelf={model.isSelf}
-              plans={model.plans}
-              events={model.events}
-            />
 
             {/* Meal logging is opt-in (Andre 2026-10-30), so no prompt to log. */}
             {model.showEmptyHint ? <p style={{ ...s.muted, marginTop: 8 }}>Nothing yet this month.</p> : null}
@@ -241,11 +242,6 @@ export default function MonthInFoodPage() {
             --mif-ink: #F1EBDD;
             --mif-ink-soft: #B9AF9A;
             --mif-hairline: #3A352A;
-          }
-        }
-        @media (max-width: 420px) {
-          .month-in-food-two-up {
-            grid-template-columns: 1fr !important;
           }
         }
         [data-testid="month-in-food-page"] button:focus-visible,

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import ShareButton from "../../../components/share/ShareButton.jsx";
 import { MY_MENUPLY_PROFILE_PATH, myMenuplyProfileHref } from "../../../lib/myMenuplyRoutes.js";
@@ -117,7 +118,7 @@ export function MonthInFoodHero({ model, onPrev, onNext, shareData = null }) {
             }}
             data-testid="month-in-food-meals-badge"
           >
-            {model.mealsLogged} meals logged
+            {model.totalMeals} {model.totalMeals === 1 ? "meal" : "meals"}
           </div>
         </div>
       ) : null}
@@ -130,26 +131,136 @@ export function MonthInFoodStatsBar({ stats = [] }) {
   return (
     <section style={{ ...s.sectionGap }} data-testid="month-in-food-stats">
       <h2 style={{ ...s.sectionTitle, marginBottom: 14 }}>By the numbers</h2>
-      <div style={s.statsGrid}>
-        {stats.map((stat, idx) => {
-          const col = idx % 3;
-          const row = Math.floor(idx / 3);
-          return (
-            <div
-              key={stat.id}
-              style={{
-                ...s.statCell,
-                borderRight: col === 2 ? "none" : s.statCell.borderRight,
-                borderBottom: row === 1 ? "none" : s.statCell.borderBottom,
-              }}
-            >
-              <div style={s.statValue}>{stat.value}</div>
-              <div style={s.statLabel}>{stat.label}</div>
-            </div>
-          );
-        })}
+      <div style={{ ...s.statsGrid, display: "flex", flexWrap: "wrap", gap: 1, background: "var(--mif-hairline, #DDD3BE)" }}>
+        {stats.map((stat) => (
+          <div
+            key={stat.id}
+            style={{
+              ...s.statCell,
+              flex: stats.length === 4 ? "1 1 40%" : "1 1 30%",
+              borderRight: "none",
+              borderBottom: "none",
+              background: "var(--mif-paper, #FFFDF8)",
+            }}
+          >
+            <div style={s.statValue}>{stat.value}</div>
+            <div style={s.statLabel}>{stat.label}</div>
+          </div>
+        ))}
       </div>
     </section>
+  );
+}
+
+const soft = { fontSize: 12, color: "var(--mif-ink-soft, #5B5548)", marginTop: 2 };
+const rule = { padding: "10px 0", borderTop: "1px solid var(--mif-hairline, #DDD3BE)" };
+
+function Avatar({ person, size = 64 }) {
+  const [broken, setBroken] = useState(false);
+  const frame = {
+    width: size,
+    height: size,
+    borderRadius: "50%",
+    flex: "0 0 auto",
+    border: "2px solid var(--mif-paper, #FFFDF8)",
+    boxSizing: "border-box",
+  };
+  if (person.avatar && !broken) {
+    return <img src={person.avatar} alt="" onError={() => setBroken(true)} style={{ ...frame, objectFit: "cover" }} />;
+  }
+  return (
+    <div
+      aria-hidden
+      style={{
+        ...frame,
+        background: person.color,
+        color: "#fff",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontFamily: s.FONT_DISPLAY,
+        fontSize: Math.round(size * 0.42),
+        fontWeight: 600,
+      }}
+    >
+      {person.initial}
+    </div>
+  );
+}
+
+function PeopleRail({ people, detail }) {
+  return (
+    <div style={s.hScrollRail}>
+      {people.map((p) => (
+        <div key={p.key} style={{ width: 92, flex: "0 0 auto", textAlign: "center" }}>
+          <div style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}>
+            <Avatar person={p} />
+          </div>
+          <div style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.25 }}>{p.name}</div>
+          <div style={{ ...soft, fontSize: 11 }}>{detail(p)}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function MonthInFoodPeople({ companions = [], newConnects = [] }) {
+  if (!companions.length && !newConnects.length) return null;
+  return (
+    <section style={{ ...s.sectionGap }} data-testid="month-in-food-people">
+      {companions.length ? (
+        <>
+          <h2 style={{ ...s.sectionTitle, marginBottom: 14 }}>People I ate with</h2>
+          <PeopleRail
+            people={companions}
+            detail={(p) =>
+              [`${p.meals} ${p.meals === 1 ? "meal" : "meals"} together`, p.newConnect ? "New Connect" : null]
+                .filter(Boolean)
+                .join(" · ")
+            }
+          />
+        </>
+      ) : null}
+      {newConnects.length ? (
+        <div data-testid="month-in-food-new-connects" style={{ marginTop: companions.length ? 20 : 0 }}>
+          <h2 style={{ ...s.sectionTitle, marginBottom: 14 }}>New Connects</h2>
+          <PeopleRail people={newConnects} detail={(p) => p.date} />
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function VisitedImage({ restaurant }) {
+  const [broken, setBroken] = useState(false);
+  const frame = { width: 72, height: 72, borderRadius: "50%", margin: "0 auto 8px", display: "block" };
+  if (restaurant.image && !broken) {
+    return (
+      <img
+        src={restaurant.image}
+        alt=""
+        onError={() => setBroken(true)}
+        style={{ ...frame, objectFit: "cover", background: "var(--mif-paper, #FFFDF8)" }}
+      />
+    );
+  }
+  return (
+    <div
+      aria-hidden
+      style={{
+        ...frame,
+        background: restaurant.monogramColor || s.FOREST,
+        color: "#fff",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontFamily: s.FONT_DISPLAY,
+        fontSize: 28,
+        fontWeight: 600,
+      }}
+    >
+      {restaurant.monogram || "?"}
+    </div>
   );
 }
 
@@ -166,25 +277,7 @@ export function MonthInFoodVisited({ visited = [] }) {
       <div style={s.hScrollRail}>
         {visited.map((r) => (
           <div key={r.restaurant_id} style={{ width: 88, flex: "0 0 auto", textAlign: "center" }}>
-            <div
-              aria-hidden
-              style={{
-                width: 72,
-                height: 72,
-                borderRadius: "50%",
-                margin: "0 auto 8px",
-                background: r.monogramColor || s.FOREST,
-                color: "#fff",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontFamily: s.FONT_DISPLAY,
-                fontSize: 28,
-                fontWeight: 600,
-              }}
-            >
-              {r.monogram || "?"}
-            </div>
+            <VisitedImage restaurant={r} />
             <div
               style={{
                 fontSize: 12,
@@ -336,13 +429,66 @@ export function MonthInFoodMood({ mood }) {
   );
 }
 
-export function MonthInFoodMoments({ moments = [], overflow = 0 }) {
-  if (!moments.length) return null;
+const clipStyle = { width: "100%", height: "100%", objectFit: "cover", display: "block" };
+
+function Experience({ moment }) {
+  return (
+    <article style={{ ...s.card, padding: 0, overflow: "hidden" }} data-testid="month-in-food-experience">
+      {moment.photo ? (
+        <img src={moment.photo} alt="" style={{ ...clipStyle, height: 200 }} />
+      ) : moment.video ? (
+        <video src={moment.video} controls playsInline preload="metadata" style={{ ...clipStyle, height: 200 }} />
+      ) : null}
+      <div style={{ padding: 16 }}>
+        <div
+          style={{
+            fontFamily: s.FONT_DISPLAY,
+            color: "var(--mif-clay, #B6472F)",
+            fontSize: 14,
+            fontWeight: 600,
+          }}
+        >
+          {moment.date}
+        </div>
+        <div style={{ fontWeight: 600, fontSize: 17 }}>
+          {moment.href ? (
+            <Link to={moment.href} style={{ color: "inherit", textDecoration: "none" }}>
+              {moment.restaurant}
+            </Link>
+          ) : (
+            moment.restaurant
+          )}
+        </div>
+        {moment.dishes.length ? <div style={{ fontSize: 14, marginTop: 2 }}>{moment.dishes.join(" · ")}</div> : null}
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10 }}>
+          <div style={{ display: "flex" }}>
+            {moment.people.slice(0, 4).map((p, i) => (
+              <div key={p.key} style={{ marginLeft: i ? -10 : 0 }}>
+                <Avatar person={p} size={32} />
+              </div>
+            ))}
+          </div>
+          <div style={{ ...soft, marginTop: 0, fontSize: 13 }}>With {moment.withLabel}</div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function MonthInFoodMoments({ experiences = [], moments = [], overflow = 0 }) {
+  if (!experiences.length && !moments.length) return null;
   return (
     <section style={{ ...s.sectionGap }} data-testid="month-in-food-moments">
       <div style={s.sectionHead}>
         <h2 style={s.sectionTitle}>Moments to remember</h2>
       </div>
+      {experiences.length ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: moments.length ? 12 : 0 }}>
+          {experiences.map((m) => (
+            <Experience key={m.key} moment={m} />
+          ))}
+        </div>
+      ) : null}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
         {moments.map((m, idx) => (
           <figure key={m.key} style={{ margin: 0 }}>
@@ -358,7 +504,11 @@ export function MonthInFoodMoments({ moments = [], overflow = 0 }) {
                 boxSizing: "border-box",
               }}
             >
-              <img src={m.url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+              {m.url ? (
+                <img src={m.url} alt="" style={clipStyle} />
+              ) : (
+                <video src={m.video} controls playsInline preload="metadata" style={clipStyle} />
+              )}
               {idx === moments.length - 1 && overflow > 0 ? (
                 <div
                   style={{
@@ -397,115 +547,23 @@ export function MonthInFoodMoments({ moments = [], overflow = 0 }) {
   );
 }
 
-/** "Thu, Nov 19" from 2026-11-19. */
-function friendlyDate(ymd) {
-  if (!ymd) return "Soon";
-  const d = new Date(`${String(ymd).slice(0, 10)}T12:00:00`);
-  if (Number.isNaN(d.getTime())) return "Soon";
-  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-}
-
-export function MonthInFoodCravingsPlans({
-  wants = [],
-  isSelf = false,
-  plans = [],
-  events = [],
-}) {
-  const spots = wants.slice(0, 2);
-  const showCravings = spots.length > 0 || isSelf;
-  const showPlans = plans.length > 0 || events.length > 0;
-  if (!showCravings && !showPlans) return null;
-
+/** Plans people accepted. Nobody has confirmed the meal, so they are never counted as one. */
+export function MonthInFoodPastPlans({ plans = [] }) {
+  if (!plans.length) return null;
   return (
-    <section
-      style={{
-        ...s.sectionGap,
-        display: "grid",
-        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-        gap: 12,
-      }}
-      className="month-in-food-two-up"
-      data-testid="month-in-food-cravings-plans"
-    >
-      {showCravings ? (
-        <div style={s.card} data-testid="month-in-food-wants">
-          <h3 style={{ ...s.sectionTitle, fontSize: 18, margin: 0 }}>Wish List</h3>
-          <ul style={{ listStyle: "none", margin: "12px 0 0", padding: 0 }}>
-            {spots.map((w) => (
-              <li key={w.key} style={{ padding: "8px 0", borderTop: "1px solid var(--mif-hairline, #DDD3BE)" }}>
-                <div style={{ fontWeight: 600, fontSize: 14 }}>{w.food_name}</div>
-                {w.restaurant_name ? (
-                  <div style={{ fontSize: 12, color: "var(--mif-ink-soft, #5B5548)" }}>{w.restaurant_name}</div>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
-        <div />
-      )}
-
-      {showPlans ? (
-        <div style={s.card} data-testid="month-in-food-plans-events">
-          <h3 style={{ ...s.sectionTitle, fontSize: 18, margin: 0 }}>Social Calendar</h3>
-          <ul style={{ listStyle: "none", margin: "12px 0 0", padding: 0 }}>
-            {plans.slice(0, 2).map((plan) => (
-              <li key={`p-${plan.id}`} style={{ padding: "10px 0", borderTop: "1px solid var(--mif-hairline, #DDD3BE)" }}>
-                <div
-                  style={{
-                    fontFamily: s.FONT_DISPLAY,
-                    color: "var(--mif-clay, #B6472F)",
-                    fontSize: 14,
-                    fontWeight: 600,
-                  }}
-                >
-                  {friendlyDate(plan.plan_date)}
-                </div>
-                <div style={{ fontWeight: 600, fontSize: 14 }}>{plan.title || plan.restaurant_name || "Plan"}</div>
-                {plan.joinable ? (
-                  <div style={{ fontSize: 12, color: "var(--mif-ink-soft, #5B5548)", marginTop: 2 }}>Connects can join</div>
-                ) : null}
-              </li>
-            ))}
-            {events.slice(0, 2).map((ev) => (
-              <li
-                key={`${ev.kind || "event"}-${ev.id}`}
-                style={{ padding: "10px 0", borderTop: "1px solid var(--mif-hairline, #DDD3BE)" }}
-              >
-                <div
-                  style={{
-                    fontFamily: s.FONT_DISPLAY,
-                    color: "var(--mif-clay, #B6472F)",
-                    fontSize: 14,
-                    fontWeight: 600,
-                  }}
-                >
-                  {friendlyDate(ev.event_date)}
-                </div>
-                <div style={{ fontWeight: 600, fontSize: 14 }}>{ev.title}</div>
-                {ev.kind === "diner_social" && ev.join_me_open ? (
-                  <div style={{ fontSize: 12, color: "var(--mif-ink-soft, #5B5548)", marginTop: 2 }}>
-                    Connects can join
-                  </div>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+    <section style={{ ...s.card, ...s.sectionGap }} data-testid="month-in-food-past-plans">
+      <h2 style={{ ...s.sectionTitle, margin: 0 }}>Plans we made</h2>
+      <p style={{ ...soft, margin: "4px 0 10px" }}>Accepted plans. Not counted as meals.</p>
+      <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+        {plans.map((plan) => (
+          <li key={plan.key} style={rule}>
+            <div style={{ fontWeight: 600, fontSize: 14 }}>{plan.place}</div>
+            <div style={soft}>
+              {[plan.date, plan.withLabel ? `with ${plan.withLabel}` : null].filter(Boolean).join(" · ")}
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
-}
-
-/** Donut sidebar removed in redesign. */
-export function MonthInFoodByTheNumbers() {
-  return null;
-}
-
-export function MonthInFoodWants(props) {
-  return <MonthInFoodCravingsPlans {...props} />;
-}
-
-export function MonthInFoodPlansEvents() {
-  return null;
 }
