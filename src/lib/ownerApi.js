@@ -1569,6 +1569,11 @@ export const applyKnowledgeBotJob = (jobId, body = {}) =>
 
 // R-025: verification against the original sources.
 const kbJob = (jobId) => `/api/owner/knowledge-bot/jobs/${encodeURIComponent(String(jobId))}`;
+// Price reviews: correct the lines, then answer what CK held.
+export const getKnowledgeBotPriceDishes = (jobId) => get(`${kbJob(jobId)}/price-dishes`);
+export const saveKnowledgeBotPriceLines = (jobId, lines) => put(`${kbJob(jobId)}/price-lines`, { lines });
+export const resolveKnowledgeBotPriceHold = (jobId, holdId, action) =>
+  post(`${kbJob(jobId)}/price-holds/${encodeURIComponent(String(holdId))}`, { action });
 export const getKnowledgeBotVerification = (jobId) => get(`${kbJob(jobId)}/verification`);
 export const verifyKnowledgeBotJob = (jobId, body) => post(`${kbJob(jobId)}/verification`, body);
 export const rejectKnowledgeBotJob = (jobId, reason) => post(`${kbJob(jobId)}/reject`, { reason });
