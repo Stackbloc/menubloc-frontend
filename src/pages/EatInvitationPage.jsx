@@ -1206,7 +1206,9 @@ export default function EatInvitationPage() {
                     data-testid="invite-guest-no-account"
                     style={{ margin: 0, fontSize: 13, color: "#57534e", lineHeight: 1.45 }}
                   >
-                    No Menuply account needed — enter your name and tap your response.
+                    {skipGuestNameField
+                      ? "No Menuply account needed — tap your response."
+                      : "No Menuply account needed — enter your name and tap your response."}
                   </p>
                 ) : null}
                 {!isAuthenticated && !skipGuestNameField ? (
