@@ -19,7 +19,6 @@ import { EventMedia } from "../components/events/EventMedia.jsx";
 
 const RESPONSES = [
   { status: "going", label: "I'm in" },
-  { status: "maybe", label: "Maybe" },
   { status: "declined", label: "Can't" },
 ];
 
@@ -244,10 +243,10 @@ const styles = {
   actions: { display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 },
   btn: {
     appearance: "none",
-    border: "none",
-    borderRadius: 999,
+    border: "1px solid #d1d5db",
+    borderRadius: 8,
     padding: "10px 16px",
-    background: "transparent",
+    background: "#fff",
     color: "#0B0F0C",
     fontWeight: 800,
     fontSize: 14,
@@ -257,7 +256,7 @@ const styles = {
     marginTop: 16,
     appearance: "none",
     border: "1px solid #d1d5db",
-    borderRadius: 999,
+    borderRadius: 8,
     padding: "8px 14px",
     background: "#fff",
     fontWeight: 700,

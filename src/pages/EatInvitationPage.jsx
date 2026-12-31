@@ -779,7 +779,7 @@ export default function EatInvitationPage() {
                       height: 40,
                       padding: "0 14px",
                       alignItems: "center",
-                      borderRadius: 999,
+                      borderRadius: 8,
                       border: "1px solid #d6d3d1",
                       background: "#fff",
                       color: "#166534",
@@ -1307,15 +1307,6 @@ export default function EatInvitationPage() {
                   </button>
                   <button
                     type="button"
-                    data-testid="invite-maybe"
-                    disabled={busy}
-                    onClick={() => handleRespond("maybe")}
-                    style={btnSecondary}
-                  >
-                    Maybe
-                  </button>
-                  <button
-                    type="button"
                     data-testid="invite-decline"
                     disabled={busy}
                     onClick={() => handleRespond("declined")}
@@ -1427,9 +1418,9 @@ export default function EatInvitationPage() {
 const btnPrimary = {
   height: 42,
   padding: "0 16px",
-  borderRadius: 999,
-  border: "none",
-  background: "transparent",
+  borderRadius: 8,
+  border: "1px solid #0f7a24",
+  background: "#fff",
   color: "#0f7a24",
   fontWeight: 800,
   cursor: "pointer",
@@ -1438,7 +1429,7 @@ const btnPrimary = {
 const btnSecondary = {
   height: 42,
   padding: "0 16px",
-  borderRadius: 999,
+  borderRadius: 8,
   border: "1px solid #d6d3d1",
   background: "#fff",
   color: "#1c1917",

@@ -1,6 +1,6 @@
 /**
  * Join Me landing — spontaneous "I'm here now".
- * Lightweight Join / Maybe / Can't. Not planned Invite to Eat.
+ * Lightweight Join / Can't. Not planned Invite to Eat.
  */
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -26,7 +26,6 @@ import { buildJoinMeShareData, formatJoinMeLocationLabel } from "../lib/joinMeSh
 
 const RESPONSES = [
   { status: "accepted", label: "Join" },
-  { status: "maybe", label: "Maybe" },
   { status: "declined", label: "Can't" },
 ];
 
@@ -260,7 +259,8 @@ export default function JoinMeLandingPage() {
 
             {counts.going || counts.maybe || counts.cant ? (
               <p style={styles.counts}>
-                {Number(counts.going || 0)} joining · {Number(counts.maybe || 0)} maybe ·{" "}
+                {Number(counts.going || 0)} joining ·{" "}
+                {Number(counts.maybe || 0) ? `${Number(counts.maybe)} maybe · ` : ""}
                 {Number(counts.cant || 0)} can&apos;t
               </p>
             ) : null}

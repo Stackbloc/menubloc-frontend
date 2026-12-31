@@ -208,7 +208,8 @@ test("Eat invitation public page uses live About Us; named private invitee; gues
   assert.match(page, /invite_kind/);
   assert.match(page, /isPrivate/);
   assert.match(page, /I'm Going|I&apos;m Going/);
-  assert.match(page, /Maybe/);
+  // Andre 2026-12-31: no Maybe answer; you are going or you are not.
+  assert.doesNotMatch(page, /invite-maybe|handleRespond\("maybe"\)/);
   assert.match(page, /Can&apos;t Make It|Can't Make It/);
   assert.match(page, /respondToEatInvitation/);
   assert.match(page, /View Menu/);
