@@ -209,7 +209,7 @@ export default function FeedConnectsDashboardPage() {
               {eatingCount > 0 ? <span style={{ marginLeft: 8, verticalAlign: "middle", display: "inline-block" }}><span style={{ ...styles.count, background: tint.color }} data-testid="connects-open-plans-count" aria-label={`${eatingCount} from your Connects`}>{eatingCount}</span></span> : null}
             </h2>
           </div>
-          <Link to={`/feed/connects/eating?meal=${shownMeal || ""}`} style={{ ...styles.seeAll, color: tint.color }} data-testid="connects-open-plans-all">More ›</Link>
+          <Link to={`/feed/connects/eating?${new URLSearchParams({ meal: shownMeal || "", ...(day ? { day } : {}) }).toString()}`} style={{ ...styles.seeAll, color: tint.color }} data-testid="connects-open-plans-all">More ›</Link>
         </div>
         {eating.length || posts.length ? (
           <>

@@ -1,7 +1,8 @@
 /**
  * What Your Connects Are Eating (R-027): the same list the dashboard previews (today's plans from my Connects;
  * the server already applies their visibility and participation settings), on its own page.
- * Join / Ask to Join is the existing SocialPlanActionButton. Route: /feed/connects/eating?meal=lunch.
+ * Join / Ask to Join is the existing SocialPlanActionButton. Route: /feed/connects/eating?meal=lunch&day=YYYY-MM-DD (no day = today).
+ * 2027-01-01 (Andre): More follows the day picked on the dashboard.
  * 2026-12-15 (Andre: "itemize the total and use color code and style"): the whole day grouped by meal in each
  * meal's colour with its own count under one total, the meal you came from first (?meal=), then "Any time".
  * Posts are read once per meal because the server owns which meal a post belongs to.
@@ -22,12 +23,16 @@ export default function FeedConnectsEatingPage() {
   const [params] = useSearchParams();
   const meal = params.get("meal");
   const first = MEALS.some((m) => m.key === meal) ? meal : null;
+  const day = params.get("day") || null;
+  const dayName = day ? new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "long" }) : null;
   const [groups, setGroups] = useState(null);
   const [error, setError] = useState("");
   useEffect(() => {
     if (!isAuthenticated) return undefined;
     let alive = true;
-    Promise.all(MEALS.map((m) => getConnectsHome({ window: m.key })))
+    setGroups(null);
+    setError("");
+    Promise.all(MEALS.map((m) => getConnectsHome({ window: m.key, date: day })))
       .then((homes) => {
         if (!alive) return;
         const postsByMeal = {};
@@ -40,7 +45,7 @@ export default function FeedConnectsEatingPage() {
     return () => {
       alive = false;
     };
-  }, [isAuthenticated, first]);
+  }, [isAuthenticated, first, day]);
   const total = (groups || []).reduce((n, g) => n + g.plans.length + g.posts.length, 0);
   return (
     <div style={{ ...styles.page, paddingTop: isDesktop ? 16 : "max(56px, calc(env(safe-area-inset-top, 0px) + 52px))" }} data-testid="connects-eating-page">
@@ -48,10 +53,10 @@ export default function FeedConnectsEatingPage() {
       <h1 style={styles.title}>What Your Connects Are Eating</h1>
       {error ? <p role="alert" style={{ color: "#b42318", margin: 0 }}>{error}</p> : null}
       {!groups && !error ? <p style={styles.muted}>Loading…</p> : null}
-      {groups && !total ? <p style={styles.muted}>Nothing from your Connects yet today.</p> : null}
+      {groups && !total ? <p style={styles.muted}>{dayName ? `Nothing from your Connects for ${dayName} yet.` : "Nothing from your Connects yet today."}</p> : null}
       {groups && total ? (
         <div style={styles.summary} data-testid="connects-eating-summary">
-          <span style={styles.summaryTotal}>{total} today</span>
+          <span style={styles.summaryTotal}>{dayName ? `${total} on ${dayName}` : `${total} today`}</span>
           <span style={styles.chips}>
             {groups.map((g) => (
               <span key={g.key} style={{ ...styles.chip, background: g.soft, color: g.color }} data-testid={`connects-eating-chip-${g.key}`}>{`${g.label} ${g.plans.length + g.posts.length}`}</span>
