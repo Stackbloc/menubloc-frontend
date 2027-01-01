@@ -89,6 +89,12 @@ export function FeedMenuContent({ isAuthenticated = false, onClose, showLocation
         </span>
         <span style={styles.chevron}>›</span>
       </Link>
+      {/* Signed out only: the reset page, without going through Sign in first (Andre 2026-12-31). */}
+      {!isAuthenticated ? (
+        <Link to="/account/forgot-password" style={styles.forgot} data-testid="feed-more-forgot-password" onClick={onClose}>
+          Forgot password?
+        </Link>
+      ) : null}
       {/* Events: pinned under Profile so it stands out. */}
       <Link to={FEED_MORE_PINNED.events.to} style={styles.pinned} data-testid={FEED_MORE_PINNED.events.testId} onClick={onClose}>
         <span style={styles.eventsIcon}>
@@ -302,6 +308,15 @@ const styles = {
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
+  },
+  forgot: {
+    display: "block",
+    padding: "11px 10px 11px 66px",
+    fontSize: 14,
+    fontWeight: 650,
+    color: "#5eead4",
+    textDecoration: "none",
+    borderBottom: "1px solid rgba(255,255,255,0.08)",
   },
   eventsIcon: { width: 44, display: "flex", justifyContent: "center", flexShrink: 0 },
   pinnedText: { display: "flex", flexDirection: "column", flex: 1, minWidth: 0 },
