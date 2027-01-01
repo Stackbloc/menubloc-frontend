@@ -146,6 +146,8 @@ export const FEED_MORE_SECTIONS = [
     id: "connects",
     title: "Connects",
     authOnly: true,
+    // "Who can find you" is drawn as the last row of this section (FeedMorePanel).
+    discover: true,
     links: [
       { to: "/account/find-diners", label: "Find Connects", testId: "feed-more-find-connects" },
       { to: "/account/diner-qr", label: "Share My Profile", testId: "feed-more-share-profile" },

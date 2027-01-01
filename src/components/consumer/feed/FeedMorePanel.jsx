@@ -20,6 +20,7 @@ import {
 import { restoreDocumentScroll } from "../../../pages/consumer/myMenuply/pendingHighlightMedia.js";
 // 2026-11-23: the location row drops down in place (FeedMenuLocationRow), no trip to Search.
 import FeedMenuLocationRow from "./FeedMenuLocationRow.jsx";
+import { AppDiscoverabilityCard } from "../../../pages/consumer/myMenuply/AppProfileCards.jsx";
 
 function FeedMoreLink({ link, onClose }) {
   const { pathname } = useLocation();
@@ -58,6 +59,7 @@ export function FeedMenuContent({ isAuthenticated = false, onClose, showLocation
     : null;
   const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [discoverOpen, setDiscoverOpen] = useState(false);
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -129,6 +131,21 @@ export function FeedMenuContent({ isAuthenticated = false, onClose, showLocation
                     <FeedMoreLink link={link} onClose={onClose} />
                   </li>
                 ))}
+                {/* The same link as under My Vibe (Andre 2027-01-01): How discoverable are you?, in place. */}
+                {section.discover && isAuthenticated ? (
+                  <li style={styles.item}>
+                    <button
+                      type="button"
+                      style={styles.discoverBtn}
+                      aria-expanded={discoverOpen}
+                      data-testid="feed-more-discoverability"
+                      onClick={() => setDiscoverOpen((v) => !v)}
+                    >
+                      Who can find you
+                    </button>
+                    {discoverOpen ? <AppDiscoverabilityCard startOpen /> : null}
+                  </li>
+                ) : null}
                 {/* Sign out: last row of Account & Settings, quiet red text. */}
                 {section.signOut && isAuthenticated ? (
                   <li style={styles.item}>
@@ -342,6 +359,20 @@ const styles = {
     border: "none",
     background: "transparent",
     color: "#fca5a5",
+    fontSize: 15,
+    fontWeight: 650,
+    fontFamily: "inherit",
+    cursor: "pointer",
+  },
+  discoverBtn: {
+    display: "block",
+    width: "100%",
+    textAlign: "left",
+    padding: "11px 10px 11px 22px",
+    borderRadius: 10,
+    border: "none",
+    background: "transparent",
+    color: "#e8f0ec",
     fontSize: 15,
     fontWeight: 650,
     fontFamily: "inherit",

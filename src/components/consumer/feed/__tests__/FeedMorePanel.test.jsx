@@ -27,6 +27,9 @@ describe("FeedMorePanel order", () => {
     const heads = screen.getAllByTestId(/^feed-more-section-/).map((n) => n.textContent.replace(/[+−]$/, ""));
     expect(heads).toEqual(["Connects", "Account & Settings", "Help", "Menuply"]);
     expect(screen.getByTestId("feed-more-find-connects")).toBeTruthy();
+    // Who can find you: last row of Connects (Andre 2027-01-01).
+    const connects = screen.getByTestId("feed-more-section-connects").nextSibling.querySelectorAll("li");
+    expect(connects[connects.length - 1].textContent).toBe("Who can find you");
     expect(screen.queryByTestId("feed-more-logout")).toBeNull();
     fireEvent.click(screen.getByTestId("feed-more-section-account"));
     const rows = screen.getByTestId("feed-more-section-account").nextSibling.querySelectorAll("li");
@@ -45,6 +48,7 @@ describe("FeedMorePanel order", () => {
     const heads = screen.getAllByTestId(/^feed-more-section-/).map((n) => n.textContent.replace(/[+−]$/, ""));
     expect(heads).toEqual(["Help", "Menuply"]);
     expect(screen.getByTestId("feed-more-feedback")).toBeTruthy();
+    expect(screen.queryByTestId("feed-more-discoverability")).toBeNull();
     expect(screen.getByTestId("feed-more-forgot-password").getAttribute("href")).toBe("/account/forgot-password");
   });
 });
