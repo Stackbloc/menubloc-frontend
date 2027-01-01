@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
+  sendEduVerification,
   deleteWantToEat,
   forgetContacts,
   getContactMatching,
@@ -454,9 +455,78 @@ export function AppSettings({ onDiscoverChange, onSignOut }) {
 const EVERYONE_WARNING =
   "Everyone on Menuply near you will see your first name, photo and vibe in food search while your vibe is on. Don’t share your home address or plans you wouldn’t want strangers to know. You can switch back anytime.";
 
+/** Renewal is offered from the day of the 30-day notice. */
+const RENEW_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+
+function eduStatusLine(edu) {
+  if (edu?.active) {
+    const until = new Date(edu.expires_at);
+    return Number.isNaN(until.getTime()) ? "Verified" : `Verified until ${until.toLocaleDateString("en-US", { dateStyle: "medium" })}`;
+  }
+  return edu?.expired ? "Expired. Verify your .edu email again to choose this." : "Verify your .edu email to choose this.";
+}
+
+/** Sends the verification link to a school address. The account email and sign-in stay as they are. */
+function EduVerifyPanel({ title }) {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
+  async function send(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await sendEduVerification(email.trim());
+      setSent(true);
+    } catch (err) {
+      setError(errText(err, "Couldn’t send the link. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={send} style={styles.warn} data-testid="discover-edu-verify">
+      <h3 style={st.heading}>{title}</h3>
+      <p style={st.body}>
+        We’ll email a link to your school address. Your sign-in email stays the same, and your .edu address is never shown to anyone.
+        Verification lasts 12 months.
+      </p>
+      {sent ? (
+        <p style={st.body} role="status" data-testid="discover-edu-sent">
+          Check your school email and open the link. Then come back and select “.edu Verified Users Only”.
+        </p>
+      ) : (
+        <>
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@school.edu"
+            aria-label="School email"
+            style={styles.eduInput}
+            data-testid="discover-edu-email"
+          />
+          <div style={styles.pillRow}>
+            <button type="submit" style={styles.pill} disabled={busy} data-testid="discover-edu-send">
+              {busy ? "Sending…" : "Send verification link"}
+            </button>
+          </div>
+        </>
+      )}
+      {error ? (
+        <p style={st.error} role="alert">
+          {error}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
 /**
- * How discoverable are you? Hidden · My Connects (default) · Connects of Connects · Everyone, with a
- * safety warning before Everyone. Closed to start, showing the current level.
+ * How discoverable are you? Hidden · My Connects (default) · Connects of Connects · .edu Verified Users
+ * Only · Everyone, with a safety warning before Everyone. Closed to start, showing the current level.
  */
 export function AppDiscoverabilityCard({ onChange, startOpen = false }) {
   const [open, setOpen] = useState(startOpen);
@@ -465,6 +535,10 @@ export function AppDiscoverabilityCard({ onChange, startOpen = false }) {
   const [error, setError] = useState("");
   const [confirmEveryone, setConfirmEveryone] = useState(false);
   const [minor, setMinor] = useState(false);
+  const [edu, setEdu] = useState(null);
+  const [verifyOpen, setVerifyOpen] = useState(false);
+  const [renewable, setRenewable] = useState(false);
+  const [renewOpen, setRenewOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -472,6 +546,9 @@ export function AppDiscoverabilityCard({ onChange, startOpen = false }) {
       .then((data) => {
         if (!alive) return;
         setMinor(data?.profile?.minor_connects_only === true);
+        const standing = data?.profile?.edu_discoverability || null;
+        setEdu(standing);
+        setRenewable(standing?.active === true && Date.parse(standing.expires_at) - Date.now() <= RENEW_WINDOW_MS);
         const l = discoverLevelOf(data?.profile || {});
         setLevel(l);
         onChange?.(l);
@@ -485,7 +562,15 @@ export function AppDiscoverabilityCard({ onChange, startOpen = false }) {
   }, []);
 
   async function choose(next) {
-    if (!level || next === level) return;
+    // After a .edu lapse, tapping the shown "My Connects" is how they choose it.
+    const held = next === "connects" && edu?.connects_only === true;
+    if (!level || (next === level && !held)) return;
+    // Unverified or expired: verify first, then select it. Nothing is saved now.
+    if (next === "edu" && !edu?.active) {
+      setVerifyOpen(true);
+      return;
+    }
+    setVerifyOpen(false);
     setBusy(true);
     setError("");
     try {
@@ -495,6 +580,8 @@ export function AppDiscoverabilityCard({ onChange, startOpen = false }) {
         if (level === "hidden") await updateConsumerProfile({ discoverability: "anyone" });
         await updateSearchVibeAudience(next);
       }
+      // Choosing a level ends the lapsed hold (Hidden alone does not).
+      if (next !== "hidden") setEdu((e) => (e ? { ...e, connects_only: false } : e));
       setLevel(next);
       onChange?.(next);
     } catch (err) {
@@ -523,7 +610,7 @@ export function AppDiscoverabilityCard({ onChange, startOpen = false }) {
         </p>
       ) : null}
       {open && level
-        ? LEVELS.map((l) => {
+        ? LEVELS.filter((l) => l.value !== "edu" || edu?.offered || level === "edu").map((l) => {
             const on = level === l.value;
             const locked = minor && MINOR_LOCKED_LEVELS.includes(l.value);
             return (
@@ -542,6 +629,16 @@ export function AppDiscoverabilityCard({ onChange, startOpen = false }) {
                 <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, textAlign: "left" }}>
                   <span style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{l.label}</span>
                   <span style={{ fontSize: 13, lineHeight: "18px", color: C.muted }}>{l.hint}</span>
+                  {l.value === "connects" && on && edu?.connects_only ? (
+                    <span style={{ fontSize: 13, fontWeight: 700, color: C.accent }} data-testid="discover-edu-hold">
+                      Your .edu verification ended, so only your Connects can find you. Tap to choose My Connects again.
+                    </span>
+                  ) : null}
+                  {l.value === "edu" && !locked ? (
+                    <span style={{ fontSize: 13, fontWeight: 700, color: C.accent }} data-testid="discover-edu-status">
+                      {eduStatusLine(edu)}
+                    </span>
+                  ) : null}
                 </span>
               </button>
             );
@@ -551,6 +648,15 @@ export function AppDiscoverabilityCard({ onChange, startOpen = false }) {
         <p style={st.error} role="alert" data-testid="discover-error">
           {error}
         </p>
+      ) : null}
+      {open && renewable && edu?.offered && !minor ? (
+        <button type="button" style={styles.pillQuiet} onClick={() => setRenewOpen(true)} data-testid="discover-edu-renew">
+          Renew .edu verification
+        </button>
+      ) : null}
+      {open && renewOpen ? <EduVerifyPanel title="Renew your .edu verification" /> : null}
+      {open && verifyOpen && !edu?.active ? (
+        <EduVerifyPanel title={edu?.expired ? "Verify your .edu email again" : "Verify your .edu email"} />
       ) : null}
       {confirmEveryone ? (
         <div style={styles.warn} role="alertdialog" aria-label="Be seen by everyone?" data-testid="discover-everyone-warning">
@@ -1183,6 +1289,8 @@ const styles = {
   check: { display: "flex", alignItems: "center", gap: 10, minHeight: 44, fontSize: 15, color: C.text, cursor: "pointer" },
   gear: { position: "absolute", top: 8, right: 8, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", color: C.text },
   pillRow: { display: "flex", flexWrap: "wrap", gap: 8, marginTop: 4 },
+  // 16px: smaller text makes iOS Safari zoom the page on focus.
+  eduInput: { width: "100%", boxSizing: "border-box", padding: "10px 12px", fontSize: 16, borderRadius: 10, border: "1px solid #cbd5e1" },
   whoSees: { display: "flex", alignItems: "center", gap: 8, minHeight: 36, padding: "8px 0 0", border: "none", borderTop: `1px solid ${C.border}`, background: "transparent", cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 600 },
   controls: { display: "flex", flexDirection: "column", alignItems: "center", gap: 12 },
   controlsDivider: { borderTop: `1px solid ${C.border}`, paddingTop: 12, marginTop: 4 },

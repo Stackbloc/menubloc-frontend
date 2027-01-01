@@ -28,6 +28,7 @@ const api = vi.hoisted(() => ({
   getConsumerProfile: vi.fn(async () => ({ profile: { discoverability: "anyone", search_vibe_audience: "connects" } })),
   updateConsumerProfile: vi.fn(async () => ({})),
   updateSearchVibeAudience: vi.fn(async () => ({})),
+  sendEduVerification: vi.fn(async () => ({})),
 }));
 vi.mock("../../../../lib/consumerApi.js", async (orig) => ({ ...(await orig()), ...api }));
 const places = vi.hoisted(() => ({
@@ -285,6 +286,68 @@ describe("MyVibeCard", () => {
     await waitFor(() => expect(onDiscover).toHaveBeenCalledWith("hidden"));
     expect(api.updateConsumerProfile).toHaveBeenCalledWith({ discoverability: "nobody" });
     expect(screen.getByTestId("availability-status").textContent).toMatch(/You’re Hidden/);
+  });
+});
+
+// Andre 2026-12-31: ".edu Verified Users Only", between Connects of Connects and Everyone.
+describe("MyVibeCard: .edu Verified Users Only", () => {
+  const profile = (edu, over = {}) => ({ profile: { discoverability: "anyone", search_vibe_audience: "connects", edu_discoverability: edu, ...over } });
+  const open = async (data) => {
+    api.getConsumerProfile.mockResolvedValueOnce(data);
+    render(<MyVibeCard discover={null} />);
+    fireEvent.click(screen.getByTestId("vibe-who-sees"));
+    await screen.findByTestId("discover-connects");
+  };
+
+  it("is not shown while the server does not offer it", async () => {
+    await open(profile({ offered: false, active: true }));
+    expect(screen.queryByTestId("discover-edu")).toBeNull();
+  });
+
+  it("unverified: shown in place with a prompt; choosing it sends a link and saves nothing", async () => {
+    await open(profile({ offered: true, active: false, expired: false }));
+    const levels = screen.getAllByRole("radio").map((b) => b.getAttribute("data-testid"));
+    expect(levels).toEqual(["discover-hidden", "discover-connects", "discover-connects_of_connects", "discover-edu", "discover-everyone"]);
+    expect(screen.getByTestId("discover-edu-status").textContent).toBe("Verify your .edu email to choose this.");
+    fireEvent.click(screen.getByTestId("discover-edu"));
+    fireEvent.change(screen.getByTestId("discover-edu-email"), { target: { value: " me@school.edu " } });
+    fireEvent.click(screen.getByTestId("discover-edu-send"));
+    await screen.findByTestId("discover-edu-sent");
+    expect(api.sendEduVerification).toHaveBeenCalledWith("me@school.edu");
+    expect(api.updateSearchVibeAudience).not.toHaveBeenCalled();
+  });
+
+  it("expired: says so", async () => {
+    await open(profile({ offered: true, active: false, expired: true }));
+    expect(screen.getByTestId("discover-edu-status").textContent).toMatch(/^Expired\./);
+  });
+
+  it("actively verified: selects it", async () => {
+    await open(profile({ offered: true, active: true, expires_at: "2027-06-15T12:00:00Z" }));
+    expect(screen.getByTestId("discover-edu-status").textContent).toBe("Verified until Jun 15, 2027");
+    fireEvent.click(screen.getByTestId("discover-edu"));
+    await waitFor(() => expect(api.updateSearchVibeAudience).toHaveBeenCalledWith("edu"));
+    expect(screen.queryByTestId("discover-edu-verify")).toBeNull();
+    expect(screen.queryByTestId("discover-edu-renew")).toBeNull();
+  });
+
+  it("lapsed: says only Connects can find them; tapping My Connects again chooses it", async () => {
+    await open(profile({ offered: true, active: false, expired: true, connects_only: true }));
+    expect(screen.getByTestId("discover-edu-hold")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("discover-connects"));
+    await waitFor(() => expect(api.updateSearchVibeAudience).toHaveBeenCalledWith("connects"));
+    await waitFor(() => expect(screen.queryByTestId("discover-edu-hold")).toBeNull());
+  });
+
+  it("offers renewal in the last 30 days only", async () => {
+    await open(profile({ offered: true, active: true, expires_at: new Date(Date.now() + 10 * 86400e3).toISOString() }));
+    fireEvent.click(screen.getByTestId("discover-edu-renew"));
+    expect(screen.getByTestId("discover-edu-email")).toBeTruthy();
+  });
+
+  it("under 18: locked like the other wider levels", async () => {
+    await open(profile({ offered: true, active: true }, { minor_connects_only: true }));
+    expect(screen.getByTestId("discover-edu").disabled).toBe(true);
   });
 });
 
