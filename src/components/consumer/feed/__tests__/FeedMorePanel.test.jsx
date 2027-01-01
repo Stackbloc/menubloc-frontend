@@ -32,6 +32,7 @@ describe("FeedMorePanel order", () => {
     const rows = screen.getByTestId("feed-more-section-account").nextSibling.querySelectorAll("li");
     expect(rows[rows.length - 1].textContent).toBe("Sign out");
     expect(screen.queryByTestId("feed-more-signup")).toBeNull();
+    expect(screen.queryByTestId("feed-more-forgot-password")).toBeNull();
     expect(screen.getByTestId("feed-more-terms")).toBeTruthy();
   });
 
@@ -44,5 +45,6 @@ describe("FeedMorePanel order", () => {
     const heads = screen.getAllByTestId(/^feed-more-section-/).map((n) => n.textContent.replace(/[+−]$/, ""));
     expect(heads).toEqual(["Help", "Menuply"]);
     expect(screen.getByTestId("feed-more-feedback")).toBeTruthy();
+    expect(screen.getByTestId("feed-more-forgot-password").getAttribute("href")).toBe("/account/forgot-password");
   });
 });
