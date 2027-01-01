@@ -4,6 +4,11 @@
   "ignoreCommand": "bash scripts/release/vercel-ignore-build.sh",
   "redirects": [
     {
+      "source": "/.well-known/change-password",
+      "destination": "/account/forgot-password",
+      "permanent": false
+    },
+    {
       "source": "/wall/usc",
       "destination": "/clusters/california/los-angeles/usc?wall=full",
       "permanent": false

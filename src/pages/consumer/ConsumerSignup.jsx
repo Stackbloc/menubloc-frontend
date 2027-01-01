@@ -191,7 +191,8 @@ export default function ConsumerSignup() {
             <input
               id="signup-email"
               type="email"
-              autoComplete="email"
+              name="email"
+              autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               style={styles.input}
@@ -202,6 +203,7 @@ export default function ConsumerSignup() {
 
           <PasswordField
             id="signup-password"
+            name="password"
             label="Password"
             autoComplete="new-password"
             value={password}

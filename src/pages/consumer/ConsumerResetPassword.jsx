@@ -121,8 +121,20 @@ export default function ConsumerResetPassword() {
       )}
     >
       <form onSubmit={handleSubmit} noValidate style={styles.form}>
+        {/* Not shown: tells password managers which account the new password belongs to. */}
+        <input
+          type="email"
+          name="email"
+          autoComplete="username"
+          value={tokenEmail || ""}
+          readOnly
+          tabIndex={-1}
+          aria-hidden="true"
+          style={{ display: "none" }}
+        />
         <PasswordField
           id="consumer-new-password"
+          name="new-password"
           label={t("auth.newPassword", "New password")}
           autoComplete="new-password"
           value={password}
@@ -135,6 +147,7 @@ export default function ConsumerResetPassword() {
         <PasswordChecklist password={password} />
         <PasswordField
           id="consumer-confirm-password"
+          name="confirm-password"
           label={t("auth.confirmPassword", "Confirm password")}
           autoComplete="new-password"
           value={confirmPassword}

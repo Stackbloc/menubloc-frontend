@@ -81,6 +81,7 @@ export function AuthPageFrame({ title, subtitle, children, footer, showLogo = tr
 
 export function PasswordField({
   id,
+  name,
   label,
   value,
   onChange,
@@ -103,6 +104,7 @@ export function PasswordField({
       <div style={theme.passwordWrapper}>
         <input
           id={id}
+          name={name}
           type={visible ? "text" : "password"}
           autoComplete={autoComplete}
           value={value}

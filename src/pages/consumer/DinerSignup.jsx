@@ -347,7 +347,8 @@ export default function DinerSignup() {
               <input
                 id="diner-signup-email"
                 type="email"
-                autoComplete="email"
+                name="email"
+                autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 style={styles.input}
@@ -358,6 +359,7 @@ export default function DinerSignup() {
 
             <PasswordField
               id="diner-signup-password"
+            name="password"
               label="Password"
               autoComplete="new-password"
               value={password}

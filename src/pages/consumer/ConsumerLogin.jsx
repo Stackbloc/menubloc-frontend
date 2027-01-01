@@ -164,7 +164,8 @@ export default function ConsumerLogin() {
             <input
               id="consumer-login-email"
               type="email"
-              autoComplete="email"
+              name="email"
+              autoComplete="username"
               value={email}
               onChange={(event) => {
                 setEmail(event.target.value);
@@ -181,6 +182,7 @@ export default function ConsumerLogin() {
 
           <PasswordField
             id="consumer-login-password"
+            name="password"
             label={t("auth.password", "Password")}
             autoComplete="current-password"
             value={password}
