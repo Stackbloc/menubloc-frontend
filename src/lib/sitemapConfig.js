@@ -39,6 +39,7 @@ export const INDEXABLE_STATIC_META = Object.fromEntries(
  * in step with vercel.json.
  */
 export const SITEMAP_PATH_REDIRECTS = Object.freeze({
+  "/.well-known/change-password": "/account/forgot-password",
   "/wall/usc": "/clusters/california/los-angeles/usc?wall=full",
   "/clusters/california/indio/coachella-2027": "/clusters/california/indio/indio-festival-grounds",
 });
