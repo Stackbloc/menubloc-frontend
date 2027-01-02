@@ -48,7 +48,6 @@ const DIETARY_OPTIONS = [
   { key: "vegetarian", label: "Vegetarian" },
   { key: "vegan", label: "Vegan" },
   { key: "gluten_free", label: "Gluten-Free" },
-  { key: "dairy_free", label: "Dairy-Free" },
   { key: "low_carb", label: "Low-Carb" },
   { key: "high_protein", label: "High-Protein" },
   { key: "low_sodium", label: "Low-Sodium" },

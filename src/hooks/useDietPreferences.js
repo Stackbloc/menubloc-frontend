@@ -15,7 +15,6 @@ export const EMPTY_PREFS = {
   low_carb: false,
   low_fat: false,
   low_sodium: false,
-  dairy_free: false,
   diabetic_friendly: false,
   high_protein: false,
   nut_free: false,
@@ -28,7 +27,8 @@ export function loadDietPrefs() {
     if (!raw) return { ...EMPTY_PREFS };
     const parsed = JSON.parse(raw);
     // Merge so future keys default to false
-    return { ...EMPTY_PREFS, ...parsed };
+    const { dairy_free: _retired, ...kept } = parsed; // removed filter
+    return { ...EMPTY_PREFS, ...kept };
   } catch {
     return { ...EMPTY_PREFS };
   }
@@ -64,7 +64,6 @@ const PREF_LABELS = {
   low_carb: "Low Carb",
   low_fat: "Low Fat",
   low_sodium: "Low Sodium",
-  dairy_free: "Dairy Free",
   diabetic_friendly: "Diabetic Friendly",
   high_protein: "High Protein",
   nut_free: "Nut Free",
@@ -86,7 +85,7 @@ export function activePrefLabels(prefs) {
  * All filters — strict mode:
  *   pass → show | fail/unknown → hide
  *
- * Hard filters (vegan, vegetarian, gluten_free, dairy_free):
+ * Hard filters (vegan, vegetarian, gluten_free):
  *   Fall back to DB boolean flag when no evaluator result (items without
  *   nutrition estimates may not have been evaluated).
  *
@@ -117,12 +116,6 @@ export function itemPassesDietFilter(item, prefs) {
     if (r === "pass") { /* ok */ }
     else if (r === "fail" || r === "unknown") return false;
     else if (item?.is_gluten_free !== true) return false;
-  }
-  if (prefs.dairy_free) {
-    const r = df.dairy_free?.result;
-    if (r === "pass") { /* ok */ }
-    else if (r === "fail" || r === "unknown") return false;
-    else if (item?.is_dairy_free !== true) return false;
   }
 
   // Soft filters — evaluator "pass" accepted, "fail" rejected, "unknown" falls back to DB flag.

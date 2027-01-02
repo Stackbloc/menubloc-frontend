@@ -715,7 +715,6 @@ function activeWaiterIntentKeys(context = {}) {
   if (context.activeFilters?.vegan) keys.add("vegan");
   if (context.activeFilters?.vegetarian) keys.add("vegetarian");
   if (context.activeFilters?.gluten_free) keys.add("gluten_free");
-  if (context.activeFilters?.dairy_free) keys.add("dairy_free");
   if (context.activeFilters?.diabetic_friendly) keys.add("diabetic_friendly");
   if (context.activeFilters?.glp1_friendly) keys.add("glp1_friendly");
   if (context.activeFilters?.keto) keys.add("keto");
@@ -2153,7 +2152,6 @@ export default function GrubbidSearchResults({
   const low_fat = params.get("low_fat") === "1" || params.get("low_fat") === "true";
   const low_sodium = params.get("low_sodium") === "1";
   const high_protein = params.get("high_protein") === "1" || params.get("high_protein") === "true";
-  const dairy_free = params.get("dairy_free") === "1";
   const diabetic_friendly = params.get("diabetic_friendly") === "1";
   const glp1_friendly =
     params.get("glp1_friendly") === "1" || params.get("glp1_friendly") === "true";
@@ -2401,7 +2399,6 @@ export default function GrubbidSearchResults({
       vegan,
       vegetarian,
       gluten_free,
-      dairy_free,
       diabetic_friendly,
       glp1_friendly,
       keto,
@@ -2479,7 +2476,6 @@ export default function GrubbidSearchResults({
     low_fat,
     low_sodium,
     high_protein,
-    dairy_free,
     diabetic_friendly,
     glp1_friendly,
     routePriceMax,
@@ -2904,7 +2900,6 @@ export default function GrubbidSearchResults({
     keto,
     low_fat,
     low_sodium,
-    dairy_free,
     diabetic_friendly,
     glp1_friendly,
     high_protein,
@@ -2939,12 +2934,11 @@ export default function GrubbidSearchResults({
     if (keto) labels.push("Keto");
     if (low_fat) labels.push("Low-Fat");
     if (low_sodium) labels.push("Low-Sodium");
-    if (dairy_free) labels.push("Dairy-Free");
     if (diabetic_friendly) labels.push("Diabetic-Friendly");
     if (glp1_friendly) labels.push("GLP-1 Friendly");
     if (high_protein) labels.push("High Protein");
     return labels;
-  }, [vegan, vegetarian, gluten_free, keto, low_fat, low_sodium, dairy_free, diabetic_friendly, glp1_friendly, high_protein]);
+  }, [vegan, vegetarian, gluten_free, keto, low_fat, low_sodium, diabetic_friendly, glp1_friendly, high_protein]);
   const hasDietFilter = activeDietFilterLabels.length > 0;
   const restaurantIntent = !!(
     searchMeta?.restaurant_oriented ||

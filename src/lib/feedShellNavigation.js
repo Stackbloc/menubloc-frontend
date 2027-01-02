@@ -38,7 +38,6 @@ const FEED_SEARCH_RESULTS_PARAM_KEYS = [
   "low_fat",
   "low_sodium",
   "high_protein",
-  "dairy_free",
   "diabetic_friendly",
   "glp1_friendly",
   "cuisine",

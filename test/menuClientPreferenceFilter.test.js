@@ -63,7 +63,7 @@ function testProfileMapsAllSupportedDietKeys() {
   assert.equal(prefs.vegetarian, true);
   assert.equal(prefs.vegan, true);
   assert.equal(prefs.gluten_free, true);
-  assert.equal(prefs.dairy_free, true);
+  assert.equal(prefs.dairy_free, undefined); // Dairy free removed 2027-01-02
   assert.equal(prefs.low_carb, true);
   assert.equal(prefs.keto, true);
   assert.equal(prefs.high_protein, true);

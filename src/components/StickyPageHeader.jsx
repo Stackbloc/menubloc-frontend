@@ -5,6 +5,7 @@ import { useConsumer } from "../context/ConsumerContext.jsx";
 import { useLanguage } from "../context/LanguageContext.jsx";
 import DiscoveryDrawer from "./grubbid/DiscoveryDrawer.jsx";
 import { loadDietPrefs, saveDietPrefs } from "../hooks/useDietPreferences.js";
+import { withoutRetiredAllergens } from "../lib/retiredFilters.js";
 import { MY_MENUPLY_PROFILE_PATH } from "../lib/myMenuplyRoutes.js";
 
 const ALLERGEN_KEY = "grubbid.allergen.exclusions";
@@ -53,7 +54,7 @@ export default function StickyPageHeader({
   const [excludedAllergens, setExcludedAllergens] = useState(() => {
     try {
       const stored = localStorage.getItem(ALLERGEN_KEY);
-      return stored ? new Set(JSON.parse(stored)) : new Set();
+      return stored ? new Set(withoutRetiredAllergens(JSON.parse(stored))) : new Set();
     } catch { return new Set(); }
   });
 

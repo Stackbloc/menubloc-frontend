@@ -1048,7 +1048,6 @@ const DIETS = [
   ["vegetarian", "Vegetarian"],
   ["vegan", "Vegan"],
   ["gluten_free", "Gluten-free"],
-  ["dairy_free", "Dairy-free"],
   ["low_carb", "Low carb"],
   ["high_protein", "High protein"],
   ["low_sodium", "Low sodium"],
@@ -1062,7 +1061,6 @@ const DIETS = [
 const ALLERGENS = [
   ["peanuts", "Peanuts"],
   ["tree_nuts", "Tree nuts"],
-  ["dairy", "Dairy"],
   ["gluten", "Gluten"],
   ["shellfish", "Shellfish"],
   ["soy", "Soy"],

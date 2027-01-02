@@ -1,3 +1,5 @@
+import { withoutRetiredAllergens } from "./retiredFilters.js";
+
 /**
  * Build canonical dietary query params for discovery/search/browse requests.
  *
@@ -11,7 +13,6 @@ export function buildDietaryQueryParams(filters = {}) {
     vegan: filters.vegan ? 1 : "",
     vegetarian: filters.vegetarian ? 1 : "",
     gluten_free: filters.gluten_free ? 1 : "",
-    dairy_free: filters.dairy_free ? 1 : "",
     nut_free: filters.nut_free ? 1 : "",
     diabetic_friendly: filters.diabetic_friendly ? 1 : "",
     keto: filters.keto ? 1 : "",
@@ -47,7 +48,7 @@ export function appendSavedMenuPreferenceQueryParams(
   }
 
   if (allergenActive) {
-    params.set("allergen_keys", [...allergenKeys].join(","));
+    params.set("allergen_keys", withoutRetiredAllergens([...allergenKeys]).join(","));
     params.set("include_allergens", "1");
   }
 }

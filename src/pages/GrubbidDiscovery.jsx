@@ -13,6 +13,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { loadDietPrefs, saveDietPrefs } from "../hooks/useDietPreferences";
+import { withoutRetiredAllergens } from "../lib/retiredFilters.js";
 import { Link, useNavigate } from "react-router-dom";
 import { useLanguage } from "../context/LanguageContext.jsx";
 import { useConsumer } from "../context/ConsumerContext.jsx";
@@ -97,7 +98,6 @@ function saveStoredOutOfMarketPromo(payload) {
 
 const ALLERGENS = [
   { id: "nuts",      label: "Nuts" },
-  { id: "dairy",     label: "Dairy" },
   { id: "shellfish", label: "Shellfish" },
   { id: "gluten",    label: "Gluten" },
   { id: "soy",       label: "Soy" },
@@ -225,7 +225,6 @@ function buildDiscoveryDietPrefsFromProfile(rows) {
     keto: enabled.has("keto") || enabled.has("low_carb"),
     low_fat: false,
     low_sodium: enabled.has("low_sodium"),
-    dairy_free: enabled.has("dairy_free"),
     diabetic_friendly: enabled.has("diabetic_friendly"),
   };
 }
@@ -244,7 +243,6 @@ function buildDiscoveryAllergenSetFromProfile(allergenRows, allergenFilter) {
     const key = String(rawKey || "").trim().toLowerCase();
     if (!key) continue;
     if (key === "peanuts" || key === "tree_nuts") mapped.add("nuts");
-    if (key === "dairy") mapped.add("dairy");
     if (key === "gluten" || key === "wheat") mapped.add("gluten");
     if (key === "shellfish" || key === "molluscs") mapped.add("shellfish");
     if (key === "soy") mapped.add("soy");
@@ -306,7 +304,6 @@ function buildMatchReason(menu, filters, query) {
   if (filters.gluten_free && menu.has_gluten_free_options) return "Match: Gluten-Free";
   if (filters.diabetic_friendly && menu.has_diabetic_friendly_options) return "Match: Diabetic Friendly";
   if (filters.keto && menu.has_keto_options) return "Match: Low Carb";
-  if (filters.dairy_free && menu.has_dairy_free_options) return "Match: Dairy-Free";
   if (filters.low_fat && menu.has_low_fat_options) return "Match: Low Fat";
   if (filters.low_sodium && menu.has_low_sodium_options) return "Match: Low Sodium";
   const q = (query || "").toLowerCase();
@@ -532,7 +529,7 @@ export default function GrubbidDiscovery() {
   const [excludedAllergens, setExcludedAllergens] = useState(() => {
     try {
       const stored = localStorage.getItem(ALLERGEN_KEY);
-      return stored ? new Set(JSON.parse(stored)) : new Set();
+      return stored ? new Set(withoutRetiredAllergens(JSON.parse(stored))) : new Set();
     } catch { return new Set(); }
   });
   const [filterHealthBroken, setFilterHealthBroken] = useState(() => {
@@ -635,7 +632,6 @@ export default function GrubbidDiscovery() {
     if (filters.vegan) return "vegan";
     if (filters.vegetarian) return "vegetarian";
     if (filters.diabetic_friendly) return "diabetic-friendly";
-    if (filters.dairy_free) return "dairy-free";
     if (filters.gluten_free) return "gluten-free";
     if (filters.keto) return "keto";
     if (filters.low_fat) return "low-fat";

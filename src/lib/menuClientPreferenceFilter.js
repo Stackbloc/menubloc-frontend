@@ -8,6 +8,7 @@ import {
   hasActiveDietPrefs,
   itemPassesDietFilter,
 } from "../hooks/useDietPreferences.js";
+import { withoutRetiredAllergens } from "./retiredFilters.js";
 
 
 const ALLERGEN_KEY_LABELS = {
@@ -91,7 +92,6 @@ export function buildEnabledDietKeys(dietaryPreferences, isAuthenticated) {
 export function buildDietPrefsFromProfile(dietaryPreferences, isAuthenticated) {
   const enabledDietKeys = buildEnabledDietKeys(dietaryPreferences, isAuthenticated);
   return {
-    dairy_free: enabledDietKeys.has("dairy_free"),
     diabetic_friendly: enabledDietKeys.has("diabetic_friendly"),
     gluten_free: enabledDietKeys.has("gluten_free"),
     high_protein: enabledDietKeys.has("high_protein"),
@@ -108,7 +108,7 @@ export function buildDietPrefsFromProfile(dietaryPreferences, isAuthenticated) {
 export function buildEnabledAllergenKeys(allergenPreferences, isAuthenticated) {
   if (!isAuthenticated || !Array.isArray(allergenPreferences)) return new Set();
   return new Set(
-    allergenPreferences.filter((p) => p.is_enabled).map((p) => p.allergen_key)
+    withoutRetiredAllergens(allergenPreferences.filter((p) => p.is_enabled).map((p) => p.allergen_key))
   );
 }
 
@@ -135,7 +135,6 @@ export function buildCombinedPreferenceLabelList(dietPrefs, enabledAllergenKeys)
 
 /** @deprecated diet-only menu filtering — allergens are not applied on menus */
 export const EMPTY_DIET_PREFS = Object.freeze({
-  dairy_free: false,
   diabetic_friendly: false,
   gluten_free: false,
   high_protein: false,

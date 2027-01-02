@@ -1,5 +1,5 @@
 export const FILTER_KEYS = [
-  "vegan", "vegetarian", "gluten_free", "dairy_free",
+  "vegan", "vegetarian", "gluten_free",
   "diabetic_friendly", "glp1_friendly", "keto", "low_fat", "low_sodium", "deals",
 ];
 
@@ -7,7 +7,6 @@ export const FILTER_LABELS = {
   vegan: "Vegan",
   vegetarian: "Vegetarian",
   gluten_free: "Gluten-Free",
-  dairy_free: "Dairy-Free",
   diabetic_friendly: "Diabetic-Friendly",
   glp1_friendly: "GLP-1 Friendly",
   keto: "Keto",
@@ -27,7 +26,6 @@ export function parseFiltersFromUrl(params) {
     vegan: params.get("vegan") === "1",
     vegetarian: params.get("vegetarian") === "1",
     gluten_free: params.get("gluten_free") === "1",
-    dairy_free: params.get("dairy_free") === "1",
     diabetic_friendly: params.get("diabetic_friendly") === "1",
     glp1_friendly: isEnabled(params.get("glp1_friendly")),
     low_fat: isEnabled(params.get("low_fat")),
@@ -43,7 +41,6 @@ export function filtersToUrlParams(filters, baseParams) {
     vegan: "vegan",
     vegetarian: "vegetarian",
     gluten_free: "gluten_free",
-    dairy_free: "dairy_free",
     diabetic_friendly: "diabetic_friendly",
     glp1_friendly: "glp1_friendly",
     low_fat: "low_fat",
@@ -56,6 +53,7 @@ export function filtersToUrlParams(filters, baseParams) {
     else next.delete(paramKey);
   }
   next.delete("low_carb");
+  next.delete("dairy_free"); // removed filter: drop it from old links
   next.delete("deals_only");
   return next;
 }

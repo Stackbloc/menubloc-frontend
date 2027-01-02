@@ -266,7 +266,6 @@ export default function DiscoveryDrawer({
               <Toggle label={t("diet.gluten_free", "Gluten Free")} active={!!filters.gluten_free} testId="discovery-filter-gluten_free" onToggle={() => setFilters((p) => ({ ...p, gluten_free: !p.gluten_free }))} />
               <Toggle label={t("diet.diabetic_friendly", "Diabetic Friendly")} active={!!filters.diabetic_friendly} testId="discovery-filter-diabetic_friendly" onToggle={() => setFilters((p) => ({ ...p, diabetic_friendly: !p.diabetic_friendly }))} />
               <Toggle label={t("diet.keto", "Keto")} active={!!filters.keto} testId="discovery-filter-keto" onToggle={() => setFilters((p) => ({ ...p, keto: !p.keto }))} />
-              <Toggle label={t("diet.dairy_free", "Dairy Free")} active={!!filters.dairy_free} testId="discovery-filter-dairy_free" onToggle={() => setFilters((p) => ({ ...p, dairy_free: !p.dairy_free }))} />
               <Toggle label={t("diet.low_fat", "Low Fat")} active={!!filters.low_fat} testId="discovery-filter-low_fat" onToggle={() => setFilters((p) => ({ ...p, low_fat: !p.low_fat }))} />
               <Toggle label={t("diet.low_sodium", "Low Sodium")} active={!!filters.low_sodium} testId="discovery-filter-low_sodium" onToggle={() => setFilters((p) => ({ ...p, low_sodium: !p.low_sodium }))} />
             </>
@@ -295,7 +294,6 @@ export default function DiscoveryDrawer({
                 </button>
                 {[
                   { id: "nuts", labelKey: "allergen.nuts" },
-                  { id: "dairy", labelKey: "allergen.dairy" },
                   { id: "shellfish", labelKey: "allergen.shellfish" },
                   { id: "gluten", labelKey: "allergen.gluten" },
                   { id: "soy", labelKey: "allergen.soy" },
