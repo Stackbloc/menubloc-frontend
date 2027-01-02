@@ -1,6 +1,6 @@
 /**
  * Dining Crews — persistent social entity.
- * Create/settings, roster, invites, join requests, crew Invite to Eat, conversations.
+ * Create/settings, roster, invites, join requests, crew Invite to Eat. Circle chat was removed 2027-01-02.
  * No Crew Deals.
  */
 
@@ -28,21 +28,14 @@ import {
   getDiningCrewInvitation,
   acceptDiningCrewInvitation,
   declineDiningCrewInvitation,
-  listDiningCrewConversations,
-  startDiningCrewConversation,
-  listDiningCrewMessages,
-  postDiningCrewMessage,
-  postDiningCrewPhoto,
   CONSUMER_API_BASE,
 } from "../../lib/consumerApi.js";
 import DiningCrewFoodEntityPicker from "../../components/diningCrews/DiningCrewFoodEntityPicker.jsx";
-import MenuplyMediaPicker from "../../components/social/MenuplyMediaPicker.jsx";
 import { buildDiningCrewInviteShareData } from "../../lib/diningCrewInviteShare.js";
 import { formatDinerPeerLabel } from "../../lib/dinerPublicIdentity.js";
 import { dinerPeerProfilePath } from "../../lib/liveFeedCategory.js";
 import CrewInvitePeopleSheet from "./myMenuply/CrewInvitePeopleSheet.jsx";
 import DinerLink from "../../components/social/DinerLink.jsx";
-import ClipSafetyMenu from "../../components/safety/ClipSafetyMenu.jsx";
 import { CIRCLE_TYPE_EXPLAINER } from "./circles/circlesShared.js";
 
 function resolveMediaUrl(url) {
@@ -102,64 +95,6 @@ const MAX_MEMBER_OPTIONS = [
   { value: "500", label: "500" },
   { value: "unlimited", label: "Unlimited" },
 ];
-
-function restaurantHref(entity) {
-  const key = entity?.restaurant_slug || entity?.restaurant_id;
-  return key ? `/restaurants/${key}` : null;
-}
-
-function EntityCard({ entity, type }) {
-  if (!entity) return null;
-  if (type === "restaurant") {
-    const href = restaurantHref(entity);
-    return (
-      <div style={styles.entityCard}>
-        <div style={styles.entityKind}>Restaurant</div>
-        <strong>{entity.restaurant_name}</strong>
-        {(entity.city || entity.state) && (
-          <div style={styles.muted}>
-            {[entity.city, entity.state].filter(Boolean).join(", ")}
-          </div>
-        )}
-        {href ? (
-          <Link to={href} style={styles.link}>
-            Open on Menuply
-          </Link>
-        ) : null}
-      </div>
-    );
-  }
-  if (type === "menu") {
-    const href = restaurantHref(entity);
-    return (
-      <div style={styles.entityCard}>
-        <div style={styles.entityKind}>Menu</div>
-        <strong>{entity.menu_name}</strong>
-        <div style={styles.muted}>{entity.restaurant_name}</div>
-        {href ? (
-          <Link to={href} style={styles.link}>
-            Open restaurant
-          </Link>
-        ) : null}
-      </div>
-    );
-  }
-  if (type === "menu_item") {
-    return (
-      <div style={styles.entityCard}>
-        <div style={styles.entityKind}>Menu item</div>
-        <strong>{entity.item_name}</strong>
-        <div style={styles.muted}>{entity.restaurant_name}</div>
-        {entity.menu_item_id ? (
-          <Link to={`/menu-items/${entity.menu_item_id}`} style={styles.link}>
-            Open dish
-          </Link>
-        ) : null}
-      </div>
-    );
-  }
-  return null;
-}
 
 function CrewSettingsFields({
   description,
@@ -297,16 +232,10 @@ export function DiningCrewDetailPage() {
   const navigate = useNavigate();
   const { consumer, isAuthenticated, loading: authLoading } = useConsumer();
   const [crew, setCrew] = useState(null);
-  const [conversations, setConversations] = useState([]);
-  const [activeConvoId, setActiveConvoId] = useState(null);
-  const [messages, setMessages] = useState([]);
-  const [text, setText] = useState("");
   const [inviteShareData, setInviteShareData] = useState(null);
   const [inviteShareOpen, setInviteShareOpen] = useState(false);
   const [invitePeopleOpen, setInvitePeopleOpen] = useState(false);
   const [connections, setConnections] = useState([]);
-  const [entityType, setEntityType] = useState("text");
-  const [selectedEntity, setSelectedEntity] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [rosterExpanded, setRosterExpanded] = useState(false);
@@ -317,7 +246,6 @@ export function DiningCrewDetailPage() {
   const [membershipApproval, setMembershipApproval] = useState("organizer");
   const [inviteRestaurant, setInviteRestaurant] = useState(null);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
-  const [photoFile, setPhotoFile] = useState(null);
 
   const loadCrew = useCallback(async () => {
     const data = await getDiningCrew(crewId);
@@ -328,14 +256,8 @@ export function DiningCrewDetailPage() {
     );
     setMembershipApproval(data.crew.membership_approval || "organizer");
     if (!data.crew.viewer_role) {
-      setConversations([]);
       setJoinRequests([]);
       return;
-    }
-    const convos = await listDiningCrewConversations(crewId);
-    setConversations(convos.conversations || []);
-    if (!activeConvoId && convos.conversations?.[0]) {
-      setActiveConvoId(convos.conversations[0].id);
     }
     try {
       const jr = await listDiningCrewJoinRequests(crewId);
@@ -343,16 +265,7 @@ export function DiningCrewDetailPage() {
     } catch {
       setJoinRequests([]);
     }
-  }, [crewId, activeConvoId]);
-
-  const loadMessages = useCallback(async (id) => {
-    if (!id) {
-      setMessages([]);
-      return;
-    }
-    const data = await listDiningCrewMessages(id);
-    setMessages(data.messages || []);
-  }, []);
+  }, [crewId]);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -366,12 +279,6 @@ export function DiningCrewDetailPage() {
         .catch(() => setConnections([]));
     }
   }, [authLoading, isAuthenticated, navigate, loadCrew]);
-
-  useEffect(() => {
-    if (activeConvoId) {
-      loadMessages(activeConvoId).catch((err) => setError(err.message || "Unable to load messages"));
-    }
-  }, [activeConvoId, loadMessages]);
 
   function openInvitePeople() {
     if (crew?.is_full) return;
@@ -467,68 +374,6 @@ export function DiningCrewDetailPage() {
       setCrew(data.crew);
     } catch (err) {
       setError(err.message || "Unable to update role");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleStartConvo() {
-    setBusy(true);
-    setError("");
-    try {
-      const data = await startDiningCrewConversation(crewId, "Where should we eat?");
-      setConversations((prev) => [data.conversation, ...prev]);
-      setActiveConvoId(data.conversation.id);
-    } catch (err) {
-      setError(err.message || "Unable to start conversation");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleSend(e) {
-    e.preventDefault();
-    if (!activeConvoId) return;
-    setBusy(true);
-    setError("");
-    try {
-      if (photoFile) {
-        await postDiningCrewPhoto(activeConvoId, {
-          file: photoFile,
-          body: text.trim() || null,
-          restaurant_id: selectedEntity?.restaurant_id || null,
-          menu_item_id: selectedEntity?.menu_item_id || null,
-        });
-        setPhotoFile(null);
-        setText("");
-        setSelectedEntity(null);
-        setEntityType("text");
-        setPhotoFile(null);
-        await loadMessages(activeConvoId);
-        return;
-      }
-      const payload = { message_type: entityType };
-      if (entityType === "text") {
-        payload.body = text.trim();
-      } else {
-        if (!selectedEntity) {
-          throw new Error("Select a restaurant, menu, or menu item to share");
-        }
-        payload.body = text.trim() || null;
-        payload.restaurant_id = selectedEntity.restaurant_id || null;
-        if (entityType === "menu") payload.menu_id = selectedEntity.menu_id || null;
-        if (entityType === "menu_item") {
-          payload.menu_item_id = selectedEntity.menu_item_id || null;
-          if (selectedEntity.menu_id) payload.menu_id = selectedEntity.menu_id;
-        }
-      }
-      await postDiningCrewMessage(activeConvoId, payload);
-      setText("");
-      setSelectedEntity(null);
-      setEntityType("text");
-      await loadMessages(activeConvoId);
-    } catch (err) {
-      setError(err.message || "Unable to send");
     } finally {
       setBusy(false);
     }
@@ -875,123 +720,6 @@ export function DiningCrewDetailPage() {
               </div>
             </section>
 
-            <section style={styles.section}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
-                <h2 style={styles.h2}>Chat</h2>
-                <button type="button" style={styles.secondaryBtn} disabled={busy} onClick={handleStartConvo}>
-                  Start chat
-                </button>
-              </div>
-              {conversations.length === 0 ? (
-                <p style={styles.muted}>No chats yet. Start one to decide where to eat.</p>
-              ) : (
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-                  {conversations.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      style={activeConvoId === c.id ? styles.primaryBtn : styles.secondaryBtn}
-                      onClick={() => setActiveConvoId(c.id)}
-                    >
-                      {c.title || `Conversation #${c.id}`}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {activeConvoId ? (
-                <>
-                  <div style={styles.thread}>
-                    {messages.map((msg) => (
-                      <div key={msg.id} style={styles.message}>
-                        <div style={styles.msgMeta}>
-                          <strong>{formatDinerPeerLabel({ display_name: msg.author_display_name })}</strong>
-                          {Number(msg.author_user_id) !== Number(consumer?.id) ? (
-                            <ClipSafetyMenu
-                              kind="circle_message"
-                              noun="message"
-                              contentId={msg.id}
-                              dinerId={msg.author_user_id}
-                              dinerName={msg.author_display_name || ""}
-                              buttonStyle={styles.linkBtn}
-                              label="Report or block"
-                              onHidden={() => loadMessages(activeConvoId)}
-                            />
-                          ) : null}
-                        </div>
-                        {msg.message_type === "photo" && msg.photo_url ? (
-                          <img
-                            src={resolveMediaUrl(msg.photo_url)}
-                            alt={msg.body || "Food photo"}
-                            style={styles.photo}
-                          />
-                        ) : null}
-                        {msg.message_type !== "text" && msg.message_type !== "photo" ? (
-                          <EntityCard entity={msg.entity} type={msg.message_type} />
-                        ) : null}
-                        {msg.message_type === "photo" && msg.entity ? (
-                          <EntityCard
-                            entity={msg.entity}
-                            type={msg.entity.menu_item_id ? "menu_item" : "restaurant"}
-                          />
-                        ) : null}
-                        {msg.body ? <p style={styles.msgBody}>{msg.body}</p> : null}
-                      </div>
-                    ))}
-                  </div>
-                  <form onSubmit={handleSend} style={{ marginTop: 12 }}>
-                    <DiningCrewFoodEntityPicker
-                      messageType={entityType}
-                      onMessageTypeChange={(type) => {
-                        setEntityType(type);
-                        setSelectedEntity(null);
-                      }}
-                      selected={selectedEntity}
-                      onSelectedChange={setSelectedEntity}
-                      note={text}
-                      onNoteChange={setText}
-                      disabled={busy}
-                    />
-                    <div style={{ marginTop: 8, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                      <MenuplyMediaPicker
-                        source="camera"
-                        facingMode="environment"
-                        allowPhoto
-                        allowVideo={false}
-                        file={photoFile}
-                        onFile={setPhotoFile}
-                        onClear={() => setPhotoFile(null)}
-                        disabled={busy}
-                        showPreview={Boolean(photoFile)}
-                        testId="dining-crew-food-photo"
-                        ariaLabel="Take food photo"
-                      />
-                      {photoFile ? (
-                        <span style={styles.muted}>Photo ready: {photoFile.name}</span>
-                      ) : (
-                        <span style={styles.muted}>Camera / food photo (optional)</span>
-                      )}
-                    </div>
-                    <div style={{ marginTop: 8 }}>
-                      <button
-                        type="submit"
-                        style={styles.primaryBtn}
-                        disabled={
-                          busy ||
-                          (photoFile
-                            ? false
-                            : entityType === "text"
-                              ? !text.trim()
-                              : !selectedEntity)
-                        }
-                      >
-                        {photoFile ? "Share food photo" : "Send"}
-                      </button>
-                    </div>
-                  </form>
-                </>
-              ) : null}
-            </section>
           </div>
           )
         ) : (
@@ -1383,28 +1111,6 @@ const styles = {
     fontSize: 14,
   },
   link: { color: "#0f766e", fontWeight: 600, textDecoration: "none" },
-  thread: {
-    display: "grid",
-    gap: 10,
-    maxHeight: 360,
-    overflowY: "auto",
-    padding: 12,
-    background: "#fff",
-    border: "1px solid #e2e8f0",
-    borderRadius: 12,
-  },
-  message: { borderBottom: "1px solid #f1f5f9", paddingBottom: 8 },
-  msgMeta: { fontSize: 12, color: "#64748b", marginBottom: 4 },
-  msgBody: { margin: "4px 0 0", fontSize: 14, color: "#0f172a" },
-  photo: {
-    display: "block",
-    width: "100%",
-    maxHeight: 280,
-    objectFit: "cover",
-    borderRadius: 10,
-    marginTop: 6,
-    background: "#e2e8f0",
-  },
   entityCard: {
     padding: "8px 10px",
     background: "#f0fdf4",

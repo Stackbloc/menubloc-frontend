@@ -27,13 +27,15 @@ describe("dining crew food-aware conversation objects", () => {
     expect(picker).not.toMatch(/Friend/);
   });
 
-  it("crew conversation UI mounts the food entity picker", () => {
+  it("circle page keeps the restaurant picker and has no chat (chat removed, Andre 2027-01-02)", () => {
     const page = fs.readFileSync(
       path.join(root, "src/pages/consumer/DiningCrewsPage.jsx"),
       "utf8"
     );
+    const api = fs.readFileSync(path.join(root, "src/lib/consumerApi.js"), "utf8");
     expect(page).toMatch(/DiningCrewFoodEntityPicker/);
-    expect(page).toMatch(/Open on Menuply|Open dish/);
-    expect(page).not.toMatch(/placeholder=\"restaurant_id\"/);
+    expect(page).not.toMatch(/Start chat|>Chat<|listDiningCrewMessages|postDiningCrew|circle_message/);
+    expect(api).not.toMatch(/dining-crews\/conversations|\/conversations`|postDiningCrew|DiningCrewMessage/);
+    expect(page).not.toMatch(/placeholder="restaurant_id"/);
   });
 });

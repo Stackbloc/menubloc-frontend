@@ -650,48 +650,6 @@ export const acceptDiningCrewInvitation = (token) =>
   post(`/api/consumer/dining-crews/invitations/${encodeURIComponent(String(token))}/accept`, {});
 export const declineDiningCrewInvitation = (token) =>
   post(`/api/consumer/dining-crews/invitations/${encodeURIComponent(String(token))}/decline`, {});
-export const listDiningCrewConversations = (crewId) =>
-  get(`/api/consumer/dining-crews/${encodeURIComponent(String(crewId))}/conversations`);
-export const startDiningCrewConversation = (crewId, title = null) =>
-  post(`/api/consumer/dining-crews/${encodeURIComponent(String(crewId))}/conversations`, {
-    title,
-  });
-export const listDiningCrewMessages = (conversationId) =>
-  get(
-    `/api/consumer/dining-crews/conversations/${encodeURIComponent(String(conversationId))}/messages`
-  );
-export const postDiningCrewMessage = (conversationId, body) =>
-  post(
-    `/api/consumer/dining-crews/conversations/${encodeURIComponent(String(conversationId))}/messages`,
-    body
-  );
-export async function postDiningCrewPhoto(conversationId, { file, body = null, restaurant_id = null, menu_item_id = null, cluster_id = null } = {}) {
-  const language = readStoredLanguage();
-  const path = appendLanguageParam(
-    `/api/consumer/dining-crews/conversations/${encodeURIComponent(String(conversationId))}/photos`,
-    language
-  );
-  const form = new FormData();
-  form.append("photo", file);
-  if (body) form.append("body", body);
-  if (restaurant_id) form.append("restaurant_id", String(restaurant_id));
-  if (menu_item_id) form.append("menu_item_id", String(menu_item_id));
-  if (cluster_id) form.append("cluster_id", String(cluster_id));
-  const res = await fetch(`${API}${path}`, {
-    method: "POST",
-    credentials: "include",
-    headers: withLanguageHeaders({}, language),
-    body: form,
-  });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const error = new Error(json.error || `Request failed (${res.status})`);
-    error.status = res.status;
-    error.payload = json;
-    throw error;
-  }
-  return json;
-}
 export const CONSUMER_API_BASE = API;
 
 /** Common Knowledge cuisine vocabulary for Want-to-Eat cuisine picker. */

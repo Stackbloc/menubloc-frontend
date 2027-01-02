@@ -231,9 +231,9 @@ test("eating surfaces use MenuplyMediaPicker", () => {
   assert.doesNotMatch(hero, /capture="user"/);
 });
 
-test("Dining crew food photo uses MenuplyMediaPicker (not raw file input)", () => {
+test("Dining crew has no chat photo upload (chat removed, Andre 2027-01-02)", () => {
   const page = read("src/pages/consumer/DiningCrewsPage.jsx");
-  assert.match(page, /MenuplyMediaPicker/);
+  assert.doesNotMatch(page, /MenuplyMediaPicker|type="file"/);
   assert.doesNotMatch(page, /dining-crew-food-photo-input/);
 });
 

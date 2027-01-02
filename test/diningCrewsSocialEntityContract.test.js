@@ -22,11 +22,10 @@ test("Dining Crews Phase 3 social entity UI + API client", () => {
   assert.match(page, /data-testid="dining-crew-request-join"/);
   assert.match(page, /Request to join/);
   assert.match(page, /diningCrewId=\{Number\(crewId\)\}/);
-  assert.match(page, /dining-crew-food-photo/);
-  assert.match(page, /MenuplyMediaPicker/);
-  assert.match(page, /Share food photo/);
+  // Circle chat and its photo upload are removed (Andre 2027-01-02).
+  assert.doesNotMatch(page, /dining-crew-food-photo|MenuplyMediaPicker|Share food photo/);
   assert.doesNotMatch(page, /dining-crew-food-photo-input/);
-  assert.match(page, /postDiningCrewPhoto/);
+  assert.doesNotMatch(page, /postDiningCrewPhoto/);
   assert.match(page, /ShareModal/);
   assert.match(page, /Share Circle invite/);
   {
@@ -55,7 +54,7 @@ test("Dining Crews Phase 3 social entity UI + API client", () => {
   assert.match(api, /requestJoinDiningCrew/);
   assert.match(api, /voteDiningCrewJoinRequest/);
   assert.match(api, /setDiningCrewMemberRole/);
-  assert.match(api, /postDiningCrewPhoto/);
+  assert.doesNotMatch(api, /postDiningCrewPhoto/);
   assert.match(api, /method: "PATCH"/);
 
   const modal = read("src/components/InviteToEatModal.jsx");
