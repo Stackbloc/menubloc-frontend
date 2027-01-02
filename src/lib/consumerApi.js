@@ -571,16 +571,19 @@ export const getCircleLinkPreview = (code) => get(`/api/consumer/circles/link/${
 export const joinCircleByLink = (code) => post("/api/consumer/circles/join", { code: String(code || "") });
 export const listDinerDiningCrews = (dinerId) =>
   get(`/api/consumer/dining-crews/for-diner/${encodeURIComponent(String(dinerId))}`);
-export const discoverPublicDiningCrews = ({ q = "", limit = 20, clusterId = null } = {}) => {
+export const discoverPublicDiningCrews = ({ q = "", limit = 20, offset = 0 } = {}) => {
   const params = new URLSearchParams();
   if (q) params.set("q", q);
-  if (clusterId != null && clusterId !== "") params.set("cluster_id", String(clusterId));
   if (limit) params.set("limit", String(limit));
+  if (offset) params.set("offset", String(offset));
   const qs = params.toString();
   return get(`/api/consumer/dining-crews/discover${qs ? `?${qs}` : ""}`);
 };
 export const deleteDiningCrew = (crewId) =>
   del(`/api/consumer/dining-crews/${encodeURIComponent(String(crewId))}`);
+
+export const removeDiningCrewMember = (crewId, userId) =>
+  del(`/api/consumer/dining-crews/${encodeURIComponent(String(crewId))}/members/${encodeURIComponent(String(userId))}`);
 
 export const createDiningCrew = (payload) => {
   const body =
@@ -592,7 +595,6 @@ export const createDiningCrew = (payload) => {
           visibility: payload.visibility,
           max_members: payload.max_members,
           membership_approval: payload.membership_approval,
-          ...(payload.cluster_id != null ? { cluster_id: payload.cluster_id } : {}),
         };
   return post("/api/consumer/dining-crews", body);
 };

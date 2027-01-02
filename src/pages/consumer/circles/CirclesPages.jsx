@@ -10,8 +10,7 @@ import useConsumerFeatureFlags from "../../../hooks/useConsumerFeatureFlags.js";
 import CirclesIcon from "../../../components/icons/CirclesIcon.jsx";
 import { createDiningCrew, discoverPublicDiningCrews, joinPublicCircle, listDiningCrews } from "../../../lib/consumerApi.js";
 import CircleImage from "./CircleImage.jsx";
-import { resolveCircleClusterId } from "../../../lib/publicCirclesCluster.js";
-import { CIRCLE_TABS, circleErrorMessage, circlePath, crewKindLabel } from "./circlesShared.js";
+import { CIRCLE_TABS, CIRCLE_TYPE_EXPLAINER, circleErrorMessage, circlePath, crewKindLabel } from "./circlesShared.js";
 import { adminBadge, cs, privateBadge, publicBadge } from "./circleStyles.js";
 
 function useSignedIn() {
@@ -116,10 +115,8 @@ export function PublicCirclesPage() {
   const signedIn = useSignedIn();
   const flags = useConsumerFeatureFlags();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const requestedCluster = params.get("cluster_id");
-  const [clusterId, setClusterId] = useState(requestedCluster || null);
   const [crews, setCrews] = useState(null);
+  const [nextOffset, setNextOffset] = useState(null);
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -128,16 +125,28 @@ export function PublicCirclesPage() {
 
   const load = useCallback(async () => {
     try {
-      const active = await resolveCircleClusterId(requestedCluster);
-      const d = await discoverPublicDiningCrews({ limit: 30, clusterId: active });
-      setClusterId(d.cluster_id ?? active ?? null);
+      const d = await discoverPublicDiningCrews({ limit: 30 });
       setCrews(d.crews || []);
+      setNextOffset(d.has_more ? d.next_offset : null);
       setError("");
     } catch (e) {
       setCrews([]);
       setError(circleErrorMessage(e));
     }
-  }, [requestedCluster]);
+  }, []);
+
+  async function showMore() {
+    setBusy(true);
+    try {
+      const d = await discoverPublicDiningCrews({ limit: 30, offset: nextOffset });
+      setCrews((prev) => [...(prev || []), ...(d.crews || []).filter((c) => !(prev || []).some((p) => p.id === c.id))]);
+      setNextOffset(d.has_more ? d.next_offset : null);
+    } catch (e) {
+      setError(circleErrorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (signedIn && flags.publicCircles) void load();
@@ -169,7 +178,7 @@ export function PublicCirclesPage() {
     setBusy(true);
     setError("");
     try {
-      const d = await createDiningCrew({ name: name.trim(), description: description.trim(), visibility: "public", cluster_id: clusterId });
+      const d = await createDiningCrew({ name: name.trim(), description: description.trim(), visibility: "public" });
       navigate(`/account/circles/${d.crew.id}`);
     } catch (err) {
       setError(circleErrorMessage(err));
@@ -183,6 +192,7 @@ export function PublicCirclesPage() {
       <button type="button" style={cs.primary} onClick={() => setCreating((v) => !v)} data-testid="create-public-circle">Create Public Circle</button>
       {creating ? (
         <form style={cs.form} onSubmit={create} data-testid="create-circle-form">
+          <p style={cs.muted} data-testid="circle-type-explainer">{CIRCLE_TYPE_EXPLAINER.public} {CIRCLE_TYPE_EXPLAINER.permanent}</p>
           <CircleFormFields name={name} setName={setName} description={description} setDescription={setDescription} />
           <button type="submit" style={cs.primary} disabled={busy}>{busy ? "…" : "Create Circle"}</button>
         </form>
@@ -199,6 +209,7 @@ export function PublicCirclesPage() {
           {c.joined ? <span style={publicBadge}>Joined</span> : <button type="button" style={cs.secondary} disabled={busy || c.is_full} onClick={() => join(c)}>{c.is_full ? "Full" : "Join"}</button>}
         </div>
       ))}
+      {nextOffset != null ? <button type="button" style={cs.secondary} disabled={busy} onClick={showMore} data-testid="public-circles-more">Show more</button> : null}
     </Shell>
   );
 }

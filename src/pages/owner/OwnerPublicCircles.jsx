@@ -43,10 +43,10 @@ export default function OwnerPublicCircles() {
     <OwnerLayout title="Public Circles">
       {error ? <p role="alert" style={{ color: "#b42318" }}>{error}</p> : null}
       <PageCard title="Seed a Circle">
-        <form style={{ display: "grid", gap: 8, maxWidth: 480 }} onSubmit={(e) => { e.preventDefault(); act(async () => { await seedOwnerCircle({ name: seed.name, description: seed.description, cluster_id: Number(seed.cluster_id) }); setSeed({ name: "", description: "", cluster_id: "" }); }); }}>
+        <form style={{ display: "grid", gap: 8, maxWidth: 480 }} onSubmit={(e) => { e.preventDefault(); act(async () => { await seedOwnerCircle({ name: seed.name, description: seed.description, cluster_id: seed.cluster_id ? Number(seed.cluster_id) : null }); setSeed({ name: "", description: "", cluster_id: "" }); }); }}>
           <input style={input} placeholder="Circle name" value={seed.name} onChange={(e) => setSeed({ ...seed, name: e.target.value })} required />
           <textarea style={input} placeholder="Circle description" value={seed.description} onChange={(e) => setSeed({ ...seed, description: e.target.value })} required />
-          <input style={input} placeholder="Cluster id" inputMode="numeric" value={seed.cluster_id} onChange={(e) => setSeed({ ...seed, cluster_id: e.target.value })} required />
+          <input style={input} placeholder="Cluster id (optional)" inputMode="numeric" value={seed.cluster_id} onChange={(e) => setSeed({ ...seed, cluster_id: e.target.value })} />
           <button type="submit" style={btn}>Seed Circle</button>
         </form>
       </PageCard>

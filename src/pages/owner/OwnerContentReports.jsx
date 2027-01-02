@@ -22,7 +22,7 @@ const pill = (bg, fg, border = "transparent") => ({
 });
 const KIND_LABEL = {
   ate: "Diner clip", want: "Wish List clip", cooking: "Cooking clip", food_activity: "Food activity clip",
-  video_comment: "Dish video comment", feed_comment: "Feed comment", wall: "Wall post", circle: "Public Circle", diner_event: "Diner event", diner: "Diner profile", plan: "Social plan clip", event: "Event clip", managed: "Menuply clip", deal: "Deal clip",
+  video_comment: "Dish video comment", feed_comment: "Feed comment", wall: "Wall post", circle: "Circle", circle_message: "Circle message", diner_event: "Diner event", diner: "Diner profile", plan: "Social plan clip", event: "Event clip", managed: "Menuply clip", deal: "Deal clip",
 };
 
 const keyOf = (r) => `${r.source || "post"}:${r.id}`;
@@ -111,7 +111,7 @@ export default function OwnerContentReports() {
               ) : (
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 6 }}>
                   {r.can_remove ? (
-                    <button type="button" disabled={busyId === keyOf(r)} style={pill("#b42318", "#fff")} onClick={() => act(r, "remove")}>{r.content_kind === "wall" ? "Remove post" : r.content_kind === "circle" ? "Suspend Circle" : r.content_kind === "diner_event" ? "Remove event" : r.content_kind === "feed_comment" ? "Remove comment" : "Remove clip"}</button>
+                    <button type="button" disabled={busyId === keyOf(r)} style={pill("#b42318", "#fff")} onClick={() => act(r, "remove")}>{r.content_kind === "wall" ? "Remove post" : r.content_kind === "circle" ? "Suspend Circle" : r.content_kind === "diner_event" ? "Remove event" : r.content_kind === "feed_comment" ? "Remove comment" : r.content_kind === "circle_message" ? "Remove message" : "Remove clip"}</button>
                   ) : r.restricted || r.source === "diner" ? null : (
                     <span style={{ fontSize: 14, color: "#5c665f" }}>Remove this one in Clip Manager.</span>
                   )}

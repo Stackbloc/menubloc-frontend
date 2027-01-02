@@ -12,6 +12,7 @@ import {
   removePublicCircleEventMember, removePublicCircleMember, transferPublicCircleAdministration, updateDiningCrew, updatePublicCircleEvent,
 } from "../../../lib/consumerApi.js";
 import CircleImage from "./CircleImage.jsx";
+import ClipSafetyMenu from "../../../components/safety/ClipSafetyMenu.jsx";
 import { circleErrorMessage } from "./circlesShared.js";
 import { CircleFormFields } from "./CirclesPages.jsx";
 import { adminBadge, cs, publicBadge } from "./circleStyles.js";
@@ -93,6 +94,12 @@ export default function PublicCirclePage() {
       </span>
       {crew.description ? <p style={{ margin: 0, fontSize: 15 }}><strong>Circle description: </strong>{crew.description}</p> : null}
       <p style={cs.muted} data-testid="circle-member-count">{crew.member_count} {crew.member_count === 1 ? "member" : "members"}</p>
+      {!isAdmin ? (
+        <ClipSafetyMenu kind="circle" noun="Circle" contentId={crew.id} dinerId={crew.created_by_user_id ?? null} label="Report this Circle"
+          buttonStyle={{ alignSelf: "flex-start", background: "none", border: 0, padding: 0, color: "#5c665f", fontSize: 13, cursor: "pointer" }}>
+          Report this Circle
+        </ClipSafetyMenu>
+      ) : null}
       {error ? <p style={cs.error} role="alert" data-testid="circle-error">{error}</p> : null}
       {notice ? <p style={cs.muted}>{notice}</p> : null}
 

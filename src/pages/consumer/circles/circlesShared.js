@@ -1,5 +1,12 @@
 /** Shared bits for the Circles pages (Public Circles, Andre 2026-12-20). */
 
+/** The two permanent types, shown when a Circle is created (Andre 2027-01-01). */
+export const CIRCLE_TYPE_EXPLAINER = Object.freeze({
+  private: "Private Circle: only members can find it or see who is in it and what is said. People join by invitation, and you can use it for dining plans and I'm Hungry.",
+  public: "Public Circle: anyone 18 or older can find and join it, wherever they are. It is not used for personal dining plans or I'm Hungry.",
+  permanent: "The type can't be changed after the Circle is created.",
+});
+
 export const CIRCLE_TABS = [
   { key: "private", title: "Private Circles", line: "Private groups based on shared interests or communities." },
   { key: "public", title: "Public Circles", line: "Public groups based on shared interests or communities.", needsFlag: true },

@@ -24,6 +24,7 @@ import {
   resolveDiningCrewJoinRequest,
   voteDiningCrewJoinRequest,
   setDiningCrewMemberRole,
+  removeDiningCrewMember,
   getDiningCrewInvitation,
   acceptDiningCrewInvitation,
   declineDiningCrewInvitation,
@@ -41,6 +42,8 @@ import { formatDinerPeerLabel } from "../../lib/dinerPublicIdentity.js";
 import { dinerPeerProfilePath } from "../../lib/liveFeedCategory.js";
 import CrewInvitePeopleSheet from "./myMenuply/CrewInvitePeopleSheet.jsx";
 import DinerLink from "../../components/social/DinerLink.jsx";
+import ClipSafetyMenu from "../../components/safety/ClipSafetyMenu.jsx";
+import { CIRCLE_TYPE_EXPLAINER } from "./circles/circlesShared.js";
 
 function resolveMediaUrl(url) {
   if (!url) return null;
@@ -161,8 +164,6 @@ function EntityCard({ entity, type }) {
 function CrewSettingsFields({
   description,
   setDescription,
-  visibility,
-  setVisibility,
   maxMembers,
   setMaxMembers,
   membershipApproval,
@@ -183,18 +184,6 @@ function CrewSettingsFields({
         data-testid="dining-crew-description-input"
       />
       <div style={styles.fieldRow}>
-        <label style={styles.label}>
-          Visibility
-          <select
-            style={styles.select}
-            value={visibility}
-            onChange={(e) => setVisibility(e.target.value)}
-            disabled={disabled}
-          >
-            <option value="private">Private</option>
-            <option value="public">Public</option>
-          </select>
-        </label>
         <label style={styles.label}>
           Max members
           <select
@@ -306,7 +295,7 @@ export function DiningCrewInvitePage() {
 export function DiningCrewDetailPage() {
   const { crewId } = useParams();
   const navigate = useNavigate();
-  const { isAuthenticated, loading: authLoading } = useConsumer();
+  const { consumer, isAuthenticated, loading: authLoading } = useConsumer();
   const [crew, setCrew] = useState(null);
   const [conversations, setConversations] = useState([]);
   const [activeConvoId, setActiveConvoId] = useState(null);
@@ -324,7 +313,6 @@ export function DiningCrewDetailPage() {
   const [joinRequests, setJoinRequests] = useState([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [desc, setDesc] = useState("");
-  const [visibility, setVisibility] = useState("private");
   const [maxMembers, setMaxMembers] = useState("unlimited");
   const [membershipApproval, setMembershipApproval] = useState("organizer");
   const [inviteRestaurant, setInviteRestaurant] = useState(null);
@@ -335,7 +323,6 @@ export function DiningCrewDetailPage() {
     const data = await getDiningCrew(crewId);
     setCrew(data.crew);
     setDesc(data.crew.description || "");
-    setVisibility(data.crew.visibility || "private");
     setMaxMembers(
       data.crew.max_members == null ? "unlimited" : String(data.crew.max_members)
     );
@@ -420,7 +407,6 @@ export function DiningCrewDetailPage() {
     try {
       const data = await updateDiningCrew(crewId, {
         description: desc.trim(),
-        visibility,
         max_members: maxMembers === "unlimited" ? "unlimited" : Number(maxMembers),
         membership_approval: membershipApproval,
       });
@@ -428,6 +414,20 @@ export function DiningCrewDetailPage() {
       setSettingsOpen(false);
     } catch (err) {
       setError(err.message || "Unable to save settings");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRemoveMember(userId, label) {
+    if (!window.confirm(`Remove ${label} from this Circle? They can only come back if you invite them again.`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      await removeDiningCrewMember(crewId, userId);
+      await loadCrew();
+    } catch (err) {
+      setError(err.message || "Unable to remove this member");
     } finally {
       setBusy(false);
     }
@@ -601,6 +601,7 @@ export function DiningCrewDetailPage() {
                 </div>
               </div>
               {!readOnly && isOwner && m.role !== "owner" ? (
+                <span style={styles.actions}>
                 <button
                   type="button"
                   style={styles.secondaryBtn}
@@ -611,6 +612,16 @@ export function DiningCrewDetailPage() {
                 >
                   {m.role === "admin" ? "Make member" : "Make admin"}
                 </button>
+                <button
+                  type="button"
+                  style={styles.secondaryBtn}
+                  disabled={busy}
+                  onClick={() => handleRemoveMember(m.user_id, label)}
+                  data-testid={`dining-crew-remove-${m.user_id}`}
+                >
+                  Remove
+                </button>
+                </span>
               ) : null}
             </li>
             );
@@ -710,6 +721,18 @@ export function DiningCrewDetailPage() {
                 Approval: {crew.membership_approval}
                 {crew.is_full ? " · Full" : null}
               </p>
+              {Number(crew.created_by_user_id) !== Number(consumer?.id) ? (
+                <ClipSafetyMenu
+                  kind="circle"
+                  noun="Circle"
+                  contentId={crew.id}
+                  dinerId={crew.created_by_user_id}
+                  buttonStyle={styles.linkBtn}
+                  label="Report this Circle"
+                >
+                  Report this Circle
+                </ClipSafetyMenu>
+              ) : null}
               {canManageSettings ? (
                 <button
                   type="button"
@@ -724,8 +747,6 @@ export function DiningCrewDetailPage() {
                   <CrewSettingsFields
                     description={desc}
                     setDescription={setDesc}
-                    visibility={visibility}
-                    setVisibility={setVisibility}
                     maxMembers={maxMembers}
                     setMaxMembers={setMaxMembers}
                     membershipApproval={membershipApproval}
@@ -885,6 +906,18 @@ export function DiningCrewDetailPage() {
                       <div key={msg.id} style={styles.message}>
                         <div style={styles.msgMeta}>
                           <strong>{formatDinerPeerLabel({ display_name: msg.author_display_name })}</strong>
+                          {Number(msg.author_user_id) !== Number(consumer?.id) ? (
+                            <ClipSafetyMenu
+                              kind="circle_message"
+                              noun="message"
+                              contentId={msg.id}
+                              dinerId={msg.author_user_id}
+                              dinerName={msg.author_display_name || ""}
+                              buttonStyle={styles.linkBtn}
+                              label="Report or block"
+                              onHidden={() => loadMessages(activeConvoId)}
+                            />
+                          ) : null}
                         </div>
                         {msg.message_type === "photo" && msg.photo_url ? (
                           <img
@@ -1086,6 +1119,9 @@ export default function DiningCrewsPage() {
 
         <section style={styles.section}>
           <h2 style={styles.h2}>Create a Circle</h2>
+          <p style={styles.muted} data-testid="circle-type-explainer">
+            {CIRCLE_TYPE_EXPLAINER.private} {CIRCLE_TYPE_EXPLAINER.permanent}
+          </p>
           <form onSubmit={handleCreate} style={styles.form} data-testid="quick-compose">
             <input
               style={styles.input}

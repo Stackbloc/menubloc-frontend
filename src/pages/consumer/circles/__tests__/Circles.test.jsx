@@ -108,7 +108,7 @@ describe("Circles icon", () => {
 });
 
 describe("Public Circles", () => {
-  it("View Public Circles: browses within the cluster, has no search, joins, and has a Create Public Circle button", async () => {
+  it("View Public Circles: browses every cluster, has no search, joins, and has a Create Public Circle button", async () => {
     at(<PublicCirclesPage />);
     expect(await screen.findByTestId("public-circle-3")).toBeTruthy();
     expect(screen.getByTestId("create-public-circle").textContent).toBe("Create Public Circle");
@@ -117,15 +117,27 @@ describe("Public Circles", () => {
     fireEvent.click(screen.getByText("Join"));
     await waitFor(() => expect(api.joinPublicCircle).toHaveBeenCalledWith(3));
   });
-  it("create form has a required 'Circle description' and sends the discovered cluster", async () => {
+  it("create form has a required 'Circle description' and sends no cluster, and the type is explained", async () => {
     at(<PublicCirclesPage />);
     await screen.findByTestId("public-circle-3");
     fireEvent.click(screen.getByTestId("create-public-circle"));
     expect(screen.getByLabelText("Circle description").required).toBe(true);
+    expect(screen.getByTestId("circle-type-explainer").textContent).toMatch(/can't be changed/);
     fireEvent.change(screen.getByTestId("circle-name"), { target: { value: "Late Night" } });
     fireEvent.change(screen.getByTestId("circle-description"), { target: { value: "After class food" } });
     fireEvent.submit(screen.getByTestId("create-circle-form"));
-    await waitFor(() => expect(api.createDiningCrew).toHaveBeenCalledWith({ name: "Late Night", description: "After class food", visibility: "public", cluster_id: 7 }));
+    await waitFor(() => expect(api.createDiningCrew).toHaveBeenCalledWith({ name: "Late Night", description: "After class food", visibility: "public" }));
+  });
+  it("Show more loads the next page and then goes away", async () => {
+    api.discoverPublicDiningCrews
+      .mockResolvedValueOnce({ crews: [{ id: 3, name: "First", member_count: 1 }], has_more: true, next_offset: 30 })
+      .mockResolvedValueOnce({ crews: [{ id: 4, name: "Second", member_count: 2 }], has_more: false, next_offset: null });
+    at(<PublicCirclesPage />);
+    fireEvent.click(await screen.findByTestId("public-circles-more"));
+    expect(await screen.findByTestId("public-circle-4")).toBeTruthy();
+    expect(screen.getByTestId("public-circle-3")).toBeTruthy();
+    expect(api.discoverPublicDiningCrews).toHaveBeenLastCalledWith({ limit: 30, offset: 30 });
+    expect(screen.queryByTestId("public-circles-more")).toBeNull();
   });
 });
 
@@ -240,11 +252,6 @@ describe("Updated Circles contract (Andre 2026-12-20)", () => {
   it("Administrator gets a Create Circle event link into the existing Events flow", async () => {
     at(<PublicCirclePage />, "/account/circles/3");
     expect((await screen.findByTestId("circle-create-event")).getAttribute("href")).toBe("/events?circle_id=3");
-  });
-  it("active cluster: an explicit id wins; otherwise the stored market picks the cluster; none sends nothing", async () => {
-    const { resolveCircleClusterId } = await import("../../../../lib/publicCirclesCluster.js");
-    expect(await resolveCircleClusterId("9")).toBe(9);
-    expect(await resolveCircleClusterId(null)).toBeNull(); // no stored market, no cluster sent (server default applies)
   });
 });
 
