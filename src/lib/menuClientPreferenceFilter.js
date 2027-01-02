@@ -33,8 +33,8 @@ function formatTokenLabel(value) {
 }
 
 const ALLERGEN_PROFILE_TO_EVIDENCE = {
-  peanuts: ["peanuts"],
-  tree_nuts: ["tree nuts", "tree_nuts"],
+  peanuts: ["peanut", "peanuts", "groundnut", "groundnuts"],
+  tree_nuts: ["tree nut", "tree nuts", "treenut", "treenuts", "almond", "almonds", "brazil nut", "brazil nuts", "cashew", "cashews", "chestnut", "chestnuts", "hazelnut", "hazelnuts", "macadamia", "macadamias", "pecan", "pecans", "pine nut", "pine nuts", "pistachio", "pistachios", "walnut", "walnuts"],
   dairy: ["dairy"],
   gluten: ["wheat", "gluten"],
   shellfish: ["shellfish"],
@@ -44,6 +44,10 @@ const ALLERGEN_PROFILE_TO_EVIDENCE = {
   sesame: ["sesame"],
   wheat: ["wheat"],
 };
+
+// Every way stored evidence writes these (the server's nutAllergenAliases.js). A bare "nuts" doesn't say which, so it counts for both.
+// Matched only, never added as evidence: a pecan dish must not count as a peanut dish.
+const GENERIC_NUT_EVIDENCE = { peanuts: ["nut", "nuts"], tree_nuts: ["nut", "nuts"] };
 
 const PERSISTED_ALLERGEN_CHIP_SOURCES = new Set([
   "chain_official",
@@ -74,7 +78,7 @@ function isDisplayableMenuItem(item) {
 }
 
 function normalizeAllergenToken(value) {
-  return asStr(value).toLowerCase().replace(/_/g, " ").trim();
+  return asStr(value).toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
 export function buildEnabledDietKeys(dietaryPreferences, isAuthenticated) {
@@ -337,7 +341,7 @@ export function itemConflictsAllergenPreferences(item, enabledAllergenKeys) {
   if (evidence.size === 0) return false;
 
   for (const key of enabledAllergenKeys) {
-    const matches = ALLERGEN_PROFILE_TO_EVIDENCE[key] || [normalizeAllergenToken(key)];
+    const matches = [...(ALLERGEN_PROFILE_TO_EVIDENCE[key] || [normalizeAllergenToken(key)]), ...(GENERIC_NUT_EVIDENCE[key] || [])];
     if (matches.some((m) => evidence.has(normalizeAllergenToken(m)))) return true;
   }
   return false;
